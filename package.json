@@ -80,7 +80,9 @@
     "desktop": "electron desktop/main.cjs",
     "desktop:test": "node --test desktop/store.test.cjs",
     "verify": "node scripts/check-desktop.cjs",
-    "build:desktop": "npm run verify && npm run build"
+    "build:desktop": "npm run verify && npm run build",
+    "episode:prompts": "tsx tools/episode/kling-prompts.ts",
+    "episode:build": "tsx tools/episode/build.ts"
   },
   "allowScripts": {
     "esbuild": false

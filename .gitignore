@@ -70,3 +70,6 @@ build
 # Audio generado (producción y fixtures de benchmark, se regeneran)
 /public/audio/long-*/
 /tools/benchmarks/*/fixture-audio.wav
+
+# Episode clips copied by tools/episode/build.ts
+/public/episodes/

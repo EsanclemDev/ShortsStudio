@@ -5,6 +5,12 @@ import configurableDemo from "./videos/configurable-demo/video.json";
 import { Composition, staticFile } from "remotion";
 import { Scene, myCompSchema } from "./Scene";
 import { getMediaMetadata } from "./helpers/get-media-metadata";
+import {
+  EpisodeVideo,
+  EpisodePropsSchema,
+  EditListSchema,
+  EMPTY_EDIT,
+} from "./videos/episode/EpisodeVideo";
 
 import {
   BridgeShort,
@@ -213,6 +219,20 @@ export const RemotionRoot: React.FC = () => {
         durationInFrames={BRIDGE_FRAMES}
         width={1080}
         height={1920}
+      />
+      <Composition
+        id="Episode"
+        component={EpisodeVideo}
+        schema={EpisodePropsSchema}
+        defaultProps={{ edit: EMPTY_EDIT }}
+        fps={EMPTY_EDIT.fps}
+        width={EMPTY_EDIT.width}
+        height={EMPTY_EDIT.height}
+        durationInFrames={EMPTY_EDIT.durationInFrames}
+        calculateMetadata={({ props }) => {
+          const edit = EditListSchema.parse(props.edit);
+          return { fps: edit.fps, width: edit.width, height: edit.height, durationInFrames: edit.durationInFrames };
+        }}
       />
     </>
   );

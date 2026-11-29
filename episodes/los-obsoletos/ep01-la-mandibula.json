@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "series": "Los Obsoletos",
+  "episode": 1,
+  "id": "ep01-la-mandibula",
+  "title": "La mandíbula",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "audio": {
+    "narrator": false,
+    "subtitles": false,
+    "music": false
+  },
+  "location": {
+    "id": "british-library",
+    "description": "An elegant British library with wooden bookshelves, warm lighting and leather armchairs."
+  },
+  "characters": {
+    "don-tubo": {
+      "name": "Don Tubo",
+      "design": "Vintage wooden CRT television, thin black moustache, golden antennas, expressive eyebrows and red Hawaiian shirt.",
+      "voice": "Strong Cuban Spanish accent. Extremely expressive, theatrical and easily irritated."
+    },
+    "sinclair": {
+      "name": "Sir Sinclair",
+      "design": "Vintage beige computer with integrated keyboard, golden monocle and red bow tie. Sitting in a leather armchair holding a cup of tea.",
+      "voice": "Refined British accent speaking Spanish. Calm, sophisticated, sarcastic and completely serious.",
+      "rules": [
+        "Sinclair never smiles or laughs."
+      ]
+    }
+  },
+  "globalRules": [
+    "Expressive facial animation and natural body language.",
+    "Strong contrast between explosive Cuban energy and restrained British humor.",
+    "Realistic vintage materials and warm cinematic lighting.",
+    "Professional animated comedy quality."
+  ],
+  "shots": [
+    {
+      "id": 1,
+      "duration": 3.5,
+      "framing": "medium",
+      "camera": "slow push-in",
+      "characters": [
+        "don-tubo",
+        "sinclair"
+      ],
+      "action": "Don Tubo is laughing uncontrollably, holding his face with both hands.",
+      "dialogue": {
+        "speaker": "don-tubo",
+        "emotion": "laughing",
+        "line": "¡Sinclair, me duele la mandíbula de tanto reírme!",
+        "lineId": "L1",
+        "audioDuration": 3.019
+      }
+    },
+    {
+      "id": 2,
+      "duration": 3.0,
+      "framing": "close-up",
+      "camera": "static",
+      "characters": [
+        "sinclair"
+      ],
+      "action": "Sinclair slowly looks up from his cup of tea.",
+      "dialogue": {
+        "speaker": "sinclair",
+        "emotion": "calm, deadpan",
+        "line": "No tienes mandíbula. Eres un televisor.",
+        "lineId": "L2",
+        "audioDuration": 2.368
+      }
+    },
+    {
+      "id": 3,
+      "duration": 3.0,
+      "framing": "medium",
+      "camera": "hard cut with a small camera kick",
+      "characters": [
+        "don-tubo"
+      ],
+      "action": "Don Tubo suddenly stops laughing and raises his arms in exaggerated indignation.",
+      "dialogue": {
+        "speaker": "don-tubo",
+        "emotion": "outraged",
+        "line": "¡ES UNA FORMA DE HABLAR, INGLESITO!",
+        "lineId": "L3",
+        "audioDuration": 2.043
+      }
+    },
+    {
+      "id": 4,
+      "duration": 3.5,
+      "framing": "close-up",
+      "camera": "static",
+      "characters": [
+        "sinclair"
+      ],
+      "action": "Sinclair remains completely calm.",
+      "dialogue": {
+        "speaker": "sinclair",
+        "emotion": "dry British sarcasm",
+        "line": "Ah. Pensaba que se te había aflojado el euroconector.",
+        "lineId": "L4",
+        "audioDuration": 3.158
+      }
+    },
+    {
+      "id": 5,
+      "duration": 4.0,
+      "framing": "close-up",
+      "camera": "fast push-in towards the screen",
+      "characters": [
+        "don-tubo"
+      ],
+      "action": "Don Tubo's antennas begin shaking violently. His moustache vibrates. His television screen displays analog interference.",
+      "screenInsert": "Analog interference switching to an original black-and-white western scene featuring a confused cowboy."
+    },
+    {
+      "id": 6,
+      "duration": 3.0,
+      "framing": "medium",
+      "camera": "static, final shot",
+      "characters": [
+        "sinclair",
+        "don-tubo"
+      ],
+      "action": "Sinclair calmly takes another sip of tea, completely unimpressed. End of scene.",
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.3
+      }
+    }
+  ]
+}
