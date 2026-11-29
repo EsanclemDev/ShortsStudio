@@ -1,4 +1,5 @@
-import React from "react";
+import React, {useContext} from "react";
+export const OrganOpacity = React.createContext(1);
 
 type Props = {
   color: string;
@@ -13,6 +14,7 @@ export const AnatomyMaterial: React.FC<Props> = ({
   roughness = 0.55,
   opacity = 1,
 }) => {
+  const alpha = opacity * useContext(OrganOpacity);
   return (
     <meshStandardMaterial
       color={color}
@@ -20,9 +22,9 @@ export const AnatomyMaterial: React.FC<Props> = ({
       metalness={0.02}
       emissive={color}
       emissiveIntensity={0.03 + activity * 0.25}
-      transparent={opacity < 1}
-      opacity={opacity}
-      depthWrite={opacity >= 1}
+      transparent={alpha < 1}
+      opacity={alpha}
+      depthWrite={alpha >= 1}
     />
   );
 };

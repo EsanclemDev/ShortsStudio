@@ -1,0 +1,52 @@
+import type {VideoConfig} from '../VideoTypes';
+import {toFrame,resolveFrame} from './TimelineEngine';
+import {sampleTrack} from './KeyframeEngine';
+type Scene=VideoConfig['scenes'][number];
+type Vec=[number,number,number];
+export function characterSpan(video:VideoConfig,scene:Scene,id:string){
+ const scenes=video.scenes, i=scenes.indexOf(scene), fps=video.fps;
+ const interval=(s:Scene)=>{const e=s.entities.find(e=>e.id===id&&e.type==='character');return e?{start:toFrame(s.start,fps)+toFrame(e.start??0,fps),end:toFrame(s.start,fps)+toFrame(e.end??s.end-s.start,fps)}:undefined;};
+ const current=interval(scene);if(!current)return undefined;
+ let {start,end}=current;
+ for(let j=i-1;j>=0;j--){const p=interval(scenes[j]);if(!p||p.end!==start)break;start=p.start;}
+ for(let j=i+1;j<scenes.length;j++){const n=interval(scenes[j]);if(!n||n.start!==end)break;end=n.end;}
+ return {start,end};
+}
+export function cameraAt(scene:Scene,time:number){const c=scene.camera;if(!c||!(c.position||c.lookAt||c.tracks?.length))return undefined;
+ const get=(property:string,fallback:Vec):Vec=>{const t=c.tracks?.find(t=>t.property===property);return t?sampleTrack(t,time) as Vec:fallback;};
+ return {position:get('position',c.position??[0,2.8,8]),lookAt:get('lookAt',c.lookAt??[0,1.7,0])};
+}
+// A short blend only reads as continuity when the shot barely changes. A large change of
+// distance or aim squeezed into a few frames is a visible "pop" (wrong framing on frame 0
+// and a whip-dolly): such scenes must open already on their own framing (hard cut).
+export function cameraContinuable(a:{position:Vec;lookAt:Vec},b:{position:Vec;lookAt:Vec}){
+ const d=(p:Vec,q:Vec)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+ const da=d(a.position,a.lookAt),db=d(b.position,b.lookAt),ref=Math.max(1e-6,Math.min(da,db));
+ return Math.abs(da-db)/ref<=.06&&d(a.lookAt,b.lookAt)/ref<=.05&&d(a.position,b.position)/ref<=.1;
+}
+export function continuousCamera(video:VideoConfig,scene:Scene,localFrame:number){const t=localFrame/video.fps,current=cameraAt(scene,t),previous=video.scenes[video.scenes.indexOf(scene)-1];if(!current||!previous||scene.transition&&scene.transition.type!=='none')return scene.camera;
+ const before=cameraAt(previous,Math.max(0,previous.end-previous.start-1/video.fps));if(!before)return scene.camera;
+ const start=cameraAt(scene,0);if(!start||!cameraContinuable(before,start))return scene.camera;
+ const span=Math.min(.45,(scene.end-scene.start)/2),x=Math.min(1,t/span),u=x*x*(3-2*x);const mix=(a:Vec,b:Vec):Vec=>a.map((v,i)=>v+(b[i]-v)*u) as Vec;
+ return {position:mix(before.position,current.position),lookAt:mix(before.lookAt,current.lookAt)};
+}
+
+// Smooth only explicitly specified spatial properties of a continuous character.
+// Keep action, mouth, clothing and intentional transitions unchanged.
+export function continuousEntities(video:VideoConfig,state:ReturnType<typeof resolveFrame>){
+ const previous=video.scenes[video.scenes.indexOf(state.scene)-1];
+ if(!previous||state.startFrame===0||state.scene.transition&&state.scene.transition.type!=='none')return state.entities;
+ const span=Math.min(.35,(state.scene.end-state.scene.start)/2);
+ if(span<=0||state.localFrame/video.fps>=span)return state.entities;
+ const x=state.localFrame/video.fps/span,u=x*x*(3-2*x);
+ const before=resolveFrame(video,state.startFrame-1).entities;
+ return state.entities.map(e=>{
+  if(e.type!=='character'||!characterSpan(video,state.scene,e.id)||toFrame(e.start??0,video.fps)!==0)return e;
+  const p=before.find(b=>b.id===e.id&&b.type==='character');if(!p)return e;
+  const props={...e.props};
+  const a=p.props.position,b=props.position;
+  if(Array.isArray(a)&&Array.isArray(b)&&a.length===3&&b.length===3&&a.every(v=>typeof v==='number'&&Number.isFinite(v))&&b.every(v=>typeof v==='number'&&Number.isFinite(v)))props.position=a.map((v,i)=>v+(b[i]-v)*u);
+  if(typeof p.props.size==='number'&&typeof props.size==='number')props.size=p.props.size+(props.size-p.props.size)*u;
+  return {...e,props};
+ });
+}

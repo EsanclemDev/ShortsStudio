@@ -1,0 +1,13 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {parseChoice}=require('./ai-json.cjs'),recovery=require('./autonomy-recovery.cjs');
+const choice=(content,finish_reason='stop')=>({finish_reason,message:{content}});
+test('valid JSON unchanged and trailing commas repaired',()=>{assert.deepEqual(parseChoice(choice('{"a":[1,2,],}')),{a:[1,2]});assert.deepEqual(parseChoice(choice('{"a":"comma, }"}')),{a:'comma, }'});});
+test('missing separator accepted only when all tokens preserved (mock repair)',()=>{let recorded=false;assert.deepEqual(parseChoice(choice('{"a" 2}'),{repairJson:()=>'{"a":2}',onRepair:()=>{recorded=true;}}),{a:2});assert.equal(recorded,true);});
+test('repair cannot invent values or close incomplete structure',()=>{for(const [input,output] of [['{"a":}', '{"a":null}'],['{"a":2','{"a":2}'],['{"a" 2}','{"a":3}']])assert.throws(()=>parseChoice(choice(input),{repairJson:()=>output}),{code:'AI_JSON_INVALID'});});
+test('truncated, interrupted and non-object responses rejected',()=>{assert.throws(()=>parseChoice(choice('{"a":1}','length')),{code:'AI_JSON_INVALID'});assert.throws(()=>parseChoice(choice('{"a":1}','content_filter')),/interrumpida/);assert.throws(()=>parseChoice(choice('[1]')),{code:'AI_JSON_INVALID'});});
+let library;try{library=require('jsonrepair').jsonrepair;}catch{}
+test('real jsonrepair integration: missing comma',{skip:!library},()=>{assert.deepEqual(parseChoice(choice('{"a":2 "b":3}')),{a:2,b:3});});
+test('malformed response retries without provider cooldown',async()=>{let n=0;const waits=[];const value=await recovery.retry(async()=>{if(++n===1)throw Object.assign(Error('malformed'),{code:'AI_JSON_INVALID'});return 85;},{sleep:async ms=>waits.push(ms)});assert.equal(value,85);assert.deepEqual(waits,[1000]);});
+test('invalid response retry bounded by shared limit and budget',async()=>{let n=0;const fn=async()=>{n++;throw Object.assign(Error('malformed'),{code:'AI_JSON_INVALID'});};await assert.rejects(recovery.retry(fn,{sleep:async()=>{},max:2}),{code:'AI_JSON_INVALID'});assert.equal(n,3);n=0;await assert.rejects(recovery.retry(fn,{sleep:async()=>{},remaining:()=>0}),{code:'AI_JSON_INVALID'});assert.equal(n,1);});
+test('503 behavior unchanged and nonrecoverable failures do not retry',async()=>{let n=0;const waits=[];assert.equal(await recovery.retry(async()=>{if(++n===1)throw Error('HTTP 503');return 'ok';},{sleep:async ms=>waits.push(ms)}),'ok');assert.deepEqual(waits,[60000]);n=0;await assert.rejects(recovery.retry(async()=>{n++;throw Error('invalid patch');},{sleep:async()=>{}}),/invalid patch/);assert.equal(n,1);});

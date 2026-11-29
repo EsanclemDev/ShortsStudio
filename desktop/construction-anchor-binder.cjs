@@ -1,0 +1,21 @@
+'use strict';
+// Bind semantic requirements to declared geometry; never create a phantom point.
+const humanoid=require('./construction-humanoid.cjs');
+function bind(spec,plan){
+ const s=structuredClone(spec),p=structuredClone(plan),changes=[];
+ if(!p.required.length)return {spec:s,plan:p,changes};
+ if(!s.rig||!Array.isArray(s.rig.links))throw Error('Binder: restricciones requieren rig angular');
+ const roots=s.rig.roots??{},links=new Map(s.rig.links.map(l=>[l.to,l])),names=new Set([...Object.keys(roots),...links.keys()]);
+ const norm=x=>typeof x==='string'?x.trim().replace(/([a-z0-9])([A-Z])/g,'$1-$2').replace(/[ _]+/g,'-').toLowerCase():'';
+ function point(n){if(names.has(n))return n;let matches=[...names].filter(k=>norm(k)===norm(n));if(!matches.length&&s.category==='character'&&['hip','pelvis'].includes(norm(n))){const other=norm(n)==='hip'?'pelvis':'hip';if(Object.hasOwn(roots,other)&&links.get('left-hip')?.from===other&&links.get('right-hip')?.from===other)matches=[other];}if(!matches.length&&s.category==='character'){const c=humanoid.canonicalName(n);if(c&&names.has(c))matches=[c];}if(matches.length!==1)throw Error('Binder: anclaje '+n+' '+(matches.length?'ambiguo':'no declarado')+'; disponibles: '+[...names].join(', ')+(s.category==='character'?'. IDs canónicos del humanoide: '+humanoid.IDS.join(', ')+'. Usa uno de ellos o declara el punto nuevo en rig.links':''));changes.push({from:n,to:matches[0]});return matches[0];}
+ function map(c){const r={...c};if(c.type==='align')r.points=c.points.map(point);else if(c.type==='ik2')for(const k of ['start','joint','end'])r[k]=point(c[k]);else r.point=point(c.point);return r;}
+ p.required=p.required.map(map);s.constraints=(s.constraints??[]).map(map);
+ for(const c of s.constraints.filter(x=>x.type==='fixed'&&x.target===undefined)){const targets=[...s.constraints.filter(x=>x.type==='ik2'&&x.end===c.point&&JSON.stringify(x.interval??null)===JSON.stringify(c.interval??null)&&Array.isArray(x.target)).map(x=>x.target),...p.required.filter(x=>x.type==='fixed'&&x.point===c.point&&JSON.stringify(x.interval??null)===JSON.stringify(c.interval??null)&&Array.isArray(x.target)).map(x=>x.target)];if(targets.length&&targets.every(t=>JSON.stringify(t)===JSON.stringify(targets[0]))){c.target=structuredClone(targets[0]);changes.push({fixedTarget:c.point,source:'IK/plan explícito'});}}
+ const same=(a,b)=>a.type===b.type&&JSON.stringify(a.interval??null)===JSON.stringify(b.interval??null)&&(a.type==='align'?(JSON.stringify(a.points)===JSON.stringify(b.points)||JSON.stringify(a.points)===JSON.stringify([...b.points].reverse())):a.type==='ik2'?['start','joint','end'].every(k=>a[k]===b[k]):a.point===b.point&&(a.type!=='plane'||a.axis===b.axis&&a.value===b.value));
+ for(const r of p.required){if(s.constraints.some(c=>same(c,r)))continue;let c={...r};if(r.type==='fixed'&&!r.target){const ik=s.constraints.find(x=>x.type==='ik2'&&x.end===r.point&&JSON.stringify(x.interval??null)===JSON.stringify(r.interval??null));if(ik?.target)c.target=structuredClone(ik.target);else throw Error('Binder: falta objetivo explícito para '+r.point);}if(r.type==='ik2')throw Error('Binder: Falta restricción IK con diseño con target y pole para '+r.end);s.constraints.push(c);changes.push({inserted:c});}
+ // Align only a single declared ancestor chain, without changing any length.
+ // Do not alter chains controlled by another IK or fixed/plane constraint.
+ for(const c of p.required.filter(x=>x.type==='align'&&!x.interval)){let order=c.points;function chain(a){const result=[];for(let i=1;i<a.length;i++){let k=a[i],path=[];while(k!==a[i-1]&&links.has(k)){path.unshift(k);k=links.get(k).from;}if(k!==a[i-1])return null;result.push(...path);}return result;}let ids=chain(order);if(!ids){order=[...order].reverse();ids=chain(order);}if(!ids?.length)continue;const controlled=new Set(s.constraints.filter(x=>x.type!=='align').flatMap(x=>x.type==='ik2'?[x.start,x.joint,x.end]:[x.point]));if(ids.some(k=>controlled.has(k)))continue;const first=ids[0],base=[...links.get(first).angles];for(const k of ids)links.get(k).angles=[...base];for(const pose of s.poses??[]){pose.angles??={};const a=pose.angles[first]??base;for(const k of ids)pose.angles[k]=[...a];}changes.push({aligned:ids});}
+ return {spec:s,plan:p,changes};
+}
+module.exports={bind};

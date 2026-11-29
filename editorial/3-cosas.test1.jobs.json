@@ -1,0 +1,18 @@
+{
+  "defaults": {
+    "seconds": 60,
+    "voice": "gpMzl7dbkfC9dIxAqQZT",
+    "model": "eleven_v4",
+    "optimize": true,
+    "visual": true,
+    "style": "cartoon3d"
+  },
+  "jobs": [
+    {
+      "topic": "Tres secretos de tu cuerpo que no sabías",
+      "query": "nasal cycle; brain energy consumption; gastric mucosal barrier",
+      "visualNotes": "Intro con gancho: tres cortes rápidos (nariz con partículas de aire, cerebro brillando, estómago). Personaje cartoon3d con startle y bodyTouch a la nariz. Tono amable y divertido, apto para niños. Anuncia un reto al final.",
+      "project": "eb61f1d5-8b01-4a6b-9062-d11571968dc5"
+    }
+  ]
+}

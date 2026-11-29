@@ -34,7 +34,12 @@ export const createSubtitleGroups = (
     current = [];
   };
 
-  for (const word of words) {
+  // Voice-direction tags of the TTS script (e.g. "[curious]") are not spoken words: never show them.
+  const spoken = words
+    .map((w) => ({ ...w, text: w.text.replace(/\[[^\]]*\]/g, "").trim() }))
+    .filter((w) => w.text.length > 0);
+
+  for (const word of spoken) {
     current.push(word);
 
     const endsSentence = /[.!?]$/.test(

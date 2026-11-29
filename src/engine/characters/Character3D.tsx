@@ -28,9 +28,11 @@ import {
 
 type Character3DProps = {
   action?: CharacterAction;
+  drinkContainer?: "waterBottle" | "energyCan";
   workout?: WorkoutConfig;
   position?: [number, number, number];
   size?: number;
+  opacity?: number;
   startFrame?: number;
   billboard?: boolean;
   mouthOpen?: number;
@@ -41,9 +43,11 @@ type Character3DProps = {
 
 export const Character3D: React.FC<Character3DProps> = ({
   action = "idle",
+  drinkContainer = "waterBottle",
   workout,
   position = [0, 0, 0],
   size = 4,
+  opacity = 1,
   startFrame = 0,
   billboard = true,
   mouthOpen = 1,
@@ -99,6 +103,7 @@ export const Character3D: React.FC<Character3DProps> = ({
       <g>
         <Character
   {...characterProps}
+  drinkContainer={drinkContainer}
   appearance={appearance}
   mouthOpen={
     mouthOpen ?? characterProps.mouthOpen
@@ -223,7 +228,8 @@ export const Character3D: React.FC<Character3DProps> = ({
         <meshBasicMaterial
           map={texture}
           transparent
-          alphaTest={0.1}
+          opacity={opacity}
+          alphaTest={opacity < 1 ? 0.001 : 0.1}
           side={THREE.DoubleSide}
           depthWrite={false}
           toneMapped={false}

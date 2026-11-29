@@ -2,8 +2,31 @@ node_modules
 dist
 .DS_Store
 .env
-.agents
-.claude
+# Claude Code: version only project agents and project skills.
+# Personal settings (settings.local.json), the .claude/skills symlink (absolute path)
+# and third-party skills (remotion-*, restored from skills-lock.json) stay ignored.
+/.claude/*
+!/.claude/agents/
+/.claude/agents/**/*.local.md
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/shortsstudio-architecture/
+!/.agents/skills/procedural-geometry/
+!/.agents/skills/threejs-r3f/
+!/.agents/skills/procedural-animation/
+!/.agents/skills/inverse-kinematics/
+!/.agents/skills/biomechanics/
+!/.agents/skills/human-anatomy/
+!/.agents/skills/scientific-visualization/
+!/.agents/skills/cinematography/
+!/.agents/skills/visual-storytelling/
+!/.agents/skills/gemini-prompt-engineering/
+!/.agents/skills/autonomous-generation/
+!/.agents/skills/visual-quality/
+!/.agents/skills/regression-testing/
+!/.agents/skills/short-form-content/
+!/.agents/skills/release-validation/
 # Ignore the output video from Git but not videos you import into src/.
 out
 # Python
@@ -21,11 +44,32 @@ __pycache__/
 !.env.example
 
 # Generated production audio
+/public/audio/bench/anatomy/fixture-audio.wav
 /public/audio/director/004-strength/
 /public/audio/director/005-gum/
 
 # Social Publisher credentials
 /.secrets/
+
+# Desktop director generated audio
+/public/audio/director/desktop-*/
+
+build
+# Salidas temporales de Playwright MCP
+.playwright-mcp/
+.venv-video/
+
+# Artefactos locales: depuración, copias de seguridad de parches y datos de cuenta
+*.tar.gz
+*.log
+*.bak
+/.*-backup-*/
+/shorts-engine@*
+/eleven-test.json
+/instagram-insights-discovery.json
+# Audio generado (producción y fixtures de benchmark, se regeneran)
+/public/audio/long-*/
+/tools/benchmarks/*/fixture-audio.wav
 
 # Episode clips copied by tools/episode/build.ts
 /public/episodes/

@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import {ARM_SWINGS,FOOT_STRIKES,GAITS,cycleTime,gaitParams,locomotionState,rigPointWorld,type LocomotionSpec} from '../../src/engine/characters/Locomotion';
+import {SHIN,THIGH} from '../../src/engine/characters/BodyPosture';
+import {cartoonRig} from '../../src/engine/characters/CartoonCharacter3D';
+import {entityProps} from '../../src/engine/director/schemas/EntitySchema';
+type V=[number,number,number];
+const dist=(a:V,b:V)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+const FPS=30,DUR=3;
+const SLIP_TOL=.005;// character units (~6 mm): stance feet must not slide
+const LEN_TOL=1e-6;
+
+// Schema: valid gait, articulated-only, strict keys and interval checks.
+assert.ok(entityProps.character.safeParse({visualStyle:'cartoon3d',locomotion:{gait:'run',cadence:180,footStrike:'forefoot',slowMotion:[{start:1,end:2,timeScale:.3}],guides:{hipLine:true,contact:true}}}).success);
+assert.ok(!entityProps.character.safeParse({locomotion:{gait:'run'}}).success,'locomotion requires cartoon3d');
+assert.ok(!entityProps.character.safeParse({visualStyle:'cartoon3d',locomotion:{gait:'sprint'}}).success);
+assert.ok(!entityProps.character.safeParse({visualStyle:'cartoon3d',locomotion:{gait:'run',start:2,end:1}}).success);
+assert.ok(!entityProps.character.safeParse({visualStyle:'cartoon3d',locomotion:{gait:'run',foo:1}}).success);
+
+const specs:LocomotionSpec[]=[];
+for(const gait of GAITS)for(const footStrike of FOOT_STRIKES)for(const overstride of [false,true])for(const armSwing of ARM_SWINGS)for(const travel of ['inPlace','forward'] as const)
+ specs.push({gait,footStrike,overstride,armSwing,travel,shoulders:armSwing==='tense'?'tense':'relaxed'});
+specs.push({gait:'run',slowMotion:[{start:1,end:2,timeScale:.3}]},{gait:'walk',speed:1.2},{gait:'run',cadence:190,strideLength:2.8,trunkLean:15});
+
+for(const spec of specs){
+ const label=JSON.stringify(spec);
+ let flight=0,double=0;
+ const stanceAnchor:[number|undefined,number|undefined]=[undefined,undefined];
+ for(let f=0;f<=DUR*FPS;f++){
+  const t=f/FPS,s=locomotionState(spec,t)!;
+  assert.ok(s,`${label} active at ${t}`);
+  // Determinism: same time → identical pose.
+  if(f===0||f===DUR*FPS/2||f===DUR*FPS)assert.equal(JSON.stringify(locomotionState(spec,t)),JSON.stringify(s));
+  s.pose.legs.forEach((l,i)=>{
+   assert.ok(Math.abs(dist(l.hip,l.knee)-THIGH)<LEN_TOL,`${label} thigh length t=${t}`);
+   assert.ok(Math.abs(dist(l.knee,l.ankle)-SHIN)<LEN_TOL,`${label} shin length t=${t}`);
+   assert.ok(dist(l.hip,l.ankle)<=THIGH+SHIN-.001+1e-9,`${label} leg within reach`);
+   assert.ok(l.ankle[1]>=.28-1e-9,`${label} ankle above ground`);
+   // Knee bends forward only (no hyperextension): knee in front of the hip–ankle line.
+   const a=(l.knee[1]-l.hip[1])/(l.ankle[1]-l.hip[1]||1e-9),lineZ=l.hip[2]+(l.ankle[2]-l.hip[2])*a;
+   assert.ok(l.knee[2]>=lineZ-1e-3,`${label} knee hyperextended t=${t}`);
+   // Foot locking: a stance ankle keeps its ground position (world for travel, treadmill frame otherwise).
+   const ground=l.ankle[2]+(spec.travel==='forward'?s.travel:-s.groundShift);
+   if(s.phases[i]!=='swing'){if(stanceAnchor[i]===undefined)stanceAnchor[i]=ground;assert.ok(Math.abs(ground-stanceAnchor[i]!)<SLIP_TOL,`${label} foot ${i} slides ${Math.abs(ground-stanceAnchor[i]!)} t=${t}`);}
+   else stanceAnchor[i]=undefined;
+  });
+  s.arms.forEach(a=>{assert.ok(Math.abs(dist(a.shoulder,a.elbow)-.46)<LEN_TOL&&Math.abs(dist(a.elbow,a.hand)-.43)<LEN_TOL,`${label} arm lengths`);assert.ok(!a.clamped,`${label} arm target reachable`);});
+  if(s.flight)flight++;if(s.phases.every(p=>p!=='swing'))double++;
+  // Contralateral arm swing: the arm opposite to the forward leg is ahead.
+  const [L,R]=s.pose.legs,gap=L.ankle[2]-R.ankle[2];
+  if(Math.abs(gap)>.3&&spec.armSwing!=='crossing')assert.ok(Math.sign(s.arms[1].hand[2]-s.arms[0].hand[2])===Math.sign(gap),`${label} arm swing not contralateral t=${t}`);
+ }
+ if(spec.gait==='walk'){assert.equal(flight,0,`${label} walking has no flight`);assert.ok(double>0,`${label} walking has double support`);}
+ else{assert.ok(flight>0,`${label} running has flight`);assert.equal(double,0,`${label} running has no double support`);}
+}
+
+// Phases in t = 0 (left contact), middle and end of a cycle; overstride lands the foot far ahead of the hip.
+for(const gait of GAITS){
+ const g=gaitParams({gait});
+ const at=(over:boolean,u:number)=>locomotionState({gait,overstride:over},u*g.period)!;
+ assert.equal(at(false,0).phases[0],'contact');
+ assert.equal(at(false,g.duty*.45).phases[0],'midstance');
+ assert.equal(at(false,g.duty*.9).phases[0],'propulsion');
+ assert.equal(at(false,(1+g.duty)/2).phases[0],'swing');
+ const reach=(over:boolean)=>{const l=at(over,0).pose.legs[0];return l.ankle[2]-l.hip[2];};
+ assert.ok(reach(true)>.3,`${gait} overstride lands ahead of the hip`);
+ assert.ok(reach(false)<.2,`${gait} proper landing under the hip`);
+}
+// Foot strike: heel strike lands toes up, forefoot strike toes down.
+{const pitchOf=(fs:'heel'|'forefoot')=>{const l=locomotionState({gait:'run',footStrike:fs},0)!.pose.legs[0];return l.toe[1]-l.ankle[1];};
+ assert.ok(pitchOf('heel')>pitchOf('forefoot')+.05);}
+
+// Local slow motion: the cycle clock advances at timeScale inside the interval and at 1 outside.
+{const spec={gait:'run' as const,slowMotion:[{start:1,end:2,timeScale:.3}]};
+ assert.ok(Math.abs(cycleTime(spec,1)-1)<1e-9&&Math.abs(cycleTime(spec,2)-1.3)<1e-9&&Math.abs(cycleTime(spec,3)-2.3)<1e-9);}
+// Ramp: a gait starting later begins from the standing pose.
+{const s=locomotionState({gait:'run',start:1},1)!;assert.equal(s,undefined);const r=locomotionState({gait:'run',start:1},1.05)!;assert.ok(r.k<.2);}
+
+// Rig integration: the character rig uses the gait pose with no extra bounce; rig points map to world space.
+{const clock={t:.4,ts:.4,sceneT:.4};const rig=cartoonRig({locomotion:{gait:'run'}},clock);
+ assert.ok(rig.loco);assert.equal(rig.bounce,0);assert.equal(JSON.stringify(rig.pose),JSON.stringify(rig.loco!.pose));
+ const foot=rigPointWorld('leftFoot',{position:[1,0,0],size:3.4,facing:0},{...rig,travel:rig.loco!.travel});
+ assert.ok(dist(foot,[1+rig.pose.legs[0].ankle[0],rig.pose.legs[0].ankle[1],rig.pose.legs[0].ankle[2]])<1e-9);
+ const idle=cartoonRig({},clock);assert.equal(idle.loco,undefined);}
+console.log(`locomotion-smoke ok (${specs.length} gait variants)`);

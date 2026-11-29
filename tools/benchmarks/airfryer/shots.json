@@ -1,0 +1,8 @@
+{
+  "exterior": "general",
+  "corte": "general",
+  "resistencia": "detail",
+  "circulacion": "general",
+  "evaporacion-dorado": "detail",
+  "resultado": "general"
+}

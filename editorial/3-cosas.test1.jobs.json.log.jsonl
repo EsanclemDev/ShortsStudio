@@ -1,0 +1,20 @@
+{"at":"2026-11-28T08:09:35.559Z","event":"start","index":1,"total":1,"topic":"Tres secretos de tu cuerpo que no sabías"}
+{"at":"2026-11-28T08:10:35.565Z","event":"progress","index":1,"stage":"Investigación"}
+{"at":"2026-11-28T08:10:42.669Z","event":"error","index":1,"topic":"Tres secretos de tu cuerpo que no sabías","message":"ScriptAI: Configura una API key de Google o utiliza GEMINI_API_KEY / GOOGLE_API_KEY / AI_API_KEY con URL de Google"}
+{"at":"2026-11-28T08:10:42.670Z","event":"done","index":1,"topic":"Tres secretos de tu cuerpo que no sabías","id":null,"result":"failed","editorial":null,"visual":null,"stopReason":null}
+{"at":"2026-11-28T08:15:04.482Z","event":"start","index":1,"total":1,"topic":"Tres secretos de tu cuerpo que no sabías"}
+{"at":"2026-11-28T08:15:04.489Z","event":"error","index":1,"topic":"Tres secretos de tu cuerpo que no sabías","message":"Proyecto existente: Tres secretos de tu cuerpo que no sabías · selecciónalo para reanudar"}
+{"at":"2026-11-28T08:15:04.491Z","event":"done","index":1,"topic":"Tres secretos de tu cuerpo que no sabías","id":null,"result":"unknown","editorial":null,"visual":null,"stopReason":null}
+{"at":"2026-11-28T08:19:47.881Z","event":"start","index":1,"total":1,"topic":"Tres secretos de tu cuerpo que no sabías"}
+{"at":"2026-11-28T08:20:47.888Z","event":"progress","index":1}
+{"at":"2026-11-28T08:21:47.903Z","event":"progress","index":1,"stage":"Optimización","editorial":45}
+{"at":"2026-11-28T08:22:47.917Z","event":"progress","index":1,"stage":"Optimización","editorial":45}
+{"at":"2026-11-28T08:23:47.929Z","event":"progress","index":1,"stage":"Optimización","editorial":45}
+{"at":"2026-11-28T08:24:47.932Z","event":"progress","index":1,"stage":"Revisión visual","editorial":45}
+{"at":"2026-11-28T08:25:40.268Z","event":"done","index":1,"topic":"Tres secretos de tu cuerpo que no sabías","id":"desktop-eb61f1d5-8b01-4a6b-9062-d11571968dc5-9d96625b-8733-4594-b23f-140123b98398","result":"quality_blocked","editorial":45,"visual":70,"stopReason":"Ciclo limitado finalizado sin superar todos los controles"}
+{"at":"2026-11-28T08:28:20.226Z","event":"start","index":1,"total":1,"topic":"Tres secretos de tu cuerpo que no sabías"}
+{"at":"2026-11-28T08:29:20.240Z","event":"progress","index":1}
+{"at":"2026-11-28T08:30:20.242Z","event":"progress","index":1,"stage":"Optimización","editorial":83}
+{"at":"2026-11-28T08:31:20.249Z","event":"progress","index":1,"stage":"Optimización","editorial":83}
+{"at":"2026-11-28T08:32:20.253Z","event":"progress","index":1,"stage":"Revisión visual","editorial":83}
+{"at":"2026-11-28T08:33:16.654Z","event":"done","index":1,"topic":"Tres secretos de tu cuerpo que no sabías","id":"desktop-eb61f1d5-8b01-4a6b-9062-d11571968dc5-9d96625b-8733-4594-b23f-140123b98398","result":"quality_blocked","editorial":83,"visual":81,"stopReason":"Ciclo limitado finalizado sin superar todos los controles"}

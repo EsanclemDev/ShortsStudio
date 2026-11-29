@@ -18,4 +18,10 @@ export type SubtitleConfig = {
   activeColor?: string;
   bottom?: number;
   uppercase?: boolean;
+  /** 'top' places captions in the upper safe zone (retention layout). */
+  position?: "top" | "bottom";
+  top?: number;
+  /** 'box' draws a filled box behind the keyword of the group. */
+  emphasis?: "color" | "box";
+  keywords?: string[];
 };

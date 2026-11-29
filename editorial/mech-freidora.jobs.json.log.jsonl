@@ -1,0 +1,8 @@
+{"at":"2026-11-28T23:29:45.109Z","event":"start","index":1,"total":1,"topic":"Cómo funciona una freidora de aire por dentro","channel":"asiescomofunciona3d"}
+{"at":"2026-11-28T23:30:45.129Z","event":"progress","index":1,"stage":"Investigación"}
+{"at":"2026-11-28T23:31:45.138Z","event":"progress","index":1,"stage":"Dirección visual"}
+{"at":"2026-11-28T23:32:45.140Z","event":"progress","index":1,"stage":"Revisión visual","editorial":87,"visual":63}
+{"at":"2026-11-28T23:33:45.155Z","event":"progress","index":1,"stage":"Revisión visual","editorial":87,"visual":63}
+{"at":"2026-11-28T23:34:45.164Z","event":"progress","index":1,"stage":"Revisión visual","editorial":87,"visual":63}
+{"at":"2026-11-28T23:35:45.173Z","event":"progress","index":1,"stage":"Revisión visual","editorial":87,"visual":63}
+{"at":"2026-11-28T23:36:43.876Z","event":"done","index":1,"topic":"Cómo funciona una freidora de aire por dentro","channel":"asiescomofunciona3d","id":"desktop-0da4022a-2c23-4c88-a4d8-16f037707db4-957424bb-5c45-447c-b323-b985d9549bd5","result":"quality_blocked","editorial":87,"visual":63,"stopReason":"Ciclo limitado finalizado sin superar todos los controles"}

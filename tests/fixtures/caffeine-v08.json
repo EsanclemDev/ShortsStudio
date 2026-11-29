@@ -1,0 +1,426 @@
+{
+  "schemaVersion": 1,
+  "id": "desktop-15064284-cd81-4440-aad5-0b9db1aa978a-bd8dce04-11c1-4d9b-858c-9deb991175bf",
+  "title": "desktop-15064284-cd81-4440-aad5-0b9db1aa978a-bd8dce04-11c1-4d9b-858c-9deb991175bf",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "duration": 31.966666666666665,
+  "audio": {
+    "voice": {
+      "src": "audio/director/desktop-15064284-cd81-4440-aad5-0b9db1aa978a-bd8dce04-11c1-4d9b-858c-9deb991175bf/voice.mp3"
+    }
+  },
+  "subtitles": {
+    "src": "audio/director/desktop-15064284-cd81-4440-aad5-0b9db1aa978a-bd8dce04-11c1-4d9b-858c-9deb991175bf/captions.json",
+    "style": "karaoke",
+    "fontSize": 48,
+    "color": "#FFFFFF",
+    "activeColor": "#FACC15",
+    "bottom": 150
+  },
+  "lipsync": "audio/director/desktop-15064284-cd81-4440-aad5-0b9db1aa978a-bd8dce04-11c1-4d9b-858c-9deb991175bf/lipsync.json",
+  "scenes": [
+    {
+      "id": "hook",
+      "start": 0,
+      "end": 6,
+      "presentation": "clean",
+      "environment": "studio",
+      "camera": {
+        "mode": "slowZoom",
+        "position": [
+          0,
+          1.5,
+          5
+        ],
+        "lookAt": [
+          0,
+          1.5,
+          0
+        ],
+        "tracks": [
+          {
+            "property": "position",
+            "keyframes": [
+              {
+                "time": 0,
+                "value": [
+                  0,
+                  1.5,
+                  5
+                ],
+                "easing": "easeInOut"
+              },
+              {
+                "time": 3,
+                "value": [
+                  0,
+                  1.5,
+                  3.8
+                ],
+                "easing": "easeInOut"
+              },
+              {
+                "time": 6,
+                "value": [
+                  0,
+                  1.5,
+                  5
+                ],
+                "easing": "easeInOut"
+              }
+            ]
+          },
+          {
+            "property": "lookAt",
+            "keyframes": [
+              {
+                "time": 0,
+                "value": [
+                  0,
+                  1.5,
+                  0
+                ],
+                "easing": "easeInOut"
+              },
+              {
+                "time": 3,
+                "value": [
+                  0,
+                  1.5,
+                  0
+                ],
+                "easing": "easeInOut"
+              },
+              {
+                "time": 6,
+                "value": [
+                  0,
+                  1.5,
+                  0
+                ],
+                "easing": "easeInOut"
+              }
+            ]
+          }
+        ]
+      },
+      "entities": [
+        {
+          "id": "can",
+          "type": "generated",
+          "props": {
+            "componentId": "energy-can",
+            "version": 1,
+            "animationId": "float",
+            "position": [
+              0,
+              1.5,
+              0
+            ]
+          },
+          "start": 0,
+          "end": 6
+        }
+      ]
+    },
+    {
+      "id": "bloodstream",
+      "start": 6,
+      "end": 13.6,
+      "presentation": "clean",
+      "environment": "microscopic",
+      "camera": {
+        "mode": "zoomIn",
+        "position": [
+          0,
+          1.5,
+          5
+        ],
+        "lookAt": [
+          0,
+          1.5,
+          0
+        ],
+        "tracks": [
+          {
+            "property": "position",
+            "keyframes": [
+              {
+                "time": 0,
+                "value": [
+                  0,
+                  1.5,
+                  5
+                ],
+                "easing": "easeInOut"
+              },
+              {
+                "time": 3.8,
+                "value": [
+                  0,
+                  1.5,
+                  2.5
+                ],
+                "easing": "easeInOut"
+              },
+              {
+                "time": 7.6,
+                "value": [
+                  0,
+                  1.5,
+                  5
+                ],
+                "easing": "easeInOut"
+              }
+            ]
+          },
+          {
+            "property": "lookAt",
+            "keyframes": [
+              {
+                "time": 0,
+                "value": [
+                  0,
+                  1.5,
+                  0
+                ],
+                "easing": "easeInOut"
+              },
+              {
+                "time": 3.8,
+                "value": [
+                  0,
+                  1.5,
+                  0
+                ],
+                "easing": "easeInOut"
+              },
+              {
+                "time": 7.6,
+                "value": [
+                  0,
+                  1.5,
+                  0
+                ],
+                "easing": "easeInOut"
+              }
+            ]
+          }
+        ]
+      },
+      "transition": {
+        "type": "fade",
+        "durationInFrames": 15
+      },
+      "entities": [
+        {
+          "id": "cells",
+          "type": "micro",
+          "props": {
+            "type": "redBloodCell",
+            "animation": "float",
+            "position": [
+              0,
+              1.5,
+              0
+            ]
+          },
+          "start": 0,
+          "end": 7.6
+        },
+        {
+          "id": "brain",
+          "type": "anatomy",
+          "props": {
+            "type": "brain",
+            "animation": "static",
+            "position": [
+              0,
+              1.5,
+              0
+            ],
+            "opacity": 1
+          },
+          "start": 2.5,
+          "end": 7.6,
+          "tracks": [
+            {
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "time": 0,
+                  "value": 0.2,
+                  "easing": "easeInOut"
+                },
+                {
+                  "time": 2.5,
+                  "value": 1,
+                  "easing": "easeInOut"
+                },
+                {
+                  "time": 5.1,
+                  "value": 1,
+                  "easing": "easeInOut"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "adenosine-label",
+          "type": "label",
+          "props": {
+            "text": "Bloqueo de Adenosina",
+            "position": [
+              0,
+              2.2,
+              0
+            ],
+            "target": [
+              0,
+              1.5,
+              0
+            ],
+            "fontSize": 24,
+            "color": "#FFFFFF",
+            "duration": 4.5,
+            "startFrame": 0,
+            "intensity": 1
+          },
+          "start": 2.5,
+          "end": 7
+        },
+        {
+          "id": "adenosine-particles",
+          "type": "particles",
+          "props": {
+            "type": "energy",
+            "motion": "burst",
+            "count": 15,
+            "position": [
+              0,
+              1.5,
+              0
+            ],
+            "color": "#FACC15",
+            "size": 0.2,
+            "speed": 1.5,
+            "startFrame": 75
+          },
+          "start": 2.5,
+          "end": 7.5
+        }
+      ]
+    },
+    {
+      "id": "cardio",
+      "start": 13.6,
+      "end": 23,
+      "presentation": "clean",
+      "environment": "healthy",
+      "camera": {
+        "mode": "static",
+        "position": [
+          0,
+          1.5,
+          4
+        ],
+        "lookAt": [
+          0,
+          1.5,
+          0
+        ]
+      },
+      "entities": [
+        {
+          "id": "heart",
+          "type": "anatomy",
+          "props": {
+            "type": "heart",
+            "animation": "heartbeat",
+            "position": [
+              0,
+              1.5,
+              0
+            ]
+          },
+          "start": 0,
+          "end": 9.4
+        }
+      ]
+    },
+    {
+      "id": "nervous",
+      "start": 23,
+      "end": 29,
+      "presentation": "clean",
+      "environment": "studio",
+      "camera": {
+        "mode": "static",
+        "position": [
+          0,
+          1.5,
+          4
+        ],
+        "lookAt": [
+          0,
+          1.5,
+          0
+        ]
+      },
+      "entities": [
+        {
+          "id": "neuron",
+          "type": "generated",
+          "props": {
+            "componentId": "strength-neuron",
+            "version": 1,
+            "animationId": "motion",
+            "position": [
+              0,
+              1.5,
+              0
+            ]
+          },
+          "start": 0,
+          "end": 6
+        }
+      ]
+    },
+    {
+      "id": "takeaway",
+      "start": 29,
+      "end": 31.96,
+      "presentation": "clean",
+      "environment": "studio",
+      "camera": {
+        "mode": "static",
+        "position": [
+          0,
+          1.5,
+          4
+        ],
+        "lookAt": [
+          0,
+          1.5,
+          0
+        ]
+      },
+      "entities": [
+        {
+          "id": "text",
+          "type": "text",
+          "props": {
+            "text": "Cuida tu sueño",
+            "fontSize": 64,
+            "color": "#FFFFFF"
+          },
+          "start": 0,
+          "end": 2.96
+        }
+      ]
+    }
+  ]
+}

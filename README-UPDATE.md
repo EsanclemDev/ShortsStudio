@@ -1,0 +1,8 @@
+# ShortsStudio v0.8.8.2.4.7 — Actualización de calidad
+Copiar las carpetas desktop y tools sobre la raíz actual de shorts-engine, con la aplicación cerrada. No sustituir el proyecto completo. El paquete no incluye .secrets, out ni dependencias.
+
+- Evaluación editorial automática al generar, importar, editar, restaurar y abrir una composición sin evaluación. Reintento explícito solo si falta informe. La revisión visual PNG sigue siendo independiente.
+- Optimización por escenas: los lotes validados se conservan en borrador y se pueden evaluar parcialmente. El candidato se instala en un entorno temporal con copia del catálogo, sin Remotion. Se acepta solo si la nota global editorial mejora con modelo, cobertura y criterios comparables. Si no hay mejora, se conserva el original; si falla la evaluación, se mantiene el borrador para reintentar. El catálogo de nuevos componentes se registra únicamente al aplicar el candidato, aunque un error durante el registro puede dejar componentes reutilizables sin usar.
+- Los resultados parciales aceptados se consolidan; otra optimización planifica desde la nueva versión. La nota es una estimación IA, no una medición de retención real. No se garantiza que cada intento mejore.
+- Monitor separado de calidad, puntuaciones editoriales por escena si el proveedor las devuelve, actualización de Preview tras la aplicación. No se lanzan capturas ni renders automáticamente.
+- Pruebas locales: node --test desktop/director.test.cjs desktop/production-backup.test.cjs desktop/quality-comparison.test.cjs. Después ejecutar npx tsc --noEmit y el comando habitual de arranque de escritorio. No se han probado Electron, TypeScript ni el proveedor real en el entorno de generación del parche.

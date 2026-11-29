@@ -1,0 +1,10 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),{assetsFor,compact}=require('./assets.cjs');
+const comp=()=>({schemaVersion:1,id:'energy-drink-can',version:1,dimension:'3d',parts:[{}]});const raw=()=>({scenes:[{entities:[{type:'generated',props:{componentId:'energy-drink-can',version:1}}]}],assets:[{component:comp(),animations:[]}]});const ctx={catalog:[]};
+test('new referenced component',()=>assert.equal(assetsFor(raw(),ctx).length,1));
+test('old patch compatible',()=>assert.deepEqual(assetsFor({scenes:[]},ctx),[]));
+test('reject unused',()=>{const r=raw();r.scenes=[];assert.throws(()=>assetsFor(r,ctx),/no utilizado/)});
+test('reject existing ID',()=>assert.throws(()=>assetsFor(raw(),{catalog:[{id:'energy-drink-can'}]}),/Reutiliza/));
+test('reject more than two',()=>{const r=raw();r.assets.push(...r.assets,...r.assets);assert.throws(()=>assetsFor(r,ctx),/Máximo 2/)});
+test('reject invalid version',()=>{const r=raw();r.assets[0].component.version=2;assert.throws(()=>assetsFor(r,ctx),/inválido/)});
+test('reject unused animation',()=>{const r=raw();r.assets[0].animations=[{id:'spin'}];assert.throws(()=>assetsFor(r,ctx),/Animación nueva no utilizada/)});
+test('compact catalog preserves ID and animation list',()=>assert.deepEqual(compact({catalog:[{id:'a',version:1,animations:['spin'],component:{description:'test',parts:[1]}}]}).catalog[0].animations,['spin']));

@@ -1,0 +1,20 @@
+{"at":"2026-11-28T12:50:48.030Z","event":"start","index":1,"total":1,"topic":"¿Por qué te duelen las articulaciones al correr, sobre todo la zona lumbar?"}
+{"at":"2026-11-28T12:51:48.039Z","event":"progress","index":1}
+{"at":"2026-11-28T12:52:39.657Z","event":"error","index":1,"topic":"¿Por qué te duelen las articulaciones al correr, sobre todo la zona lumbar?","message":"Unexpected character \",\" at position 4918"}
+{"at":"2026-11-28T12:52:39.659Z","event":"done","index":1,"topic":"¿Por qué te duelen las articulaciones al correr, sobre todo la zona lumbar?","id":null,"result":"failed","editorial":null,"visual":null,"stopReason":null}
+{"at":"2026-11-28T12:53:17.085Z","event":"start","index":1,"total":1,"topic":"¿Por qué te duelen las articulaciones al correr, sobre todo la zona lumbar?"}
+{"at":"2026-11-28T12:54:17.091Z","event":"progress","index":1}
+{"at":"2026-11-28T12:54:39.327Z","event":"error","index":1,"topic":"¿Por qué te duelen las articulaciones al correr, sobre todo la zona lumbar?","message":"Director: Error: scene-5: invalid camera keyframe\nscene-5: invalid camera keyframe\n    at validateVideo (C:\\Users\\Enrique\\Projects\\ShortsStudio\\shorts-engine\\src\\engine\\director\\VideoValidator.ts:5:2222)\n    at install (C:\\Users\\Enrique\\Projects\\ShortsStudio\\shorts-engine\\tools\\manual\\shared.ts:47:14)\n    at <anonymous> (C:\\Users\\Enrique\\Projects\\ShortsStudio\\shorts-engine\\tools\\manual\\import-production.ts:3:151)\n"}
+{"at":"2026-11-28T12:54:39.328Z","event":"done","index":1,"topic":"¿Por qué te duelen las articulaciones al correr, sobre todo la zona lumbar?","id":null,"result":"failed","editorial":null,"visual":null,"stopReason":null}
+{"at":"2026-11-28T12:55:24.472Z","event":"start","index":1,"total":1,"topic":"¿Por qué te duelen las articulaciones al correr, sobre todo la zona lumbar?"}
+{"at":"2026-11-28T12:56:24.482Z","event":"progress","index":1,"stage":"Preparación"}
+{"at":"2026-11-28T12:56:37.424Z","event":"error","index":1,"topic":"¿Por qué te duelen las articulaciones al correr, sobre todo la zona lumbar?","message":"Campo protegido incorrecto: lipsync"}
+{"at":"2026-11-28T12:56:37.425Z","event":"done","index":1,"topic":"¿Por qué te duelen las articulaciones al correr, sobre todo la zona lumbar?","id":null,"result":"failed","editorial":null,"visual":null,"stopReason":null}
+{"at":"2026-11-28T12:57:42.553Z","event":"start","index":1,"total":1,"topic":"¿Por qué te duelen las articulaciones al correr, sobre todo la zona lumbar?"}
+{"at":"2026-11-28T12:58:42.569Z","event":"progress","index":1}
+{"at":"2026-11-28T12:59:42.569Z","event":"progress","index":1,"stage":"Optimización","editorial":45}
+{"at":"2026-11-28T13:00:42.579Z","event":"progress","index":1,"stage":"Optimización","editorial":45}
+{"at":"2026-11-28T13:01:42.579Z","event":"progress","index":1,"stage":"Revisión visual","editorial":45}
+{"at":"2026-11-28T13:02:42.591Z","event":"progress","index":1,"stage":"Revisión visual","editorial":45,"visual":70}
+{"at":"2026-11-28T13:03:42.594Z","event":"progress","index":1,"stage":"Revisión visual","editorial":45,"visual":75}
+{"at":"2026-11-28T13:04:03.870Z","event":"done","index":1,"topic":"¿Por qué te duelen las articulaciones al correr, sobre todo la zona lumbar?","id":"desktop-4b05ad1a-bd18-4df2-9204-ea454c138e15-33befea5-1787-4413-9c0f-949a46abb0c3","result":"quality_blocked","editorial":45,"visual":75,"stopReason":"Ciclo limitado finalizado sin superar todos los controles"}

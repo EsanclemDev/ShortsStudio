@@ -1,0 +1,3 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {youtubeSchedule}=require('./publication-schedule.cjs');
+test('YouTube se programa 24 h tras Instagram',()=>{const r=youtubeSchedule({privacy:'public',platforms:['youtube','instagram'],hours:24,now:0});assert.equal(r.privacy,'private');assert.equal(r.publishAt,new Date(86400000).toISOString());});
+test('sin Instagram o no público no se programa',()=>{assert.equal(youtubeSchedule({privacy:'public',platforms:['youtube'],hours:24}).publishAt,undefined);assert.equal(youtubeSchedule({privacy:'unlisted',platforms:['youtube','instagram'],hours:24}).privacy,'unlisted');assert.equal(youtubeSchedule({privacy:'public',platforms:['youtube','instagram'],hours:0}).privacy,'public');});

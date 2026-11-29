@@ -1,0 +1,1 @@
+Apply over shorts-engine after v0.8.8.2.4.7. Run npx tsc --noEmit. Old root patch folders remain untouched and are outside the TypeScript include scope. Full compilation requires project dependencies.

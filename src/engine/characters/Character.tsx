@@ -43,6 +43,7 @@ rightElbow?: number;
 leftKnee?: number;
 rightKnee?: number;
 heldObject?: "none" | "waterBottle";
+drinkContainer?: "waterBottle" | "energyCan";
 mouthOpen?: number;
 objectRotation?: number;
 objectOffsetX?: number;
@@ -68,6 +69,7 @@ rightElbow = 0,
 leftKnee = 0,
 rightKnee = 0,
 heldObject = "none",
+drinkContainer = "waterBottle",
 mouthOpen = 1,
 objectRotation = 0,
 objectOffsetX = -5,
@@ -446,7 +448,7 @@ bottleOpen = false,
       ${objectOffsetY}
     ) rotate(${objectRotation})`}
   >
-    <WaterBottle open={bottleOpen} />
+    {drinkContainer === "energyCan" ? <g stroke="#111" strokeWidth={5}><rect x={-31} y={-72} width={62} height={145} rx={10} fill="#20262b"/><rect x={-30} y={-22} width={60} height={43} fill="#37db77"/><ellipse cx={0} cy={-70} rx={30} ry={7} fill="#cbd5e1"/><path d="M -8 -70 L 8 -70" stroke="#64748b"/></g> : <WaterBottle open={bottleOpen} />}
   </g>
 )}
 

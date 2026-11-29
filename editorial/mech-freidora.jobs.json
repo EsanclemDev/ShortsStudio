@@ -1,0 +1,11 @@
+{
+  "defaults": { "seconds": 45, "optimize": true, "visual": true, "style": "mechanism3d" },
+  "jobs": [
+    {
+      "topic": "Cómo funciona una freidora de aire por dentro",
+      "query": "air fryer convection heating element fan airflow",
+      "visualNotes": "Estilo mecanismo: la freidora de aire es la protagonista. Vista en corte de la carcasa, resistencia que se pone al rojo, ventilador girando, aire caliente circulando en remolino alrededor de la cesta y patatas que pasan de pálidas a doradas. Presentador opcional y secundario. Cierre con una pregunta para comentar, sin prometer nada.",
+      "channel": "asiescomofunciona3d"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# Video correr 4 min (horizontal 1920x1080) — checkpoint
+- [x] 0 Leida prod app 38221a17: visual 66; defectos = personaje estatico (sin locomotion) en escenas que narraban carrera. La escena con locomotion jog perfil + guides saco 83. => todas las escenas con locomotion, perfil, pies y suelo en cuadro.
+- [ ] 1 Soporte horizontal en motor
+- [ ] 2 Fuentes Europe PMC
+- [ ] 3 Guion + voz (1 sintesis)
+- [ ] 4 Captions Whisper
+- [ ] 5 Segmentos props + render
+- [ ] 6 FFmpeg concat + auditoria
+- [ ] 7 Entregables
+- [x] 1 Horizontal: Root usa calculateMetadata (OK). HookTextOverlay y SubtitleEngine con márgenes por aspect (landscape). spatial.cjs: locomotionTravel (travel forward) + test desktop/spatial-locomotion.test.cjs. Al final se usó inPlace (forward sin suelo parecía flotar).
+- [x] 2 Fuentes: Heiderscheit 2011 PMID 20581720; Edwards 2009 PMID 19915501; Lieberman 2010 PMID 20111000; Teng&Powers 2014 PMID 25155651; Arellano&Kram 2014 PMID 25031455; Nielsen 2014 PMID 25155475
+- [x] 3 Voz: 1 síntesis OK, 3470 caracteres, 217.76 s. scratchpad/correr/voice.mp3 + captions.json (timestamps ElevenLabs, sin Whisper)
+- [x] 5a Generador scratchpad/correr/gen.mjs -> 7 segmentos (232.96 s, tarjetas de capítulo 2.4 s) ; audio en public/audio/long-correr/
+- [x] 5b Render 7 segmentos (38+91+72+57+58+56+65 s ≈ 7.3 min). 6 FFmpeg: 233.1 s, h264 1080p30 yuv420p, AAC 48k est., -14.5 LUFS, sin negro ni silencios >2.5 s. 7 Entregables en out/long-correr-2026-11-28/
