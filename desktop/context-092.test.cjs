@@ -1,0 +1,2 @@
+const test=require('node:test'),assert=require('node:assert/strict'),a=require('./engine-capabilities.cjs');
+test('editorial sampling preserves endpoints and original tracks',()=>{const keyframes=Array.from({length:120},(_,time)=>({time,value:time}));const v={scenes:[{camera:{tracks:[{keyframes}]},entities:[]}]};const r=a.editorialVideo(v).scenes[0].camera.tracks[0].keyframes;assert.equal(r.length,12);assert.equal(r[0].time,0);assert.equal(r.at(-1).time,119);assert.equal(a.compactVideo(v).scenes[0].camera.tracks[0].keyframes.length,120);});
