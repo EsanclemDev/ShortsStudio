@@ -1,0 +1,277 @@
+{
+  "$schema": "los-obsoletos/gags.v1",
+  "version": "1.3.0",
+  "fecha": "2026-11-29",
+  "fuente": "fuente/LOS_OBSOLETOS_Biblia_Creativa.md",
+  "leyenda": {
+    "referencia-pendiente-confirmacion": "Diseño tomado de la imagen de reparto; pendiente de que Enrique lo confirme como definitivo.",
+    "canon": "Decisión acordada por Enrique. No cambiar sin su aprobación.",
+    "borrador": "Escena o diálogo propuesto. Se conserva literal; puede adaptarse con aprobación.",
+    "futuro": "Idea o propuesta sin compromiso. No usar como canon ni revelar.",
+    "pendiente": "Hueco sin decidir. No inventar.",
+    "escena": "Decisión aprobada para una escena concreta. No se extiende al resto de la serie."
+  },
+  "reglas": [
+    "El humor se basa en choques de generaciones, no en chistes intercambiables.",
+    "Los remates de Sinclair son breves, lógicos y absurdos; Don Tubo reacciona con todo el cuerpo.",
+    "Dejar respirar el remate. No meter un parraque en cada frase.",
+    "Guardar estos diálogos para escoger, no repetirlos en todos los capítulos: cada gag se usa una vez (anotar en usadoEn)."
+  ],
+  "gags": [
+    {
+      "id": "g-euroconector",
+      "estado": "borrador",
+      "temporada": 1,
+      "personajes": [
+        "don-tubo",
+        "sinclair"
+      ],
+      "ver": "episodios.v1.json → sketches.sk-euroconector",
+      "usadoEn": [
+        "piloto (guiones/ep01-la-mandibula.json)"
+      ]
+    },
+    {
+      "id": "g-memoria",
+      "estado": "borrador",
+      "temporada": 1,
+      "personajes": [
+        "don-tubo",
+        "sinclair"
+      ],
+      "ver": "episodios.v1.json → sketches.sk-memoria",
+      "usadoEn": []
+    },
+    {
+      "id": "g-impresora",
+      "estado": "borrador",
+      "temporada": 1,
+      "personajes": [
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "personaje": "sinclair",
+          "texto": "Estuve casado con una impresora durante diecisiete años. Una relación complicada. Siempre tenía algo pendiente."
+        }
+      ],
+      "usadoEn": [
+        "frase de prueba de voz de Sinclair"
+      ]
+    },
+    {
+      "id": "g-emergencia-nacional",
+      "estado": "borrador",
+      "temporada": 1,
+      "personajes": [
+        "sinclair",
+        "don-tubo"
+      ],
+      "dialogo": [
+        {
+          "personaje": "sinclair",
+          "a": "don-tubo",
+          "texto": "Creo que eres una emergencia nacional con antenas."
+        },
+        {
+          "accion": "Otro parraque."
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Magnífico. Ahora tenemos cine."
+        }
+      ],
+      "usadoEn": []
+    },
+    {
+      "id": "g-game-over",
+      "estado": "borrador",
+      "temporada": 1,
+      "personajes": [
+        "glitch",
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "accion": "Glitch muestra GAME OVER / CONTINUE? YES/NO. Sinclair pulsa."
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Qué desagradable. No permite seleccionar “No”."
+        }
+      ],
+      "usadoEn": []
+    },
+    {
+      "id": "g-windows95",
+      "estado": "borrador",
+      "temporada": 1,
+      "personajes": [
+        "glitch",
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "personaje": "glitch",
+          "texto": "Gracias, Windows 95."
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Retira eso inmediatamente."
+        }
+      ],
+      "usadoEn": [],
+      "aviso": "Menciona una marca real (Windows 95): revisar uso antes de publicar."
+    },
+    {
+      "id": "g-nube",
+      "estado": "borrador",
+      "temporada": 1,
+      "personajes": [
+        "nova",
+        "niko",
+        "don-tubo"
+      ],
+      "dialogo": [
+        {
+          "personaje": "nova",
+          "texto": "Niko, ¿tú dónde guardas tus recuerdos?"
+        },
+        {
+          "personaje": "niko",
+          "texto": "En la memoria."
+        },
+        {
+          "personaje": "nova",
+          "texto": "¿No tienes nube?"
+        },
+        {
+          "personaje": "don-tubo",
+          "texto": "¡Mira, niña, cuando yo tenía nubes en la pantalla era porque iba a llover!"
+        }
+      ],
+      "usadoEn": []
+    },
+    {
+      "id": "g-ram",
+      "estado": "borrador",
+      "temporada": 1,
+      "personajes": [
+        "max-pro",
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "personaje": "max-pro",
+          "texto": "Tengo doce gigabytes de RAM."
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Extraordinario. ¿Y aun así necesitas que te expliquen las cosas dos veces?"
+        }
+      ],
+      "usadoEn": []
+    },
+    {
+      "id": "g-antes-de-internet",
+      "estado": "borrador",
+      "temporada": 1,
+      "personajes": [
+        "nova",
+        "don-tubo",
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "personaje": "nova",
+          "texto": "¿Cómo conocías gente antes de Internet?"
+        },
+        {
+          "personaje": "don-tubo",
+          "texto": "¡Saliendo de casa, mi amor!"
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Un protocolo de comunicación sorprendentemente eficaz."
+        }
+      ],
+      "usadoEn": []
+    },
+    {
+      "id": "g-soplar-cartucho",
+      "estado": "borrador",
+      "temporada": 1,
+      "personajes": [
+        "glitch",
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "personaje": "glitch",
+          "texto": "Abuelo, necesitas actualizarte."
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Tú necesitas que te soplen el cartucho. No estamos en posición de juzgarnos."
+        }
+      ],
+      "usadoEn": []
+    },
+    {
+      "id": "g-cap1-reposicion",
+      "estado": "borrador",
+      "temporada": 1,
+      "personajes": [
+        "firewall",
+        "sinclair",
+        "don-tubo"
+      ],
+      "ver": "episodios.v1.json → t1c01.b3",
+      "usadoEn": [
+        "t1c01 (borrador)"
+      ]
+    },
+    {
+      "id": "g-cap1-que-ano",
+      "estado": "canon",
+      "temporada": 1,
+      "personajes": [
+        "nova",
+        "niko"
+      ],
+      "ver": "episodios.v1.json → t1c01.b5",
+      "usadoEn": [
+        "t1c01"
+      ],
+      "nota": "Remate corregido por el creador."
+    },
+    {
+      "id": "g-cap3-saldo",
+      "estado": "borrador",
+      "temporada": 1,
+      "ver": "episodios.v1.json → t1c03.e2a",
+      "usadoEn": [
+        "t1c03 (borrador)"
+      ]
+    },
+    {
+      "id": "g-cap3-el-telefono",
+      "estado": "borrador",
+      "temporada": 1,
+      "ver": "episodios.v1.json → t1c03.e2b",
+      "usadoEn": [
+        "t1c03 (alternativa)"
+      ]
+    },
+    {
+      "id": "g-cap3-gps-calculadora",
+      "estado": "borrador",
+      "temporada": 1,
+      "ver": "episodios.v1.json → t1c03.e2c",
+      "usadoEn": [
+        "t1c03 (borrador)"
+      ]
+    }
+  ],
+  "gagsT2": "Ver t2-reserva.v1.json (no usar en T1)."
+}

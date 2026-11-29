@@ -1,0 +1,370 @@
+{
+  "$schema": "los-obsoletos/t2-reserva.v1",
+  "version": "1.3.0",
+  "fecha": "2026-11-29",
+  "fuente": "fuente/LOS_OBSOLETOS_Biblia_Creativa.md",
+  "leyenda": {
+    "referencia-pendiente-confirmacion": "Diseño tomado de la imagen de reparto; pendiente de que Enrique lo confirme como definitivo.",
+    "canon": "Decisión acordada por Enrique. No cambiar sin su aprobación.",
+    "borrador": "Escena o diálogo propuesto. Se conserva literal; puede adaptarse con aprobación.",
+    "futuro": "Idea o propuesta sin compromiso. No usar como canon ni revelar.",
+    "pendiente": "Hueco sin decidir. No inventar.",
+    "escena": "Decisión aprobada para una escena concreta. No se extiende al resto de la serie."
+  },
+  "estado": "futuro",
+  "reglas": [
+    "Reservar; no introducir automáticamente en T1.",
+    "No implementar todos los personajes de T2 ni escribir temporadas completas sin aprobación.",
+    "No convertir todos los personajes en caricaturas de una edad humana."
+  ],
+  "personajes": [
+    {
+      "id": "discman",
+      "nombre": "Discman (provisional)",
+      "concepto": "Nervioso; al correr se le entrecortan las palabras; presume de discos originales."
+    },
+    {
+      "id": "mp3",
+      "nombre": "MP3 (provisional)",
+      "concepto": "Melómano; presume de almacenar cientos de canciones."
+    },
+    {
+      "id": "messenger",
+      "nombre": "Messenger (provisional)",
+      "concepto": "Cotilla, estados sentimentales, conectado/no disponible, indirectas en el nick, zumbidos que provocan terremotos, malentendidos amorosos entre Niko y Nova.",
+      "aviso": "Crear nombre e interfaz originales antes de publicar."
+    },
+    {
+      "id": "telefono-rueda",
+      "nombre": "Teléfono de rueda (la abuela)",
+      "concepto": "Abuela; demora al marcar, números memorizados, considera maleducados los mensajes."
+    },
+    {
+      "id": "stereo",
+      "nombre": "Stereo (provisional)",
+      "concepto": "Gran equipo de música doméstico de los 80/90, doble pletina, altavoces enormes a modo de hombros, ecualizador, acabado negro/plata. Voz grave potente macarra; cuarentón que cree vivir sus mejores años; incapaz de susurrar. Viejo compañero de fiestas de Don Tubo; puede reproducir dos conversaciones simultáneas.",
+      "aviso": "Distinguir de boombox portátil."
+    },
+    {
+      "id": "boombox",
+      "nombre": "Boombox (provisional)",
+      "concepto": "Radiocasete portátil de los 80, chaqueta de cuero, actitud rockera, habla alto.",
+      "aviso": "Idea separada; posible fusión con Stereo pendiente."
+    },
+    {
+      "id": "vhs",
+      "nombre": "VHS (provisional)",
+      "concepto": "Conserva grabaciones comprometedoras, pide que le rebobinen, pestaña de protección contra borrado."
+    },
+    {
+      "id": "camara-instantanea",
+      "nombre": "Cámara instantánea (provisional)",
+      "concepto": "Fotógrafa; detesta filtros; pocas exposiciones; tarda en mostrar fotos."
+    },
+    {
+      "id": "impresora",
+      "nombre": "Impresora (provisional)",
+      "concepto": "Temperamental; se bloquea en momentos importantes.",
+      "nota": "Relacionable con el gag de Sinclair (casado 17 años con una impresora) sin confirmar que sea ella."
+    },
+    {
+      "id": "gps",
+      "nombre": "GPS (provisional)",
+      "concepto": "Sabelotodo; recalcula sin admitir error."
+    },
+    {
+      "id": "modem-56k",
+      "nombre": "Módem 56k (provisional)",
+      "concepto": "Responde lentamente con ruidos incomprensibles."
+    },
+    {
+      "id": "mascota-digital",
+      "nombre": "Mascota digital (provisional)",
+      "concepto": "Tipo Tamagotchi; necesita atención constante.",
+      "aviso": "No usar la marca."
+    },
+    {
+      "id": "pendrive",
+      "nombre": "Pendrive (provisional)",
+      "concepto": "Mala orientación espacial; nunca entra a la primera."
+    }
+  ],
+  "dialogos": [
+    {
+      "id": "t2-politono",
+      "personajes": [
+        "niko",
+        "nova",
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "personaje": "niko",
+          "texto": "¡Me ha llegado un mensaje!"
+        },
+        {
+          "personaje": "nova",
+          "texto": "¿De quién?"
+        },
+        {
+          "personaje": "niko",
+          "texto": "Dice que envíe BISBAL al 6442 para conseguir un politono."
+        },
+        {
+          "personaje": "nova",
+          "texto": "¿Qué es un politono?"
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Una de las mayores estafas de nuestra civilización."
+        }
+      ],
+      "aviso": "Referencia humorística, no instrucción real; sustituir por artista y código ficticios si procede, sin mostrar número operativo ni usar canción comercial."
+    },
+    {
+      "id": "t2-emule",
+      "personajes": [
+        "mp3",
+        "discman",
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "personaje": "mp3",
+          "texto": "Tengo doscientas canciones."
+        },
+        {
+          "personaje": "discman",
+          "texto": "Yo tengo doce, pero son originales."
+        },
+        {
+          "personaje": "mp3",
+          "texto": "¿Qué insinúas?"
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Que probablemente te criaste en eMule."
+        }
+      ]
+    },
+    {
+      "id": "t2-recalculando",
+      "personajes": [
+        "gps",
+        "don-tubo",
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "personaje": "gps",
+          "texto": "Gire a la derecha."
+        },
+        {
+          "personaje": "don-tubo",
+          "texto": "¡Que hay una pared, muchacho!"
+        },
+        {
+          "personaje": "gps",
+          "texto": "Recalculando."
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Por fin alguien en esta ciudad capaz de reconsiderar sus decisiones."
+        }
+      ]
+    },
+    {
+      "id": "t2-no-disponible",
+      "personajes": [
+        "messenger",
+        "niko",
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "personaje": "messenger",
+          "texto": "Nova se ha conectado."
+        },
+        {
+          "personaje": "niko",
+          "texto": "¿Y qué hago?"
+        },
+        {
+          "personaje": "messenger",
+          "texto": "Ponte como no disponible."
+        },
+        {
+          "personaje": "niko",
+          "texto": "Pero estoy disponible."
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Fascinante. Cuarenta años de evolución tecnológica para perfeccionar la incomunicación."
+        }
+      ]
+    },
+    {
+      "id": "t2-contactos",
+      "personajes": [
+        "nova",
+        "telefono-rueda",
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "personaje": "nova",
+          "texto": "Abuela, ¿cuántos contactos tienes?"
+        },
+        {
+          "personaje": "telefono-rueda",
+          "texto": "Trescientos veintisiete."
+        },
+        {
+          "personaje": "nova",
+          "texto": "¿Y dónde los guardas?"
+        },
+        {
+          "personaje": "telefono-rueda",
+          "texto": "En la cabeza, hija."
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Almacenamiento local. Una tecnología revolucionaria, por lo visto."
+        }
+      ]
+    },
+    {
+      "id": "t2-fiesta-84",
+      "personajes": [
+        "vhs",
+        "don-tubo",
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "personaje": "vhs",
+          "texto": "Don Tubo, ¿te acuerdas de aquella fiesta del 84?"
+        },
+        {
+          "personaje": "don-tubo",
+          "texto": "¡Tú me borras eso ahora mismo!"
+        },
+        {
+          "personaje": "vhs",
+          "texto": "No puedo. Me quitaron la pestaña."
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Qué conveniente."
+        }
+      ],
+      "nota": "Toca 1984; cuidar que no adelante el secreto de Magnus/Sinclair."
+    },
+    {
+      "id": "t2-vatios",
+      "personajes": [
+        "nova",
+        "stereo",
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "personaje": "nova",
+          "texto": "¿Tienes Bluetooth?"
+        },
+        {
+          "personaje": "stereo",
+          "texto": "No, pero tengo doscientos vatios."
+        },
+        {
+          "personaje": "nova",
+          "texto": "¿Y eso para qué sirve?"
+        },
+        {
+          "accion": "Stereo sube volumen, tiemblan ventanas."
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Para reducir el valor inmobiliario del vecindario."
+        }
+      ]
+    },
+    {
+      "id": "t2-radio",
+      "personajes": [
+        "mp3",
+        "stereo"
+      ],
+      "dialogo": [
+        {
+          "personaje": "mp3",
+          "texto": "Yo puedo almacenar mil canciones."
+        },
+        {
+          "personaje": "stereo",
+          "texto": "¿Y cuántas veces has grabado una canción de la radio?"
+        },
+        {
+          "personaje": "mp3",
+          "texto": "Ninguna."
+        },
+        {
+          "personaje": "stereo",
+          "texto": "Tú no sabes lo que es sufrir, chaval. Esperarte tres horas para que el locutor te joda los últimos diez segundos."
+        }
+      ],
+      "aviso": "Contiene una palabrota («joda»); la estrategia T1 propone tono apto para todos los públicos. Decidir antes de usar."
+    },
+    {
+      "id": "t2-cinta-virgen",
+      "personajes": [
+        "nova",
+        "stereo",
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "personaje": "nova",
+          "texto": "¿Y cómo hacíais las listas de reproducción?"
+        },
+        {
+          "personaje": "stereo",
+          "texto": "Con una cinta virgen, dos horas libres y mucho amor."
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Así conquistó a su primera mujer."
+        },
+        {
+          "personaje": "stereo",
+          "texto": "¡Exactamente!"
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Y perdió a la segunda grabando encima de la cinta de su boda."
+        }
+      ]
+    }
+  ],
+  "titulosPosibles": [
+    "No me llames, dame un toque",
+    "Última conexión",
+    "Está escribiendo…"
+  ],
+  "referenciasNostalgia": [
+    "infrarrojos",
+    "llamadas perdidas",
+    "politonos",
+    "tonos monofónicos",
+    "grabar radio",
+    "rebobinar cintas",
+    "estados de Messenger",
+    "eMule"
+  ],
+  "propuestas": [
+    {
+      "estado": "futuro",
+      "texto": "Pasado compartido de Don Tubo, Sinclair y Stereo como juerguistas ochenteros."
+    }
+  ]
+}

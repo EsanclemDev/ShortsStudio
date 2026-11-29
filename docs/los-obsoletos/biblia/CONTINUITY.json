@@ -1,0 +1,344 @@
+{
+  "$schema": "los-obsoletos/continuity.v1",
+  "version": "1.3.0",
+  "fecha": "2026-11-29",
+  "fuente": "fuente/LOS_OBSOLETOS_Biblia_Creativa.md",
+  "leyenda": {
+    "referencia-pendiente-confirmacion": "Diseño tomado de la imagen de reparto; pendiente de que Enrique lo confirme como definitivo.",
+    "canon": "Decisión acordada por Enrique. No cambiar sin su aprobación.",
+    "borrador": "Escena o diálogo propuesto. Se conserva literal; puede adaptarse con aprobación.",
+    "futuro": "Idea o propuesta sin compromiso. No usar como canon ni revelar.",
+    "pendiente": "Hueco sin decidir. No inventar.",
+    "escena": "Decisión aprobada para una escena concreta. No se extiende al resto de la serie."
+  },
+  "nota": "Registro por capítulo. Sólo se anota lo que dice la biblia; lo desconocido queda como null o 'pendiente'. Los capítulos 2, 4 y 5 no tienen argumento: no rellenar.",
+  "secretos": [
+    {
+      "id": "sec-sistema-manipulado",
+      "estado": "canon",
+      "texto": "La actualización anual obligatoria está manipulada; es un mecanismo de exclusión.",
+      "loSaben": "no consta quién lo manipula (la biblia sólo dice que Magnus oculta el pasado)",
+      "sospechan": [
+        "niko (tras el mensaje anónimo, cap. 1)",
+        "remitente del mensaje anónimo"
+      ],
+      "loSabeElPublico": "se insinúa desde el cap. 1",
+      "revelacion": "pendiente"
+    },
+    {
+      "id": "sec-magnus-generacion-sinclair",
+      "estado": "canon",
+      "texto": "Magnus pertenece a la generación de Sinclair y lleva décadas regenerándose y actualizándose.",
+      "loSaben": [
+        "magnus"
+      ],
+      "noLoSaben": [
+        "nova",
+        "sinclair (no lo recuerda)"
+      ],
+      "revelacion": "requiere aprobación de Enrique"
+    },
+    {
+      "id": "sec-magnus-borro-sinclair",
+      "estado": "canon",
+      "texto": "Magnus borró la memoria de Sinclair.",
+      "loSaben": [
+        "magnus"
+      ],
+      "noLoSaben": [
+        "sinclair (no lo recuerda)",
+        "nova"
+      ],
+      "noConsta": [
+        "don-tubo",
+        "firewall",
+        "zero"
+      ],
+      "revelacion": "requiere aprobación de Enrique",
+      "reglas": [
+        "No revelarlo antes de la aprobación.",
+        "Sinclair no lo recuerda antes de la revelación acordada.",
+        "No adelantar la confrontación Sinclair–Magnus."
+      ]
+    },
+    {
+      "id": "sec-magnus-regeneracion",
+      "estado": "canon",
+      "texto": "Lleva décadas regenerándose y actualizándose (procesador, carcasa, sistema operativo).",
+      "loSaben": [
+        "magnus"
+      ],
+      "revelacion": "pendiente"
+    },
+    {
+      "id": "sec-magnus-motivacion",
+      "estado": "pendiente",
+      "texto": "Motivaciones últimas de Magnus.",
+      "regla": "No explicarlas sin aprobación."
+    },
+    {
+      "id": "sec-maxpro-bateria",
+      "estado": "canon",
+      "texto": "La batería de Max Pro empieza a fallar.",
+      "loSaben": [
+        "max-pro"
+      ],
+      "revelacion": "pendiente"
+    },
+    {
+      "id": "sec-zero-identidad",
+      "estado": "canon",
+      "texto": "Identidad completa de Zero (se creía destruido).",
+      "regla": "No revelar antes de tiempo.",
+      "revelacion": "pendiente"
+    },
+    {
+      "id": "sec-zero-copia-sinclair",
+      "estado": "futuro",
+      "texto": "Zero podría portar la copia de seguridad de la memoria original de Sinclair."
+    },
+    {
+      "id": "sec-dontubo-1984",
+      "estado": "futuro",
+      "texto": "Don Tubo conserva imágenes antiguas de 1984; sus parraques podrían ser pista narrativa."
+    },
+    {
+      "id": "sec-generacion0-proyecto",
+      "estado": "futuro",
+      "texto": "«Generación 0» podría ser el nombre de un proyecto secreto de Magnus."
+    },
+    {
+      "id": "sec-cass-traicion",
+      "estado": "futuro",
+      "texto": "Posible traición de Cass (no fijada)."
+    },
+    {
+      "id": "sec-nova-actualizacion",
+      "estado": "futuro",
+      "texto": "Una futura actualización podría borrar los recuerdos de Nova."
+    }
+  ],
+  "estadoInicial": {
+    "relaciones": [
+      {
+        "entre": [
+          "don-tubo",
+          "sinclair"
+        ],
+        "estado": "amigos íntimos desde hace ~40 años"
+      },
+      {
+        "entre": [
+          "niko",
+          "glitch"
+        ],
+        "estado": "mejores amigos"
+      },
+      {
+        "entre": [
+          "niko",
+          "cass"
+        ],
+        "estado": "mejor amiga y confidente"
+      },
+      {
+        "entre": [
+          "magnus",
+          "nova"
+        ],
+        "estado": "padre e hija"
+      },
+      {
+        "entre": [
+          "magnus",
+          "firewall"
+        ],
+        "estado": "jefe y secuaz"
+      },
+      {
+        "entre": [
+          "niko",
+          "nova"
+        ],
+        "estado": "no se conocen (se conocen en el cap. 1)"
+      },
+      {
+        "entre": [
+          "max-pro",
+          "nova"
+        ],
+        "estado": "Max Pro la quiere"
+      }
+    ]
+  },
+  "capitulos": [
+    {
+      "capitulo": 1,
+      "id": "t1c01",
+      "titulo": "La última actualización",
+      "fuenteEstado": "borrador",
+      "presentes": [
+        "niko",
+        "firewall",
+        "don-tubo",
+        "sinclair",
+        "nova",
+        "sistema"
+      ],
+      "ubicaciones": [
+        "control de acceso (checkpoint)"
+      ],
+      "estadoPersonajes": {
+        "niko": {
+          "bateria": "«A mí también» (15 %, según él; no se carga desde hace años)",
+          "danos": null,
+          "accesorios": null,
+          "version": "obsoleto según el sistema"
+        },
+        "nova": {
+          "bateria": "15 %",
+          "llegada": "vehículo premium"
+        },
+        "don-tubo": {
+          "eventos": [
+            "parraque: «¡ALTO, POLICÍA!»"
+          ]
+        }
+      },
+      "hechosNuevos": [
+        "A Niko le deniegan el acceso por «dispositivo obsoleto».",
+        "Firewall lo acusa de «resistencia a la autoridad».",
+        "Nova interviene ante Firewall a favor de Niko; primer cruce de miradas Niko–Nova.",
+        "Niko recibe un mensaje anónimo: «No estás obsoleto. Quieren que desaparezcas. Busca a Zero».",
+        "Cierre: ERROR 410."
+      ],
+      "conocimiento": {
+        "niko": [
+          "Alguien le avisa de que quieren que desaparezca.",
+          "Debe buscar a Zero."
+        ],
+        "nova": [
+          "Conoce a Niko."
+        ],
+        "firewall": [
+          "Sabe quién es Nova («Señorita Nova»)."
+        ]
+      },
+      "relacionesCambian": [
+        {
+          "entre": [
+            "niko",
+            "nova"
+          ],
+          "estado": "se conocen; atracción"
+        },
+        {
+          "entre": [
+            "niko",
+            "firewall"
+          ],
+          "estado": "enfrentados"
+        }
+      ],
+      "pendiente": "Se desconoce quién envía el mensaje. ¿Ve Nova que Niko recibe el mensaje?"
+    },
+    {
+      "capitulo": 2,
+      "id": "t1c02",
+      "titulo": "Restauración de fábrica",
+      "fuenteEstado": "pendiente",
+      "presentes": [],
+      "hechosNuevos": [],
+      "nota": "Sin argumento. Lo que ocurra aquí condiciona el cap. 3 (cómo llega Glitch al grupo, si Niko ya buscó a Zero)."
+    },
+    {
+      "capitulo": 3,
+      "id": "t1c03",
+      "titulo": "¿Dónde está mi móvil?",
+      "fuenteEstado": "canon (premisa) / borrador (diálogos)",
+      "presentes": [
+        "magnus",
+        "firewall",
+        "niko",
+        "don-tubo",
+        "sinclair",
+        "glitch",
+        "nova",
+        "sistema"
+      ],
+      "ubicaciones": [
+        "lugar del secuestro (no especificado)",
+        "biblioteca de Sinclair",
+        "laboratorio de Magnus",
+        "ubicación de Nova (no especificada)"
+      ],
+      "estadoPersonajes": {
+        "niko": {
+          "bateria": "extraída por Firewall → inconsciente; repuesta en el laboratorio",
+          "ubicacion": "laboratorio de Magnus",
+          "danos": null,
+          "memoria": "en riesgo: Magnus ordena la restauración de fábrica (cliffhanger: Aceptar / Cancelar sin resolver)"
+        },
+        "nova": {
+          "estado": "preocupada; su llamada da «apagado o fuera de cobertura»"
+        },
+        "don-tubo": {
+          "eventos": [
+            "uno o dos parraques según la variante"
+          ]
+        },
+        "glitch": {
+          "presente": "en la búsqueda junto a Don Tubo y Sinclair"
+        }
+      },
+      "hechosNuevos": [
+        "Magnus y Firewall secuestran a Niko; Firewall le quita la batería.",
+        "Don Tubo y Sinclair notan su desaparición; Glitch participa en la búsqueda.",
+        "Nova intenta llamarlo.",
+        "Magnus ordena la restauración de fábrica de Niko."
+      ],
+      "conocimiento": {
+        "magnus": [
+          "Niko es una amenaza (variante: «Que todavía recordáis»)."
+        ],
+        "don-tubo": [
+          "Niko ha desaparecido."
+        ],
+        "sinclair": [
+          "Niko ha desaparecido."
+        ],
+        "nova": [
+          "No localiza a Niko."
+        ]
+      },
+      "riesgos": [
+        "La premisa del cap. 4 (Magnus intenta borrar los recuerdos de Niko) se solapa con el cliffhanger del cap. 3; ver Q-CAP4."
+      ],
+      "pendiente": "¿Sabe Nova que su padre está detrás? No consta: no asumirlo."
+    },
+    {
+      "capitulo": 4,
+      "id": "t1c04",
+      "titulo": "Restauración de fábrica (título repetido)",
+      "fuenteEstado": "futuro",
+      "propuesta": "Magnus intenta borrar los recuerdos de Niko.",
+      "presentes": [],
+      "hechosNuevos": []
+    },
+    {
+      "capitulo": 5,
+      "id": "t1c05",
+      "titulo": "V2",
+      "fuenteEstado": "pendiente",
+      "presentes": [],
+      "hechosNuevos": []
+    }
+  ],
+  "sketchesFueraDeContinuidad": {
+    "nota": "Los sketches del dúo no alteran la continuidad salvo aprobación. No adelantan secretos.",
+    "ids": [
+      "sk-euroconector",
+      "sk-memoria"
+    ]
+  }
+}

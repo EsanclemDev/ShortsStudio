@@ -1,0 +1,811 @@
+{
+  "$schema": "los-obsoletos/personajes.v1",
+  "version": "1.3.0",
+  "fecha": "2026-11-29",
+  "fuente": "fuente/LOS_OBSOLETOS_Biblia_Creativa.md",
+  "leyenda": {
+    "referencia-pendiente-confirmacion": "Diseño tomado de la imagen de reparto; pendiente de que Enrique lo confirme como definitivo.",
+    "canon": "Decisión acordada por Enrique. No cambiar sin su aprobación.",
+    "borrador": "Escena o diálogo propuesto. Se conserva literal; puede adaptarse con aprobación.",
+    "futuro": "Idea o propuesta sin compromiso. No usar como canon ni revelar.",
+    "pendiente": "Hueco sin decidir. No inventar.",
+    "escena": "Decisión aprobada para una escena concreta. No se extiende al resto de la serie."
+  },
+  "reglasGlobales": [
+    {
+      "estado": "canon",
+      "texto": "Neópolis está habitada por dispositivos electrónicos antropomórficos. No introducir humanos como ciudadanos sin autorización."
+    },
+    {
+      "estado": "canon",
+      "texto": "Ninguna generación es superior: las virtudes y limitaciones de cada época se convierten en rasgos humanos."
+    },
+    {
+      "estado": "canon",
+      "texto": "Los dispositivos no conocen necesariamente tecnologías posteriores a su época."
+    },
+    {
+      "estado": "canon",
+      "texto": "El humor nunca debe depender únicamente del narrador o de etiquetas explicativas."
+    },
+    {
+      "estado": "canon",
+      "texto": "No copiar marcas, interfaces, carcasas exactas ni voces de actores. No copiar personajes ajenos."
+    },
+    {
+      "estado": "canon",
+      "texto": "Audio por intervención: sólo mueve la boca quien habla."
+    },
+    {
+      "estado": "canon",
+      "texto": "No convertir todos los personajes en caricaturas de una edad humana."
+    }
+  ],
+  "personajes": [
+    {
+      "id": "niko",
+      "nombre": "Niko",
+      "temporada": 1,
+      "estado": "canon",
+      "rol": "Protagonista",
+      "diseno": {
+        "estado": "canon",
+        "descripcion": "Móvil clásico azul marino, gris y LCD verde, teclado físico numérico, cuerpo robusto redondeado de diseño propio, inspirado en móviles del año 2000.",
+        "reparto": {
+          "estado": "referencia-pendiente-confirmacion",
+          "archivo": "referencias/reparto-v1.png",
+          "descripcion": "Móvil clásico azul con teclado numérico físico, pantalla agrietada y logotipo «NOKIA».",
+          "rotulo": "Móvil Clásico · Curioso y esperanzado",
+          "difiereDeBiblia": [
+            "La biblia pide un cuerpo de diseño propio; aquí la carcasa recuerda mucho a un modelo real."
+          ],
+          "resuelto": [
+            "La pantalla agrietada es parte de su diseño base, no un daño de continuidad (Enrique, 2026-11-29)."
+          ],
+          "cambioPedido": "Quitar el logotipo NOKIA o cambiarlo por uno inventado (Enrique, 2026-11-29).",
+          "avisoMarca": "Además del logo, conviene que la silueta no sea idéntica a un modelo real concreto."
+        }
+      },
+      "personalidad": [
+        "noble",
+        "valiente",
+        "inocente",
+        "leal",
+        "práctico",
+        "repara otros dispositivos",
+        "no presume"
+      ],
+      "voz": {
+        "estado": "canon",
+        "descripcion": "Masculina joven española.",
+        "voiceId": null,
+        "voiceIdEstado": "pendiente"
+      },
+      "capacidades": [
+        "batería extraordinariamente duradera",
+        "resistencia física",
+        "batería extraíble"
+      ],
+      "limitacionesComoHumor": [
+        "saldo prepago",
+        "ausencia de GPS moderno",
+        "politonos",
+        "llamadas perdidas"
+      ],
+      "relaciones": [
+        {
+          "con": "nova",
+          "tipo": "romance",
+          "estado": "canon"
+        },
+        {
+          "con": "glitch",
+          "tipo": "mejor amigo",
+          "estado": "canon",
+          "fuente": "Decisión de Enrique, 2026-11-29"
+        },
+        {
+          "con": "cass",
+          "tipo": "mejor amiga",
+          "estado": "canon",
+          "fuente": "Decisión de Enrique, 2026-11-29",
+          "antes": "La biblia decía «amistad con Cass» y que Cass era su mejor amigo."
+        },
+        {
+          "con": "max-pro",
+          "tipo": "rival amoroso",
+          "estado": "canon"
+        },
+        {
+          "con": "magnus",
+          "tipo": "antagonista: lo secuestra (cap. 3)",
+          "estado": "canon"
+        },
+        {
+          "con": "firewall",
+          "tipo": "antagonista: le niega el acceso (cap. 1) y lo secuestra (cap. 3)",
+          "estado": "canon"
+        }
+      ],
+      "tramas": [
+        {
+          "estado": "canon",
+          "texto": "Recibe un mensaje que podría revelar la manipulación del sistema."
+        },
+        {
+          "estado": "canon",
+          "texto": "Magnus y Firewall lo secuestran en el capítulo 3 y le quitan la batería."
+        },
+        {
+          "estado": "futuro",
+          "texto": "En el capítulo 4 Magnus intenta borrar sus recuerdos (propuesta)."
+        }
+      ],
+      "noHacer": [
+        "No convertirlo en un héroe infalible."
+      ]
+    },
+    {
+      "id": "nova",
+      "nombre": "Nova",
+      "temporada": 1,
+      "estado": "canon",
+      "rol": "Coprotagonista romántica; hija de Magnus",
+      "diseno": {
+        "estado": "canon",
+        "descripcion": "Smartphone premium blanco perla, titanio champán, ojos digitales azules, silueta elegante, cámaras originales.",
+        "reparto": {
+          "estado": "referencia-pendiente-confirmacion",
+          "archivo": "referencias/reparto-v1.png",
+          "descripcion": "Smartphone rosado/blanco con cara grande, ojos verdes, pestañas marcadas y melena pelirroja.",
+          "rotulo": "Smartphone Premium · Inteligente y valiente",
+          "difiereDeBiblia": [
+            "La biblia pide blanco perla, titanio champán y ojos digitales azules; aquí los ojos son verdes y lleva pelo."
+          ]
+        }
+      },
+      "personalidad": [
+        "curiosa",
+        "sofisticada",
+        "cariñosa",
+        "empieza a cuestionar el sistema al conocer a Niko"
+      ],
+      "voz": {
+        "estado": "canon",
+        "descripcion": "Femenina joven española, dulce y elegante.",
+        "voiceId": null,
+        "voiceIdEstado": "pendiente"
+      },
+      "capacidades": [
+        "nube",
+        "conectividad",
+        "inmediatez",
+        "actualizaciones"
+      ],
+      "limitacionesComoHumor": [
+        "batería limitada"
+      ],
+      "relaciones": [
+        {
+          "con": "magnus",
+          "tipo": "hija",
+          "estado": "canon"
+        },
+        {
+          "con": "niko",
+          "tipo": "romance que desafía las barreras sociales",
+          "estado": "canon"
+        },
+        {
+          "con": "max-pro",
+          "tipo": "pretendiente (Max Pro la quiere)",
+          "estado": "canon"
+        }
+      ],
+      "tramas": [
+        {
+          "estado": "futuro",
+          "texto": "Una futura actualización podría borrar sus recuerdos (línea argumental propuesta)."
+        }
+      ],
+      "ecosistema": {
+        "estado": "borrador",
+        "nota": "Ligera sátira de ecosistemas premium. Nombres provisionales, revisar derechos. No copiar Apple ni sus interfaces.",
+        "nombres": [
+          "AURA Technologies",
+          "Aura One",
+          "AuraOS",
+          "Iris",
+          "AuraLink",
+          "Círculo Aura",
+          "El Gran Evento",
+          "Templo Aura",
+          "AuraCloud"
+        ],
+        "logotipo": "eclipse de dos semicírculos"
+      }
+    },
+    {
+      "id": "don-tubo",
+      "nombre": "Don Tubo",
+      "temporada": 1,
+      "estado": "canon",
+      "piloto": true,
+      "rol": "Mentor cómico; mitad del dúo",
+      "diseno": {
+        "estado": "canon",
+        "referenciaAprobada": "individual",
+        "descripcion": "CRT de madera y beige de 1978, pantalla curva, antenas doradas, bigote NEGRO FINO, cejas gruesas expresivas, camisa hawaiana roja floral, pulsera dorada, vaqueros/pantalón oscuro y botas.",
+        "cambiosAnteriores": "La camisa hawaiana roja sustituye a la guayabera crema (decisión reciente, prevalece).",
+        "reparto": {
+          "estado": "referencia-pendiente-confirmacion",
+          "archivo": "referencias/reparto-v1.png",
+          "descripcion": "Televisor CRT de madera, antenas doradas, bigote negro fino, cejas gruesas, camisa hawaiana roja floral, pulsera dorada, bocadillo «¡Ay, papá!».",
+          "rotulo": "Televisor de Tubo · Carismático y explosivo",
+          "difiereDeBiblia": [],
+          "coincide": true
+        }
+      },
+      "personalidad": [
+        "cubano veterano",
+        "paternal",
+        "protector",
+        "cálido",
+        "vivaz",
+        "pícaro",
+        "teatral",
+        "se exaspera rápido"
+      ],
+      "voz": {
+        "estado": "canon",
+        "descripcion": "Masculina madura (~60 años), cálida, resonante, algo rasposa, cadencia musical cubana auténtica; actuación original de mentor animado caribeño.",
+        "voiceDesignPrompt": "A mature male character voice, around 60 years old, speaking Spanish with a strong, authentic Cuban accent. Warm, slightly raspy, resonant and incredibly expressive. Musical Caribbean cadence, theatrical delivery, playful pronunciation and exceptional comedic timing. Charismatic, mischievous, affectionate and easily exasperated. Capable of switching instantly from comforting warmth to explosive comedic indignation. Energetic animated movie character performance with a distinctive, original vocal identity. Natural Cuban pronunciation, rich emotional range and professional studio audio quality.",
+        "frasePrueba": "«¡Ay, papá! ¡Pero qué me estás contando, muchacho! ¡Yo llevo casi cincuenta años funcionando! ¡Y ahora viene este inglesito a decirme que estoy anticuado!».",
+        "provider": "elevenlabs",
+        "voiceId": "LvqmkLptoUvgURFV4hFC",
+        "voiceIdEstado": "confirmado (en uso en el piloto)",
+        "ajustesExperimentales": {
+          "estabilidad": 0.35,
+          "similitud": 0.85,
+          "estilo": 0.65,
+          "velocidad": 1.05,
+          "nota": "La biblia da los pares 35/75, 85/85, 65/15, 1.05/0.95 sin nombrar el orden; se asume Don Tubo primero (orden en que aparece). Confirmar. El piloto aún no los aplica."
+        },
+        "definitiva": "pendiente"
+      },
+      "muletillas": [
+        {
+          "texto": "¡Ay, papá!",
+          "estado": "canon",
+          "oficial": true
+        }
+      ],
+      "frases": [
+        "«Viejo no, mi hermano. Probado por el tiempo»."
+      ],
+      "parraque": {
+        "estado": "canon",
+        "descripcion": "Cuando ríe, se enfada o se pone nervioso, tiemblan antenas y bigote, pierde señal y su pantalla reproduce involuntariamente una escena breve relacionada con la situación (interferencia analógica, western, cine negro, policía o recuerdo). 2–4 s orientativos. Vuelve a la normalidad tras golpecitos laterales; no reconoce lo ocurrido. Sinclair permanece impasible.",
+        "ejemplos": [
+          "robo → confrontación de cine negro",
+          "detención → «¡ALTO, POLICÍA!»",
+          "indignación → vaquero en blanco y negro"
+        ],
+        "reglas": [
+          "Usar recreaciones originales, nunca clips, diálogos reconocibles extensos, voces o música extraídos de películas comerciales.",
+          "No meter un parraque en cada frase."
+        ],
+        "futuro": "Puede ser pista narrativa mediante imágenes antiguas de 1984 (propuesta)."
+      },
+      "relaciones": [
+        {
+          "con": "sinclair",
+          "tipo": "amigo íntimo desde hace unos 40 años; opuestos complementarios",
+          "estado": "canon"
+        },
+        {
+          "con": "niko",
+          "tipo": "protector ('el muchacho')",
+          "estado": "canon"
+        },
+        {
+          "con": "stereo",
+          "tipo": "posible pasado de juerguistas",
+          "estado": "futuro"
+        }
+      ],
+      "noHacer": [
+        "No usar «asere» como muletilla."
+      ]
+    },
+    {
+      "id": "sinclair",
+      "nombre": "Sir Sinclair",
+      "nombreEstado": "provisional (revisión de marcas)",
+      "temporada": 1,
+      "estado": "canon",
+      "piloto": true,
+      "rol": "Contrapunto seco; mitad del dúo",
+      "diseno": {
+        "estado": "canon",
+        "descripcion": "Ordenador vintage de 1984, beige/gris desgastado, teclado integrado, monóculo dorado, pajarita roja, mirada semicerrada, pantalón de tweed, zapatos de cuero, taza de té (referencia con bandera británica).",
+        "entorno": "Biblioteca de madera y sillón de cuero cálidos.",
+        "reparto": {
+          "estado": "referencia-pendiente-confirmacion",
+          "archivo": "referencias/reparto-v1.png",
+          "descripcion": "Ordenador beige con teclado integrado, monóculo dorado, pajarita roja, taza con la bandera británica, mirada semicerrada.",
+          "rotulo": "Ordenador Clásico · Sarcástico y elegante",
+          "difiereDeBiblia": [],
+          "coincide": true,
+          "avisoMarca": "Revisar la placa del frontal de la carcasa: no debe llevar nombre de fabricante."
+        }
+      },
+      "personalidad": [
+        "inteligente",
+        "formal",
+        "intelectual",
+        "seco",
+        "ligeramente condescendiente",
+        "humor absurdo y técnico",
+        "leal a Don Tubo"
+      ],
+      "inspiracion": "Dinámica de pareja cómica y detective británico; identidad original.",
+      "voz": {
+        "estado": "canon",
+        "descripcion": "Británico hablando español; masculina madura grave y refinada, pausas precisas.",
+        "voiceDesignPrompt": "A sophisticated mature male voice, around 60 years old, speaking fluent Spanish with a distinctive upper-class British English accent. Deep, smooth, refined and exceptionally articulate. Calm, restrained, intellectual and subtly condescending. Impeccable British deadpan humor, precise diction and perfectly timed dramatic pauses. He delivers absurdly sarcastic remarks with absolute seriousness, never laughing at his own jokes. The voice conveys intelligence, dignity, dry wit and quiet authority. An original animated gentleman character with professional studio audio quality.",
+        "frasePrueba": "«Fascinante. Estuve casado con una impresora durante diecisiete años. Una relación complicada. Siempre tenía algo pendiente».",
+        "provider": "elevenlabs",
+        "voiceId": "xG6P2Z3g4uFeRmZ4I9CB",
+        "voiceIdEstado": "confirmado (en uso en el piloto)",
+        "ajustesExperimentales": {
+          "estabilidad": 0.75,
+          "similitud": 0.85,
+          "estilo": 0.15,
+          "velocidad": 0.95,
+          "nota": "Orden asumido (segundo valor de cada par). Confirmar."
+        },
+        "definitiva": "pendiente"
+      },
+      "muletillas": [
+        {
+          "texto": "Fascinante",
+          "estado": "canon",
+          "oficial": true
+        }
+      ],
+      "actuacion": [
+        "Nunca ríe ni explica sus chistes.",
+        "Reacciona con sorbo de té, ceja mínima o mirada lateral."
+      ],
+      "relaciones": [
+        {
+          "con": "don-tubo",
+          "tipo": "amigo íntimo desde hace unos 40 años; leal",
+          "estado": "canon"
+        },
+        {
+          "con": "magnus",
+          "tipo": "misma generación; Magnus le borró la memoria",
+          "estado": "canon",
+          "secreto": "sec-magnus-borro-sinclair"
+        }
+      ],
+      "secretos": [
+        "sec-magnus-borro-sinclair",
+        "sec-magnus-generacion-sinclair"
+      ],
+      "noHacer": [
+        "No hacer que recuerde lo de Magnus antes de la revelación acordada.",
+        "Nunca sonríe ni ríe."
+      ]
+    },
+    {
+      "id": "glitch",
+      "nombre": "Glitch",
+      "temporada": 1,
+      "estado": "canon",
+      "rol": "Hacker y contrabandista aliado",
+      "diseno": {
+        "estado": "pendiente",
+        "conceptoBiblia": "Consola portátil de finales de los 90, compacta, negra mate, pantalla LCD verde monocroma, botones granate/gris oscuro, arañazos, cinta en tapa de pilas, tornillo diferente, extremidades finas y postura encorvada.",
+        "portadaAprobada": "Variante más colorida.",
+        "discrepancia": "Reconciliar con la referencia antes de fijar modelo.",
+        "reparto": {
+          "estado": "referencia-pendiente-confirmacion",
+          "archivo": "referencias/reparto-v1.png",
+          "descripcion": "Consola portátil beige con grafitis rosas y azules, pantalla verde con cara pixelada, cruceta y dos botones rosas, auriculares.",
+          "rotulo": "Consola Retro · Caótico y genial",
+          "difiereDeBiblia": [
+            "Variante colorida, no negra mate con botones granate."
+          ],
+          "intencion": "Parecido a una Game Boy a propósito: estilo genérico de consola portátil retro (Enrique, 2026-11-29).",
+          "avisoMarca": "El estilo genérico es libre; lo que hay que evitar es la copia reconocible: nombre y logotipo, la combinación exacta de proporciones, cruceta a la izquierda + dos botones en diagonal + Start/Select, el marco de pantalla con su texto y la paleta gris/morado. El grafiti y los colores ya lo alejan; cambiar la distribución de botones o las proporciones lo deja más seguro."
+        }
+      },
+      "personalidad": [
+        "macarra",
+        "cínico",
+        "superviviente del desguace",
+        "sin número de serie",
+        "corazón oculto",
+        "ayuda cuando no queda esperanza y luego pasa factura"
+      ],
+      "voz": {
+        "estado": "canon",
+        "descripcion": "Joven masculina rasgada.",
+        "voiceId": null,
+        "voiceIdEstado": "pendiente"
+      },
+      "muletillas": [
+        {
+          "texto": "Si funciona, es legal",
+          "estado": "canon"
+        }
+      ],
+      "recursos": [
+        "emociones pixeladas",
+        "sonidos 8-bit originales",
+        "GAME OVER / CONTINUE? YES/NO"
+      ],
+      "relaciones": [
+        {
+          "con": "niko",
+          "tipo": "mejor amigo de Niko",
+          "estado": "canon",
+          "fuente": "Decisión de Enrique, 2026-11-29"
+        },
+        {
+          "con": "firewall",
+          "tipo": "perseguido por Firewall",
+          "estado": "canon"
+        }
+      ],
+      "tramas": [
+        {
+          "estado": "futuro",
+          "texto": "Cartucho misterioso (propuesta)."
+        }
+      ],
+      "noHacer": [
+        "No copiar Nintendo ni la distribución exacta de una consola real."
+      ]
+    },
+    {
+      "id": "magnus",
+      "nombre": "Magnus",
+      "temporada": 1,
+      "estado": "canon",
+      "rol": "Antagonista; alcalde de Neópolis; padre de Nova",
+      "diseno": {
+        "estado": "pendiente",
+        "conceptoBiblia": "Sobremesa premium todo en uno ultrafino plata/blanco/negro.",
+        "portadaAprobada": "Torre de servidor negra.",
+        "discrepancia": "Pendiente de elegir referencia definitiva.",
+        "reparto": {
+          "estado": "referencia-pendiente-confirmacion",
+          "archivo": "referencias/reparto-v1.png",
+          "descripcion": "Torre de servidor negra con luces y dos triángulos azules (uno hacia arriba, otro hacia abajo), ceño fruncido.",
+          "rotulo": "Servidor Central · Híbrido y enigmático",
+          "difiereDeBiblia": [
+            "Torre de servidor en lugar del todo en uno ultrafino plata/blanco/negro.",
+            "Logotipo de triángulos: no es el eclipse de dos semicírculos del ecosistema AURA (si debe llevarlo)."
+          ]
+        }
+      },
+      "personalidad": [
+        "elegante",
+        "dominante",
+        "carismático en público",
+        "manipulador en privado"
+      ],
+      "voz": {
+        "estado": "canon",
+        "descripcion": "Madura elegante, dominante.",
+        "voiceId": null,
+        "voiceIdEstado": "pendiente"
+      },
+      "muletillas": [
+        {
+          "texto": "El futuro no admite versiones antiguas",
+          "estado": "canon"
+        }
+      ],
+      "relaciones": [
+        {
+          "con": "nova",
+          "tipo": "padre",
+          "estado": "canon"
+        },
+        {
+          "con": "firewall",
+          "tipo": "jefe; le ordena secuestrar a Niko",
+          "estado": "canon"
+        },
+        {
+          "con": "sinclair",
+          "tipo": "misma generación; le borró la memoria",
+          "estado": "canon",
+          "secreto": "sec-magnus-borro-sinclair"
+        }
+      ],
+      "secretos": [
+        "sec-magnus-borro-sinclair",
+        "sec-magnus-generacion-sinclair",
+        "sec-magnus-regeneracion"
+      ],
+      "tramas": [
+        {
+          "estado": "futuro",
+          "texto": "Posible componente original de 1984 (propuesta)."
+        },
+        {
+          "estado": "futuro",
+          "texto": "Generación 0 podría ser también el nombre de un proyecto secreto de Magnus (propuesta, no revelación confirmada)."
+        }
+      ],
+      "noHacer": [
+        "No explicar sus motivaciones últimas sin aprobación."
+      ]
+    },
+    {
+      "id": "firewall",
+      "nombre": "Firewall",
+      "temporada": 1,
+      "estado": "canon",
+      "rol": "Comisario corrupto; secuaz de Magnus",
+      "diseno": {
+        "estado": "canon",
+        "descripcion": "Router industrial negro y azul, cuatro antenas, LED rojos, placa policial ficticia, robusto.",
+        "reparto": {
+          "estado": "referencia-pendiente-confirmacion",
+          "archivo": "referencias/reparto-v1.png",
+          "descripcion": "Router negro con gorra de policía con placa dorada, LED rojos, ojos rojos y antenas negras.",
+          "rotulo": "Seguridad de Neópolis · Autoritario y rígido",
+          "difiereDeBiblia": [
+            "Se ven 2 antenas (la biblia dice cuatro).",
+            "Apenas se ve el azul del concepto."
+          ]
+        }
+      },
+      "personalidad": [
+        "corrupto",
+        "despótico",
+        "arrogante con los débiles",
+        "servil ante Magnus"
+      ],
+      "inspiracion": "Arquetipo de sheriff de Nottingham.",
+      "voz": {
+        "estado": "canon",
+        "descripcion": "Grave, algo nasal.",
+        "voiceId": null,
+        "voiceIdEstado": "pendiente"
+      },
+      "muletillas": [
+        {
+          "texto": "Si no estás autorizado, estás detenido",
+          "estado": "canon"
+        }
+      ],
+      "comportamiento": [
+        "cobra tasas a obsoletos",
+        "confisca",
+        "persigue a Glitch",
+        "ejecuta órdenes de Magnus",
+        "puede saturarse y reiniciarse"
+      ],
+      "relaciones": [
+        {
+          "con": "magnus",
+          "tipo": "servil; secuaz del secuestro de Niko",
+          "estado": "canon"
+        }
+      ]
+    },
+    {
+      "id": "max-pro",
+      "nombre": "Max Pro",
+      "temporada": 1,
+      "estado": "canon",
+      "rol": "Rival amoroso de Niko",
+      "diseno": {
+        "estado": "canon",
+        "descripcion": "Smartphone premium negro brillante y dorado, alto, ostensiblemente elegante.",
+        "portadaAprobada": "Más humanoide.",
+        "reparto": {
+          "estado": "referencia-pendiente-confirmacion",
+          "archivo": "referencias/reparto-v1.png",
+          "descripcion": "Figura humanoide: hombre de traje negro, camisa blanca, corbata y pelo engominado. No se ve ningún rasgo de smartphone.",
+          "rotulo": "Ejecutivo Premium · Ambicioso y calculador",
+          "difiereDeBiblia": [
+            "La biblia lo define como smartphone premium negro brillante y dorado.",
+            "Parece un humano; la biblia prohíbe humanos como ciudadanos de Neópolis sin autorización."
+          ],
+          "cambioPedido": "Que se note más que es un móvil (negro brillante y dorado), conservando su tendencia a querer parecer humano: traje, peinado, poses de ejecutivo (Enrique, 2026-11-29)."
+        }
+      },
+      "personalidad": [
+        "narcisista",
+        "arrogante",
+        "obsesionado con prestaciones y estatus",
+        "tiende a querer parecer humano (traje, peinado, poses) aunque es claramente un smartphone"
+      ],
+      "personalidadNota": {
+        "estado": "canon",
+        "fuente": "Decisión de Enrique, 2026-11-29",
+        "texto": "Rasgo añadido por Enrique al revisar la imagen de reparto."
+      },
+      "voz": {
+        "estado": "canon",
+        "descripcion": "Joven masculina arrogante.",
+        "voiceId": null,
+        "voiceIdEstado": "pendiente"
+      },
+      "muletillas": [
+        {
+          "texto": "No estamos en la misma gama",
+          "estado": "canon"
+        }
+      ],
+      "relaciones": [
+        {
+          "con": "nova",
+          "tipo": "la quiere",
+          "estado": "canon"
+        },
+        {
+          "con": "niko",
+          "tipo": "rival",
+          "estado": "canon"
+        }
+      ],
+      "secretos": [
+        "sec-maxpro-bateria"
+      ],
+      "noHacer": [
+        "No confundir con Magnus ni con Firewall."
+      ]
+    },
+    {
+      "id": "cass",
+      "nombre": "Cass",
+      "temporada": 1,
+      "estado": "canon",
+      "rol": "Mejor amiga y confidente de Niko",
+      "genero": {
+        "valor": "femenino",
+        "estado": "canon",
+        "fuente": "Decisión de Enrique, 2026-11-29",
+        "antes": "La biblia la describía como «mejor amigo»."
+      },
+      "diseno": {
+        "estado": "pendiente",
+        "conceptoBiblia": "Reproductor portátil de casetes amarillo mostaza/negro, ventana de cinta, auriculares grandes.",
+        "portadaAprobada": "Aspecto de cámara con gorra rosa y auriculares.",
+        "discrepancia": "Resolver antes de modelar.",
+        "reparto": {
+          "estado": "referencia-pendiente-confirmacion",
+          "archivo": "referencias/reparto-v1.png",
+          "descripcion": "Personaje con gorra roja/rosa, auriculares grandes, pecas y pelo oscuro rizado; sostiene una cámara.",
+          "rotulo": "Cámara Inteligente · Observadora y leal",
+          "difiereDeBiblia": [
+            "Cámara inteligente en lugar del reproductor de casetes amarillo."
+          ],
+          "resuelto": [
+            "Cass es femenina y la mejor amiga de Niko; el mejor amigo es Glitch (Enrique, 2026-11-29)."
+          ]
+        }
+      },
+      "personalidad": [
+        "sociable",
+        "sarcástico",
+        "leal"
+      ],
+      "voz": {
+        "estado": "canon",
+        "descripcion": "Alegre.",
+        "voiceId": null,
+        "voiceIdEstado": "pendiente"
+      },
+      "muletillas": [
+        {
+          "texto": "Espera, que rebobino",
+          "estado": "canon"
+        }
+      ],
+      "capacidades": [
+        "graba y reproduce conversaciones"
+      ],
+      "relaciones": [
+        {
+          "con": "niko",
+          "tipo": "mejor amiga y confidente",
+          "estado": "canon",
+          "fuente": "Decisión de Enrique, 2026-11-29"
+        }
+      ],
+      "tramas": [
+        {
+          "estado": "futuro",
+          "texto": "Posible traición (aparece en el antiguo esquema de capítulos, «La traición de Cass»), no fijada."
+        }
+      ]
+    },
+    {
+      "id": "zero",
+      "nombre": "Zero",
+      "temporada": 1,
+      "estado": "canon",
+      "rol": "Figura misteriosa; portador de información",
+      "diseno": {
+        "estado": "pendiente",
+        "conceptoBiblia": "Disquete 3,5 pulgadas negro/plata, etiqueta gastada y capucha oscura.",
+        "portadaAprobada": "Hacker encapuchado con ojos cian.",
+        "discrepancia": "Resolver antes de modelar.",
+        "reparto": {
+          "estado": "referencia-pendiente-confirmacion",
+          "archivo": "referencias/reparto-v1.png",
+          "descripcion": "Hacker encapuchado (sudadera y bufanda oscuras), cara negra con ojos cian brillantes, auriculares, un «0» luminoso en la manga.",
+          "rotulo": "El Hacker · Misterioso y rebelde",
+          "difiereDeBiblia": [
+            "No se ve el disquete de 3,5″ del concepto."
+          ]
+        }
+      },
+      "personalidad": [
+        "misterioso",
+        "reservado"
+      ],
+      "voz": {
+        "estado": "canon",
+        "descripcion": "Grave, susurrante, ligeramente distorsionada.",
+        "voiceId": null,
+        "voiceIdEstado": "pendiente"
+      },
+      "muletillas": [
+        {
+          "texto": "Nada se borra para siempre",
+          "estado": "canon"
+        }
+      ],
+      "trasfondo": [
+        {
+          "estado": "canon",
+          "texto": "Se creía destruido."
+        }
+      ],
+      "relaciones": [
+        {
+          "con": "niko",
+          "tipo": "Niko recibe un mensaje que le insta a buscarlo",
+          "estado": "canon"
+        }
+      ],
+      "secretos": [
+        "sec-zero-copia-sinclair",
+        "sec-zero-identidad"
+      ],
+      "noHacer": [
+        "No revelar su identidad completa antes de tiempo."
+      ]
+    }
+  ],
+  "secundarios": [
+    {
+      "id": "sistema",
+      "nombre": "Sistema (voz del control de acceso / operadora)",
+      "estado": "borrador",
+      "nota": "Voz impersonal en caps. 1 y 3. Sin diseño ni voz asignados."
+    }
+  ],
+  "referenciaReparto": {
+    "archivo": "referencias/reparto-v1.png",
+    "fecha": "2026-11-29",
+    "estado": "referencia",
+    "nota": "Imagen de reparto compartida por Enrique con todos los diseños. Se está regenerando sólo para cambiar los rótulos. Los diseños son referencia pendiente de confirmación; los rótulos de la imagen (subtítulos de personalidad) no sustituyen a la biblia.",
+    "avisosGenerales": [
+      "El cartel dice «OBSOLETOS» sin «Los».",
+      "Antes de uso comercial hay que limpiar marcas y diseños reconocibles (biblia §7)."
+    ]
+  }
+}

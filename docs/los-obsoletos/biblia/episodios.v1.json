@@ -1,0 +1,670 @@
+{
+  "$schema": "los-obsoletos/episodios.v1",
+  "version": "1.3.0",
+  "fecha": "2026-11-29",
+  "fuente": "fuente/LOS_OBSOLETOS_Biblia_Creativa.md",
+  "leyenda": {
+    "referencia-pendiente-confirmacion": "Diseño tomado de la imagen de reparto; pendiente de que Enrique lo confirme como definitivo.",
+    "canon": "Decisión acordada por Enrique. No cambiar sin su aprobación.",
+    "borrador": "Escena o diálogo propuesto. Se conserva literal; puede adaptarse con aprobación.",
+    "futuro": "Idea o propuesta sin compromiso. No usar como canon ni revelar.",
+    "pendiente": "Hueco sin decidir. No inventar.",
+    "escena": "Decisión aprobada para una escena concreta. No se extiende al resto de la serie."
+  },
+  "serie": {
+    "titulo": "Los Obsoletos",
+    "estado": "canon",
+    "eslogan": "Todos fueron imprescindibles alguna vez",
+    "genero": "Telenovela de animación 3D cinematográfica: romance, misterio, drama, ciencia ficción, sátira social y comedia generacional.",
+    "universo": {
+      "ciudad": "Neópolis",
+      "clases": {
+        "premium": "élite",
+        "compatibles": "trabajadores",
+        "obsoletos": "excluidos pese a funcionar",
+        "desconectados": "enviados al desguace, supuestamente sin retorno"
+      },
+      "premisa": "Actualización anual obligatoria; el sistema está manipulado. La trama explora quién decide que alguien ha dejado de ser útil.",
+      "tono": "Mezclar humor con consecuencias dramáticas reales."
+    },
+    "metaforas": {
+      "batería baja": "agotamiento/peligro",
+      "quitar batería": "inconsciencia",
+      "formatear": "borrar recuerdos",
+      "Bluetooth": "intimidad",
+      "actualización": "presión social",
+      "virus": "enfermedad",
+      "copia de seguridad": "recuerdos",
+      "pantalla rota": "lesión",
+      "modo avión": "aislamiento",
+      "contraseña": "secreto",
+      "incompatibilidad": "discriminación",
+      "reparación": "medicina",
+      "desguace": "muerte o desaparición"
+    }
+  },
+  "produccion": {
+    "formato": {
+      "estado": "canon",
+      "fuente": "Decisión de Enrique, 2026-11-29",
+      "capitulosLargos": "Horizontal 16:9 (YouTube).",
+      "cortos": "Vertical 1080×1920 (cortes, sketches, Shorts, TikTok, Reels).",
+      "segunBiblia": "Composición vertical 1080×1920 (superado para los capítulos largos).",
+      "pendiente": "Formato de los capítulos cortos 1–4 (~60 s): no decidido."
+    },
+    "cadencia": {
+      "vigente": {
+        "estado": "canon",
+        "fuente": "Decisión de Enrique en el chat del proyecto (posterior a la biblia)",
+        "texto": "3–4 capítulos por semana en YouTube. Capítulos 1–4 cortos (~60 s); desde el 5, ~2 min. Cortes de 20–30 s para TikTok, Reels y Shorts."
+      },
+      "biblia": {
+        "estado": "superado",
+        "texto": "Capítulos verticales diarios de 45–60 s como objetivo, no obligación si perjudica las pausas. Sketches independientes de 10–20 s."
+      },
+      "nota": "Prevalece la decisión más reciente de Enrique. Se mantiene de la biblia: la gracia de las pausas manda sobre la duración."
+    },
+    "reserva": {
+      "estado": "futuro",
+      "texto": "Objetivo de tener siete capítulos en reserva antes del estreno (propuesta de la biblia; la estrategia T1 lo adopta como mínimo)."
+    }
+  },
+  "temporadas": [
+    {
+      "numero": 1,
+      "titulo": "Generación 0",
+      "estado": "canon",
+      "nota": "No convertir todas las temporadas en nombres de generaciones humanas; sólo fue inspiración. Títulos tecnológicos con doble lectura emocional y humorística.",
+      "capitulos": [
+        {
+          "numero": 1,
+          "id": "t1c01",
+          "titulo": "La última actualización",
+          "tituloEstado": "canon",
+          "tituloAnterior": "Ya no eres compatible",
+          "argumentoEstado": "borrador",
+          "nota": "El guion precede a la nueva lista de títulos y puede necesitar adaptación. Duración original propuesta 60 s; medir audios y no sacrificar comedia.",
+          "personajes": [
+            "niko",
+            "firewall",
+            "don-tubo",
+            "sinclair",
+            "nova",
+            "sistema"
+          ],
+          "beats": [
+            {
+              "id": "b1",
+              "estado": "borrador",
+              "descripcion": "Control de acceso.",
+              "dialogo": [
+                {
+                  "personaje": "sistema",
+                  "texto": "Acceso denegado. Dispositivo obsoleto."
+                },
+                {
+                  "personaje": "niko",
+                  "texto": "¿Obsoleto? ¡Pero si funciono perfectamente!"
+                },
+                {
+                  "personaje": "firewall",
+                  "texto": "Eso ya no importa."
+                }
+              ]
+            },
+            {
+              "id": "b2",
+              "estado": "borrador",
+              "dialogo": [
+                {
+                  "personaje": "don-tubo",
+                  "texto": "¡Ay, papá! ¡Si yo tengo polvo por dentro que es mayor que tú!"
+                },
+                {
+                  "personaje": "sinclair",
+                  "texto": "Puedo certificarlo. Lo he visto evolucionar."
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "estado": "borrador",
+              "dialogo": [
+                {
+                  "personaje": "firewall",
+                  "texto": "¡Por resistencia a la autoridad!"
+                },
+                {
+                  "personaje": "sinclair",
+                  "texto": "Curioso. Pensaba que cuando lo fabricaron aún no existían las resistencias."
+                },
+                {
+                  "accion": "Parraque de Don Tubo, pantalla: «¡ALTO, POLICÍA!»."
+                },
+                {
+                  "personaje": "sinclair",
+                  "texto": "No se preocupe. Es una reposición."
+                }
+              ]
+            },
+            {
+              "id": "b4",
+              "estado": "borrador",
+              "descripcion": "Nova llega en vehículo premium.",
+              "dialogo": [
+                {
+                  "personaje": "nova",
+                  "texto": "¿Cuál es el problema, comisario?"
+                },
+                {
+                  "personaje": "firewall",
+                  "texto": "Señorita Nova… Este dispositivo no es compatible."
+                },
+                {
+                  "personaje": "nova",
+                  "texto": "Le he preguntado cuál es el problema, no cuántos años tiene."
+                },
+                {
+                  "accion": "Cruce de miradas."
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "estado": "canon",
+              "nota": "Remate corregido expresamente por el creador: conservarlo tal cual.",
+              "dialogo": [
+                {
+                  "personaje": "nova",
+                  "texto": "Me queda un quince por ciento de batería."
+                },
+                {
+                  "personaje": "niko",
+                  "texto": "A mí también."
+                },
+                {
+                  "personaje": "nova",
+                  "texto": "¿Cuándo fue la última vez que te cargaste?"
+                },
+                {
+                  "personaje": "niko",
+                  "texto": "¿En qué año estamos?"
+                },
+                {
+                  "accion": "Nova sonríe."
+                }
+              ]
+            },
+            {
+              "id": "b6",
+              "estado": "borrador",
+              "descripcion": "Niko recibe mensaje anónimo. Corte a negro, ERROR 410, título y avance.",
+              "dialogo": [
+                {
+                  "personaje": "mensaje-anonimo",
+                  "texto": "No estás obsoleto. Quieren que desaparezcas. Busca a Zero."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "numero": 2,
+          "id": "t1c02",
+          "titulo": "Restauración de fábrica",
+          "tituloEstado": "canon",
+          "argumentoEstado": "pendiente",
+          "nota": "No hay argumento definitivo. No inventarlo como canon.",
+          "beats": []
+        },
+        {
+          "numero": 3,
+          "id": "t1c03",
+          "titulo": "¿Dónde está mi móvil?",
+          "tituloEstado": "canon",
+          "argumentoEstado": "canon (premisa); diálogos borrador",
+          "premisa": "Magnus y Firewall raptan a Niko. El humor nace de que es un móvil antiguo cuya batería puede extraerse y de pensar que se ha quedado sin saldo. Combinar secuestro, búsqueda cómica y preocupación de Nova.",
+          "nota": "No meter todos los chistes necesariamente en un único minuto.",
+          "personajes": [
+            "magnus",
+            "firewall",
+            "niko",
+            "don-tubo",
+            "sinclair",
+            "glitch",
+            "nova",
+            "sistema"
+          ],
+          "beats": [
+            {
+              "id": "e1",
+              "estado": "borrador",
+              "escena": 1,
+              "dialogo": [
+                {
+                  "personaje": "magnus",
+                  "texto": "Apágalo."
+                },
+                {
+                  "accion": "Firewall pulsa encendido."
+                },
+                {
+                  "personaje": "firewall",
+                  "texto": "No responde, señor."
+                },
+                {
+                  "personaje": "niko",
+                  "texto": "Es que soy bastante cabezota."
+                },
+                {
+                  "personaje": "magnus",
+                  "texto": "Quítale la batería, imbécil."
+                },
+                {
+                  "accion": "Firewall la retira; Niko se desploma."
+                }
+              ]
+            },
+            {
+              "id": "e2a",
+              "estado": "borrador",
+              "escena": 2,
+              "variante": "A",
+              "lugar": "biblioteca",
+              "dialogo": [
+                {
+                  "personaje": "don-tubo",
+                  "texto": "¡Ay, papá! ¡Que Niko lleva toda la mañana sin dar señales de vida!"
+                },
+                {
+                  "personaje": "sinclair",
+                  "texto": "Se habrá quedado sin saldo."
+                },
+                {
+                  "personaje": "don-tubo",
+                  "texto": "¡Pero si tampoco contesta a las llamadas!"
+                },
+                {
+                  "personaje": "sinclair",
+                  "texto": "Entonces se habrá quedado sin amigos."
+                },
+                {
+                  "accion": "Parraque."
+                }
+              ]
+            },
+            {
+              "id": "e2b",
+              "estado": "borrador",
+              "escena": 2,
+              "variante": "B (alternativa)",
+              "lugar": "biblioteca",
+              "dialogo": [
+                {
+                  "personaje": "don-tubo",
+                  "texto": "¡Ay, papá! ¡Que no encuentro al muchacho!"
+                },
+                {
+                  "personaje": "sinclair",
+                  "texto": "¿Has probado a llamarlo?"
+                },
+                {
+                  "personaje": "don-tubo",
+                  "texto": "¡SINCLAIR, QUE EL MUCHACHO ES EL TELÉFONO!"
+                },
+                {
+                  "personaje": "sinclair",
+                  "acotacion": "sorbo",
+                  "texto": "Admito que eso complica ligeramente la situación."
+                }
+              ]
+            },
+            {
+              "id": "e2c",
+              "estado": "borrador",
+              "escena": 2,
+              "dialogo": [
+                {
+                  "personaje": "glitch",
+                  "texto": "¿Habéis probado a localizarlo por GPS?"
+                },
+                {
+                  "personaje": "sinclair",
+                  "texto": "Es del año 2000. Agradece que tenga calculadora."
+                },
+                {
+                  "personaje": "don-tubo",
+                  "texto": "¡Como le hayan hecho algo al muchacho, yo los mato!"
+                },
+                {
+                  "personaje": "sinclair",
+                  "texto": "Con tu resolución, dudo que puedas identificarlos."
+                },
+                {
+                  "accion": "Parraque."
+                }
+              ]
+            },
+            {
+              "id": "e3",
+              "estado": "borrador",
+              "escena": 3,
+              "dialogo": [
+                {
+                  "accion": "Nova llama."
+                },
+                {
+                  "personaje": "sistema",
+                  "texto": "El teléfono al que llama está apagado o fuera de cobertura."
+                },
+                {
+                  "accion": "Nova preocupada. En el laboratorio Firewall repone la batería."
+                },
+                {
+                  "personaje": "magnus",
+                  "texto": "Inicia la restauración de fábrica."
+                },
+                {
+                  "accion": "Pantalla LCD: RESTABLECER VALORES DE FÁBRICA / Se eliminarán todos los recuerdos / Aceptar / Cancelar. Corte a negro."
+                }
+              ]
+            },
+            {
+              "id": "e3-alt",
+              "estado": "borrador",
+              "escena": 3,
+              "variante": "cliffhanger alternativo",
+              "dialogo": [
+                {
+                  "personaje": "magnus",
+                  "texto": "¿Sabes qué es lo más peligroso de los dispositivos de tu generación?"
+                },
+                {
+                  "personaje": "niko",
+                  "texto": "¿Qué?"
+                },
+                {
+                  "personaje": "magnus",
+                  "texto": "Que todavía recordáis."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "numero": 4,
+          "id": "t1c04",
+          "titulo": "Restauración de fábrica",
+          "tituloEstado": "pendiente (repetido; confirmar si es deliberado)",
+          "argumentoEstado": "futuro",
+          "propuesta": "Magnus intenta borrar los recuerdos de Niko.",
+          "beats": []
+        },
+        {
+          "numero": 5,
+          "id": "t1c05",
+          "titulo": "V2",
+          "tituloEstado": "canon",
+          "argumentoEstado": "pendiente",
+          "nota": "No hay argumento definitivo. No inventarlo como canon.",
+          "beats": []
+        }
+      ],
+      "revelacionesFuturas": [
+        {
+          "estado": "futuro",
+          "texto": "Don Tubo conserva imágenes de 1984; Zero podría contener la copia de Sinclair.",
+          "dialogo": [
+            {
+              "personaje": "sinclair",
+              "a": "magnus",
+              "texto": "Has cambiado de procesador, de carcasa y de sistema operativo durante cuarenta años. Qué lástima que nunca hayas conseguido actualizar tu conciencia."
+            }
+          ],
+          "regla": "No adelantar esta confrontación."
+        }
+      ]
+    }
+  ],
+  "sketches": [
+    {
+      "id": "sk-euroconector",
+      "titulo": "El euroconector",
+      "estado": "borrador",
+      "prioridad": "primera prueba técnica",
+      "personajes": [
+        "don-tubo",
+        "sinclair"
+      ],
+      "lugar": "biblioteca",
+      "duracionOrientativa": "15–20 s",
+      "narrador": false,
+      "referenciaVisual": "Kling 95977.mp4 (referencia visual, no modelo 3D)",
+      "dialogo": [
+        {
+          "id": "L1",
+          "personaje": "don-tubo",
+          "emocion": "riendo",
+          "texto": "¡Sinclair, me duele la mandíbula de tanto reírme!"
+        },
+        {
+          "id": "L2",
+          "personaje": "sinclair",
+          "emocion": "impasible",
+          "texto": "No tienes mandíbula. Eres un televisor."
+        },
+        {
+          "id": "L3",
+          "personaje": "don-tubo",
+          "emocion": "indignado",
+          "texto": "¡ES UNA FORMA DE HABLAR, INGLESITO!"
+        },
+        {
+          "id": "L4",
+          "personaje": "sinclair",
+          "emocion": "tranquilo",
+          "texto": "Ah. Pensaba que se te había aflojado el euroconector."
+        },
+        {
+          "accion": "Antenas y bigote tiemblan, interferencia, western original en pantalla; Sinclair bebe té sin reaccionar."
+        },
+        {
+          "id": "F1",
+          "estado": "escena",
+          "fuente": "Decisión de Enrique, 2026-11-29",
+          "accion": "Final aprobado sólo para esta escena: tras el parraque, Don Tubo le tira la taza de té encima a Sinclair.",
+          "nota": "No es canon de la serie: no convierte el té en gag recurrente ni cambia cómo reacciona Sinclair a los parraques en otras escenas."
+        },
+        {
+          "id": "L5",
+          "personaje": "sinclair",
+          "estado": "borrador",
+          "texto": "Lo que le faltaba a mis circuitos.",
+          "nota": "Idea aprobada; la frase exacta no está fijada (Enrique: «algo como lo que le faltaba a mis circuitos»). Sin audio todavía."
+        }
+      ],
+      "finalesDescartados": [
+        {
+          "descripcion": "Sinclair lanza el té a la pantalla de Don Tubo (montaje/ep01-final-te.json).",
+          "estado": "descartado",
+          "motivo": "Enrique: es Don Tubo quien tira el té a Sinclair."
+        }
+      ],
+      "trabajoExistente": {
+        "guionPlanos": [
+          "/mnt/project-files/guiones/ep01-la-mandibula.json (6 planos, título «La mandíbula», numerado como episodio 1)",
+          "/mnt/project-files/los-obsoletos/montaje/ep01-final-te.json (final DESCARTADO: Sinclair lanza el té; el canon es al revés)"
+        ],
+        "audio": "E:\\Los Obsoletos\\ShortsStudio-pilot\\public\\los-obsoletos\\audio\\euroconector\\ L1–L4 (ElevenLabs, toma 1, textos idénticos a la biblia; 3,019 / 2,368 / 2,043 / 3,158 s)",
+        "dialogoPiloto": "src/videos/los-obsoletos/scenes/euroconector.dialogue.json (idéntico a la biblia)",
+        "reconciliacion": "Ver reconciliacion.md: R1 (numeración «ep01») y R2 (final con té, resuelto)."
+      }
+    },
+    {
+      "id": "sk-memoria",
+      "titulo": "Problemas de memoria",
+      "estado": "borrador",
+      "personajes": [
+        "don-tubo",
+        "sinclair"
+      ],
+      "dialogo": [
+        {
+          "personaje": "don-tubo",
+          "texto": "¡Ay, papá! ¡Sinclair, estoy perdiendo la memoria!"
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Tranquilo. Nunca tuviste demasiada."
+        },
+        {
+          "personaje": "don-tubo",
+          "texto": "¡¿PERO QUÉ TÚ DICES?!"
+        },
+        {
+          "accion": "Parraque western."
+        },
+        {
+          "personaje": "sinclair",
+          "texto": "Fascinante."
+        }
+      ]
+    }
+  ],
+  "teaser": {
+    "id": "teaser-t1",
+    "estado": "futuro",
+    "duracion": "30 s (ajustar a duración real)",
+    "condicion": "Publicar teaser y sketches independientes antes de capítulos, si se aprueba.",
+    "beats": [
+      {
+        "accion": "Ciudad de Neópolis."
+      },
+      {
+        "personaje": "magnus",
+        "texto": "En Neópolis, todo tiene fecha de caducidad."
+      },
+      {
+        "accion": "Escáner rechaza a Niko."
+      },
+      {
+        "personaje": "niko",
+        "texto": "¡Pero si todavía funciono!"
+      },
+      {
+        "personaje": "nova",
+        "texto": "Quizá no seas tú quien necesita actualizarse."
+      },
+      {
+        "accion": "Momento cómico Don Tubo/Sinclair; montaje breve de antagonistas."
+      },
+      {
+        "personaje": "zero",
+        "texto": "La próxima actualización no es una actualización. Es una eliminación."
+      },
+      {
+        "accion": "Título, eslogan y PRÓXIMAMENTE. Interferencias, SYSTEM ERROR: GENERATION_0."
+      }
+    ],
+    "remateAlternativo": [
+      {
+        "personaje": "magnus",
+        "texto": "Toda tecnología tiene una fecha de caducidad."
+      },
+      {
+        "personaje": "niko",
+        "texto": "¿Y quién decide cuándo llega la nuestra?"
+      }
+    ]
+  },
+  "reservaTitulos": {
+    "estado": "futuro",
+    "nota": "Arco anterior de 30 capítulos: reserva de ideas, NO numeración vigente. No confundir con capítulos definitivos.",
+    "arcoAnterior30": [
+      "Ya no eres compatible",
+      "La chica del 100 %",
+      "Conexión prohibida",
+      "El mensaje eliminado",
+      "Una batería defectuosa",
+      "El beso sin cobertura",
+      "La actualización obligatoria",
+      "Recuerdos de fábrica",
+      "El barrio olvidado",
+      "Alguien sigue conectado",
+      "Modo avión",
+      "La copia de seguridad",
+      "El dispositivo fantasma",
+      "Contraseña incorrecta",
+      "Reinicio de emergencia",
+      "El precio de ser Premium",
+      "La traición de Cass",
+      "Memoria corrupta",
+      "El origen de Zero",
+      "Restablecer de fábrica",
+      "El último mensaje",
+      "Batería al 1 %",
+      "La caída de Neópolis",
+      "Sin conexión",
+      "El código prohibido",
+      "Una última llamada",
+      "El sacrificio",
+      "Sistema comprometido",
+      "La verdad del fabricante",
+      "Actualización completada"
+    ],
+    "otrosTitulos": [
+      "¿Has probado a apagarlo y encenderlo?",
+      "Llamada perdida",
+      "Memoria insuficiente",
+      "Dispositivo desconocido",
+      "Conexión no segura",
+      "Batería no extraíble",
+      "Aceptar términos y condiciones",
+      "Error 404",
+      "Fin de soporte",
+      "¿Desea guardar los cambios?",
+      "No apagar durante la actualización",
+      "Eliminar permanentemente",
+      "Versión original"
+    ],
+    "extensiones": {
+      "nota": "Inspiración, no formato obligatorio.",
+      "lista": [
+        ".exe",
+        ".bak",
+        ".sys",
+        ".log",
+        ".tmp",
+        ".err",
+        ".zip"
+      ]
+    }
+  },
+  "escenarios": {
+    "estado": "canon",
+    "lista": [
+      "biblioteca de Sinclair",
+      "checkpoint",
+      "barrio obsoleto",
+      "taller",
+      "distrito premium",
+      "despacho de Magnus",
+      "laboratorio de Magnus",
+      "desguace",
+      "refugio de Glitch"
+    ]
+  },
+  "direccionArtistica": {
+    "estado": "canon",
+    "paleta": [
+      "#101820",
+      "#83e6cb",
+      "#e24c55",
+      "#d7b77b"
+    ],
+    "estilo": "Cartoon 3D cinematográfico original, materiales de madera/plástico/metal/cristal reconocibles, siluetas y gestos expresivos, no primitivas sin acabado.",
+    "musica": "Synth retro original o licenciada.",
+    "camara": "Planos medios y contraplanos, pausas, miradas, reacciones; no zoom continuo.",
+    "portada": "La portada aprobada contiene referencias que necesitan limpieza antes de uso comercial."
+  }
+}
