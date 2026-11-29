@@ -74,7 +74,9 @@
     "social:instagram:resume": "node tools/social/instagram/cli.mjs resume",
     "social:instagram:schedule": "node tools/social/instagram/cli.mjs schedule",
     "social:instagram:run-due": "node tools/social/instagram/cli.mjs run-due",
-    "social:instagram:test": "node tools/social/instagram/smoke.mjs"
+    "social:instagram:test": "node tools/social/instagram/smoke.mjs",
+    "episode:prompts": "tsx tools/episode/kling-prompts.ts",
+    "episode:build": "tsx tools/episode/build.ts"
   },
   "allowScripts": {
     "esbuild": false

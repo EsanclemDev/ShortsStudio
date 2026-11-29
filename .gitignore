@@ -26,3 +26,6 @@ __pycache__/
 
 # Social Publisher credentials
 /.secrets/
+
+# Episode clips copied by tools/episode/build.ts
+/public/episodes/
