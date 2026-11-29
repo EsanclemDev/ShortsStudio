@@ -10,10 +10,13 @@ import {
 
 type Props = {
   preset?: EnvironmentPreset;
+  /** Single accent colour: drives the rim light and a low accent fill for depth. */
+  accent?: string;
 };
 
 export const CinematicLighting: React.FC<Props> = ({
   preset = "studio",
+  accent,
 }) => {
   const config = ENVIRONMENT_PRESETS[preset];
 
@@ -57,9 +60,10 @@ export const CinematicLighting: React.FC<Props> = ({
       {/* Rim light */}
       <pointLight
         position={[0, 5, -5]}
-        color={config.rimColor}
-        intensity={config.rimIntensity}
+        color={accent ?? config.rimColor}
+        intensity={accent ? Math.max(config.rimIntensity, 2.2) : config.rimIntensity}
       />
+      {accent && <pointLight position={[3.5, 1.2, -2.5]} color={accent} intensity={0.9} />}
     </>
   );
 };

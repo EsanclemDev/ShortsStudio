@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill,useVideoConfig} from 'remotion';
+import {AbsoluteFill,Sequence,useVideoConfig} from 'remotion';
 import {ThreeCanvas} from '@remotion/three';
 import {CinematicWorld} from '../../environments/CinematicWorld';
 import {CinematicLighting} from '../../lighting/CinematicLighting';
@@ -9,12 +9,14 @@ import {resolveFrame} from '../timeline/TimelineEngine';
 import {ENTITY_REGISTRY} from '../registry/EntityRegistry';
 import {EntityRenderer} from './EntityRenderer';
 import {OverlayRenderer} from './OverlayRenderer';
-export const SceneRenderer:React.FC<{state:ReturnType<typeof resolveFrame>}>=({state})=>{
+import type {VideoConfig} from "../VideoTypes";
+import {characterSpan,continuousCamera} from "../timeline/Continuity";
+export const SceneRenderer:React.FC<{state:ReturnType<typeof resolveFrame>;video:VideoConfig}>=({state,video})=>{
  const {width,height,fps}=useVideoConfig();
- return <TransitionEngine config={state.scene.transition} startFrame={0}><AbsoluteFill>
+ return <TransitionEngine config={state.startFrame===0?undefined:state.scene.transition} startFrame={state.startFrame}><AbsoluteFill>
  <ThreeCanvas width={width} height={height} camera={{position:[0,2.8,8],fov:40,near:.1,far:100}}>
- <CinematicWorld preset={state.scene.environment} clean={state.scene.presentation==='clean'}/><CinematicLighting preset={state.scene.environment}/>
- <ConfiguredCamera config={state.scene.camera} time={state.localFrame/fps} duration={state.durationInFrames/fps}/>
- {state.entities.filter(e=>ENTITY_REGISTRY[e.type].layer==='world').map(e=><EntityRenderer key={e.id} entity={e} fps={fps} sceneDuration={state.durationInFrames}/>)}
- </ThreeCanvas><OverlayRenderer state={state} fps={fps}/></AbsoluteFill></TransitionEngine>;
+ <CinematicWorld preset={state.scene.environment} clean={state.scene.presentation==='clean'} accent={state.scene.accent}/><CinematicLighting preset={state.scene.environment} accent={state.scene.accent}/>
+ <Sequence from={state.startFrame} durationInFrames={state.durationInFrames} layout="none"><ConfiguredCamera config={continuousCamera(video,state.scene,state.localFrame)} time={state.localFrame/fps} duration={state.durationInFrames/fps}/></Sequence>
+ {state.entities.filter(e=>ENTITY_REGISTRY[e.type].layer==='world').map(e=>{const span=e.type==='character'?characterSpan(video,state.scene,e.id):undefined;return <EntityRenderer key={span?`character:${e.id}:${span.start}`:`${state.scene.id}:${e.id}`} entity={e} fps={fps} sceneDuration={state.durationInFrames} offset={state.startFrame} continuousStart={span?.start} continuousEnd={span?.end}/>;})}
+ </ThreeCanvas><Sequence key={state.scene.id} from={state.startFrame} durationInFrames={state.durationInFrames} layout="none"><OverlayRenderer state={state} fps={fps}/></Sequence></AbsoluteFill></TransitionEngine>;
 };

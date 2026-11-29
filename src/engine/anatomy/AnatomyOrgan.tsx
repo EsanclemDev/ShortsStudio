@@ -9,19 +9,25 @@ import type { AnatomyConfig } from "./AnatomyTypes";
 
 import { ANATOMY_REGISTRY } from "./AnatomyRegistry";
 
+import { OrganOpacity } from "./AnatomyMaterial";
+
 import { getOrganPose } from "./AnatomyAnimations";
+
+import { PeripheralNerve3D } from "./models/PeripheralNerve3D";
 
 export const AnatomyOrgan: React.FC<AnatomyConfig> = ({
   type,
   position = [0, 0, 0],
   rotation = [0, 0, 0],
   scale = 1,
+  opacity = 1,
   animation = "static",
   speed = 1,
   intensity = 1,
   duration = 3,
   color,
   startFrame = 0,
+  nerve,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -36,13 +42,24 @@ export const AnatomyOrgan: React.FC<AnatomyConfig> = ({
     duration,
   );
 
-  const Model = ANATOMY_REGISTRY[type];
-
-  if (frame < startFrame) {
+  if (frame < startFrame || opacity <= 0) {
     return null;
   }
 
+  // Parametric structures have their own deterministic builder and their own process animation
+  // (compression, impulses); the organ pose animations would distort them.
+  if (type === "peripheralNerve") {
+    return (
+      <group position={position} rotation={rotation} scale={scale}>
+        <PeripheralNerve3D config={nerve ?? {}} time={time} opacity={opacity} color={color} />
+      </group>
+    );
+  }
+
+  const Model = ANATOMY_REGISTRY[type];
+
   return (
+    <OrganOpacity.Provider value={opacity}>
     <group
       position={[
         position[0],
@@ -68,10 +85,12 @@ export const AnatomyOrgan: React.FC<AnatomyConfig> = ({
             <Model
               color={color}
               activity={pose.activity}
+              opacity={opacity}
             />
           </group>
         </group>
       </group>
     </group>
+    </OrganOpacity.Provider>
   );
 };

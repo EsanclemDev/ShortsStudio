@@ -1,3 +1,6 @@
+import type { NerveConfig } from "./PeripheralNerve";
+
+/** Organs drawn by a model in ANATOMY_REGISTRY. */
 export type OrganType =
   | "brain"
   | "heart"
@@ -5,6 +8,9 @@ export type OrganType =
   | "stomach"
   | "kidneys"
   | "intestines";
+
+/** Every anatomy entity type: registry organs plus parametric structures with their own builder. */
+export type AnatomyType = OrganType | "peripheralNerve";
 
 export type OrganAnimation =
   | "static"
@@ -20,13 +26,17 @@ export type OrganAnimation =
 export type OrganModelProps = {
   color?: string;
   activity?: number;
+  opacity?: number;
 };
 
 export type AnatomyConfig = {
-  type: OrganType;
+  type: AnatomyType;
+  /** Parameters of the peripheral nerve (only with type "peripheralNerve"). */
+  nerve?: NerveConfig;
   position?: [number, number, number];
   rotation?: [number, number, number];
   scale?: number;
+  opacity?: number;
   animation?: OrganAnimation;
   speed?: number;
   intensity?: number;

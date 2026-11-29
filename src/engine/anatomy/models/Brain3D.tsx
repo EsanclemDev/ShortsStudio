@@ -204,6 +204,7 @@ const createCerebellum = () => {
 export const Brain3D: React.FC<OrganModelProps> = ({
   color = "#dc91aa",
   activity = 0,
+  opacity = 1,
 }) => {
   const leftHemisphere = useMemo(
     () => createHemisphere(-1),
@@ -254,6 +255,9 @@ export const Brain3D: React.FC<OrganModelProps> = ({
         receiveShadow
       >
         <meshStandardMaterial
+          opacity={opacity}
+          transparent={opacity < 1}
+          depthWrite={opacity >= 1}
           color={color}
           vertexColors
           roughness={0.48}
@@ -270,6 +274,9 @@ export const Brain3D: React.FC<OrganModelProps> = ({
         receiveShadow
       >
         <meshStandardMaterial
+          opacity={opacity}
+          transparent={opacity < 1}
+          depthWrite={opacity >= 1}
           color={color}
           vertexColors
           roughness={0.48}
@@ -287,6 +294,9 @@ export const Brain3D: React.FC<OrganModelProps> = ({
         receiveShadow
       >
         <meshStandardMaterial
+          opacity={opacity}
+          transparent={opacity < 1}
+          depthWrite={opacity >= 1}
           color="#bd7894"
           vertexColors
           roughness={0.58}
