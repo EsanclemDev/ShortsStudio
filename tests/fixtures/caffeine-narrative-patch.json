@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 1,
+  "videoId": "desktop-15064284-cd81-4440-aad5-0b9db1aa978a-bd8dce04-11c1-4d9b-858c-9deb991175bf",
+  "scenes": [
+    {
+      "id": "hook",
+      "start": 0,
+      "end": 6,
+      "presentation": "clean",
+      "environment": "studio",
+      "camera": {
+        "position": [
+          0,
+          1.25,
+          7
+        ],
+        "lookAt": [
+          0,
+          1.25,
+          0
+        ]
+      },
+      "entities": [
+        {
+          "id": "host",
+          "type": "character",
+          "props": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": 3.4,
+            "billboard": false,
+            "action": "drink",
+            "drinkContainer": "energyCan"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bloodstream",
+      "start": 6,
+      "end": 13.6,
+      "presentation": "clean",
+      "environment": "medical",
+      "entities": [
+        {
+          "id": "host",
+          "type": "character",
+          "props": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": 3.4,
+            "billboard": false,
+            "action": "idle",
+            "drinkContainer": "energyCan"
+          }
+        },
+        {
+          "id": "brain",
+          "type": "anatomy",
+          "props": {
+            "type": "brain",
+            "animation": "static"
+          }
+        }
+      ],
+      "anatomicalJourney": {
+        "host": "host",
+        "organs": {
+          "brain": "brain"
+        },
+        "steps": [
+          {
+            "time": 0,
+            "target": "body"
+          },
+          {
+            "time": 2,
+            "target": "brain"
+          },
+          {
+            "time": 5.6,
+            "target": "brain"
+          },
+          {
+            "time": 7.6,
+            "target": "body"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cardio",
+      "start": 13.6,
+      "end": 23,
+      "presentation": "clean",
+      "environment": "medical",
+      "entities": [
+        {
+          "id": "host",
+          "type": "character",
+          "props": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": 3.4,
+            "billboard": false,
+            "action": "idle",
+            "drinkContainer": "energyCan"
+          }
+        },
+        {
+          "id": "heart",
+          "type": "anatomy",
+          "props": {
+            "type": "heart",
+            "animation": "heartbeat"
+          }
+        }
+      ],
+      "anatomicalJourney": {
+        "host": "host",
+        "organs": {
+          "heart": "heart"
+        },
+        "steps": [
+          {
+            "time": 0,
+            "target": "body"
+          },
+          {
+            "time": 2,
+            "target": "heart"
+          },
+          {
+            "time": 7.4,
+            "target": "heart"
+          },
+          {
+            "time": 9.4,
+            "target": "body"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nervous",
+      "start": 23,
+      "end": 29,
+      "presentation": "clean",
+      "environment": "studio",
+      "camera": {
+        "position": [
+          0,
+          1.25,
+          7
+        ],
+        "lookAt": [
+          0,
+          1.25,
+          0
+        ]
+      },
+      "entities": [
+        {
+          "id": "host",
+          "type": "character",
+          "props": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": 3.4,
+            "billboard": false,
+            "action": "idle",
+            "drinkContainer": "energyCan"
+          }
+        },
+        {
+          "id": "neuron",
+          "type": "generated",
+          "props": {
+            "componentId": "strength-neuron",
+            "version": 1,
+            "animationId": "motion",
+            "position": [
+              0,
+              2.8,
+              0
+            ],
+            "scale": 0.35
+          },
+          "start": 0,
+          "end": 6
+        }
+      ]
+    },
+    {
+      "id": "takeaway",
+      "start": 29,
+      "end": 31.96,
+      "presentation": "clean",
+      "environment": "studio",
+      "camera": {
+        "position": [
+          0,
+          1.25,
+          7
+        ],
+        "lookAt": [
+          0,
+          1.25,
+          0
+        ]
+      },
+      "entities": [
+        {
+          "id": "host",
+          "type": "character",
+          "props": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "size": 3.4,
+            "billboard": false,
+            "action": "idle",
+            "drinkContainer": "energyCan"
+          }
+        },
+        {
+          "id": "text",
+          "type": "text",
+          "props": {
+            "text": "Cuida tu sueño",
+            "fontSize": 64,
+            "color": "#FFFFFF"
+          },
+          "start": 0,
+          "end": 2.96
+        }
+      ]
+    }
+  ],
+  "assets": []
+}

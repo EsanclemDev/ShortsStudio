@@ -1,0 +1,136 @@
+{
+  "title": "Así funciona una freidora de aire por dentro (demo)",
+  "output": "longform-demo.mp4",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "transition": {
+    "type": "fade",
+    "duration": 0.5
+  },
+  "audio": {
+    "voice": "../../out/desktop-0da4022a-2c23-4c88-a4d8-16f037707db4-957424bb-5c45-447c-b323-b985d9549bd5/voice.mp3",
+    "captions": "../../out/desktop-0da4022a-2c23-4c88-a4d8-16f037707db4-957424bb-5c45-447c-b323-b985d9549bd5/captions.json",
+    "offset": 1
+  },
+  "chapters": [
+    {
+      "title": "Freidora de aire",
+      "duration": 3.5,
+      "shot": {
+        "type": "title",
+        "subtitle": "Así es como funciona por dentro"
+      }
+    },
+    {
+      "title": "La pregunta",
+      "duration": 6,
+      "shot": {
+        "type": "statement",
+        "big": "¿Crujiente sin aceite?",
+        "small": "No es magia: es convección forzada"
+      }
+    },
+    {
+      "title": "La idea clave",
+      "duration": 6,
+      "shot": {
+        "type": "diagram",
+        "caption": "Aire muy caliente que no deja de moverse",
+        "highlight": 1,
+        "nodes": [
+          {
+            "label": "Resistencia",
+            "sub": "calienta el aire"
+          },
+          {
+            "label": "Ventilador",
+            "sub": "lo empuja abajo"
+          },
+          {
+            "label": "Cesta",
+            "sub": "lo hace girar"
+          },
+          {
+            "label": "Comida",
+            "sub": "se seca y dora"
+          }
+        ]
+      }
+    },
+    {
+      "title": "La resistencia",
+      "duration": 6.5,
+      "shot": {
+        "type": "engine",
+        "src": "../../out/longform-demo/shots/engine-450.png",
+        "label": "Resistencia",
+        "detail": "Calienta el aire de la cavidad"
+      }
+    },
+    {
+      "title": "El ventilador",
+      "duration": 6.5,
+      "shot": {
+        "type": "engine",
+        "src": "../../out/longform-demo/shots/engine-630.png",
+        "label": "Ventilador",
+        "detail": "Succiona y empuja el aire hacia abajo"
+      }
+    },
+    {
+      "title": "Flujo ciclónico",
+      "duration": 7,
+      "shot": {
+        "type": "diagram",
+        "caption": "El aire recorre la comida una y otra vez",
+        "highlight": 2,
+        "nodes": [
+          {
+            "label": "Arriba",
+            "sub": "aire caliente"
+          },
+          {
+            "label": "Paredes",
+            "sub": "lo guían"
+          },
+          {
+            "label": "Fondo",
+            "sub": "rebota"
+          },
+          {
+            "label": "Vuelve",
+            "sub": "al ventilador"
+          }
+        ]
+      }
+    },
+    {
+      "title": "La costra",
+      "duration": 7,
+      "shot": {
+        "type": "engine",
+        "src": "../../out/longform-demo/shots/engine-1050.png",
+        "label": "Reacción de Maillard",
+        "detail": "Superficie seca + calor = costra dorada"
+      }
+    },
+    {
+      "title": "En resumen",
+      "duration": 6.5,
+      "shot": {
+        "type": "statement",
+        "big": "Una sartén hecha de viento",
+        "small": "Calor + movimiento = crujiente"
+      }
+    },
+    {
+      "title": "Tu turno",
+      "duration": 7,
+      "shot": {
+        "type": "title",
+        "subtitle": "¿Freidora de aire u horno? Cuéntalo en comentarios"
+      }
+    }
+  ]
+}
