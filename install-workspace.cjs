@@ -1,0 +1,7 @@
+const fs=require('node:fs'),path=require('node:path');const root=process.cwd(),src=path.join(__dirname,'workspace-ui');const read=f=>fs.readFileSync(path.join(root,f),'utf8');const edits=new Map();function replace(f,a,b){let s=edits.get(f)??read(f);if(s.includes(b))return;if(s.split(a).length!==2)throw Error('Ancla incompatible: '+f+' — '+a);edits.set(f,s.replace(a,b));}
+replace('desktop/index.html','</head>','<link rel="stylesheet" href="workspace.css"></head>');replace('desktop/index.html','<script src="ui.js"></script>','<script src="workspace.js"></script><script src="ui.js"></script>');
+// workspaceInit runs before ui.js but after DOM exists; helper functions are called later.
+replace('desktop/director-ui.js',"'muted');}async function action(fn)","'muted');workspaceDirector(controls);}async function action(fn)");
+replace('desktop/quality-ui.js',"add(box,'p','Estimación editorial, no evaluación de frames reales.','muted');}","add(box,'p','Estimación editorial, no evaluación de frames reales.','muted');workspaceCompactEditorial(box);}");
+edits.set('desktop/workspace.js',fs.readFileSync(path.join(src,'ui.js'),'utf8'));edits.set('desktop/workspace.css',fs.readFileSync(path.join(src,'style.css'),'utf8'));
+const backup=path.join(root,'.workspace-backup-'+Date.now());for(const [f,s] of edits){const target=path.join(root,f);if(fs.existsSync(target)){const b=path.join(backup,f);fs.mkdirSync(path.dirname(b),{recursive:true});fs.copyFileSync(target,b);}fs.writeFileSync(target,s);}console.log('Workspace instalado. Backup: '+backup);

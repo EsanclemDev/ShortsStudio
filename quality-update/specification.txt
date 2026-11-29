@@ -1,0 +1,580 @@
+# ShortsStudio — Video Quality Validator
+
+Quiero implementar un sistema avanzado de validación de los archivos video.json generados por el Director de ShortsStudio.
+
+El objetivo es detectar errores técnicos, problemas de composición, deficiencias narrativas y oportunidades de mejora antes de renderizar y publicar un vídeo.
+
+No quiero un simple validador de esquemas JSON. Quiero un sistema de control de calidad audiovisual que ayude a generar contenido divulgativo con potencial de alcanzar recurrentemente las 10.000 reproducciones.
+
+Debe utilizar las capacidades reales del motor, el catálogo de componentes, los timestamps del audio, los subtítulos y los esquemas existentes.
+
+## 1. Validación estructural y técnica
+
+Evaluar:
+
+- Cumplimiento del esquema JSON.
+- Versiones de componentes compatibles.
+- Existencia de los componentes referenciados.
+- Existencia de las animaciones referenciadas.
+- Propiedades obligatorias.
+- Tipos de datos correctos.
+- Identificadores únicos.
+- Referencias entre entidades válidas.
+- Ausencia de referencias circulares no permitidas.
+- Duración total coherente con el audio.
+- Resolución y FPS correctos.
+- Escenas dentro de la duración del vídeo.
+- Ausencia de huecos temporales involuntarios.
+- Solapamientos temporales no permitidos.
+- Keyframes ordenados correctamente.
+- Keyframes dentro de la duración de las entidades.
+- Propiedades animables compatibles.
+- Valores numéricos finitos.
+- Escalas y dimensiones válidas.
+- Compatibilidad con el renderizado determinista de Remotion.
+- Compatibilidad con el sistema de parches.
+
+Los errores estructurales críticos deben bloquear el renderizado.
+
+## 2. Validación del gancho inicial — 15 puntos
+
+Evaluar especialmente los primeros tres segundos.
+
+Comprobar:
+
+- Existencia de un gancho narrativo.
+- Existencia de un gancho visual.
+- Presencia de elementos relevantes desde el primer frame.
+- Ausencia de pantallas vacías o introducciones innecesarias.
+- Movimiento inicial significativo.
+- Claridad inmediata del tema.
+- Capacidad para generar curiosidad.
+- Identificación con situaciones cotidianas.
+- Contraste, comparación o elemento inesperado.
+- Coherencia entre la primera frase y la primera composición.
+- Ausencia de logotipos o introducciones que retrasen el contenido.
+
+El espectador debe tener un motivo para continuar viendo el vídeo desde el primer segundo.
+
+## 3. Validación narrativa y curiosidad sostenida — 15 puntos
+
+Evaluar:
+
+- Claridad de la pregunta principal.
+- Existencia de una promesa narrativa.
+- Orden lógico de las explicaciones.
+- Aparición progresiva de información nueva.
+- Existencia de revelaciones intermedias.
+- Preguntas secundarias relacionadas.
+- Capacidad de cada respuesta para generar nueva curiosidad.
+- Ausencia de información redundante.
+- Ausencia de explicaciones que se desvían del tema.
+- Resolución satisfactoria de la pregunta inicial.
+- Conclusión memorable.
+- Ausencia de secciones de relleno.
+
+No penalizar automáticamente los vídeos largos.
+
+Hemos analizado un vídeo divulgativo de 87 segundos con 11 millones de reproducciones cuya estructura mantiene la curiosidad mediante preguntas, demostraciones y revelaciones sucesivas.
+
+El objetivo es mantener el interés durante toda la duración, no simplemente producir vídeos cortos.
+
+## 4. Coherencia semántica audiovisual — 15 puntos
+
+Evaluar si lo que aparece en pantalla representa realmente lo que está diciendo la narración.
+
+Para cada intervalo temporal:
+
+- Identificar las palabras y conceptos relevantes del audio.
+- Identificar las entidades visibles.
+- Identificar las animaciones activas.
+- Identificar el proceso que se está representando.
+- Evaluar la correspondencia entre narración y representación visual.
+- Detectar elementos decorativos sin función narrativa.
+- Detectar conceptos importantes sin representación visual.
+- Detectar animaciones que aparecen demasiado pronto o demasiado tarde.
+- Detectar contradicciones entre audio e imagen.
+
+Ejemplo incorrecto:
+
+La narración explica cómo se digieren los alimentos, pero aparece únicamente un estómago inmóvil acompañado del texto DIGESTIÓN.
+
+Ejemplo correcto:
+
+La narración explica cómo se digieren los alimentos mientras se observa su entrada en el estómago, el movimiento de sus paredes y la mezcla del contenido con los jugos gástricos.
+
+Priorizar mostrar visualmente el concepto frente a escribirlo en pantalla.
+
+## 5. Composición visual y encuadre — 10 puntos
+
+Evaluar:
+
+- Visibilidad de los elementos protagonistas.
+- Tamaño de las entidades respecto a la pantalla.
+- Distribución espacial.
+- Equilibrio visual.
+- Aprovechamiento del formato vertical.
+- Espacios vacíos injustificados.
+- Entidades fuera del encuadre.
+- Recortes involuntarios.
+- Solapamientos visuales.
+- Objetos que ocultan elementos importantes.
+- Profundidad y posición relativa.
+- Contraste con el fondo.
+- Legibilidad de los elementos.
+- Saturación visual excesiva.
+- Zonas seguras de Instagram, TikTok y YouTube Shorts.
+- Compatibilidad entre subtítulos y composición.
+- Correcta distribución en comparaciones y pantallas partidas.
+
+Utilizar bounding boxes, proyección de cámara y dimensiones reales de los componentes cuando estén disponibles.
+
+Distinguir las superposiciones intencionadas de los errores de composición.
+
+## 6. Ritmo visual y dinamismo — 10 puntos
+
+Evaluar:
+
+- Frecuencia de cambios visuales significativos.
+- Duración de cada composición.
+- Periodos prolongados sin actividad relevante.
+- Animaciones repetitivas.
+- Movimientos de cámara.
+- Cambios de perspectiva.
+- Revelación de nuevos detalles.
+- Cambios de estado de las entidades.
+- Aparición y desaparición de elementos.
+- Progresión visual dentro de una misma escena.
+- Sincronización de los cambios con la narración.
+- Exceso de movimiento que dificulte comprender el contenido.
+
+Un cambio de cámara o una animación no debe considerarse automáticamente un cambio visual significativo.
+
+El movimiento debe aportar información o dirigir la atención.
+
+Detectar intervalos superiores a tres segundos sin progresión visual como advertencia configurable, teniendo en cuenta el contexto.
+
+## 7. Continuidad visual y navegación anatómica — 10 puntos
+
+Evaluar:
+
+- Continuidad entre escenas consecutivas.
+- Reutilización de personajes y componentes.
+- Conservación de posiciones y estados cuando corresponda.
+- Coherencia entre perspectivas.
+- Ausencia de desapariciones bruscas injustificadas.
+- Calidad de las transiciones.
+- Coherencia de los movimientos de cámara.
+- Zoom in y zoom out.
+- Navegación entre escalas.
+- Revelación progresiva de estructuras internas.
+- Continuidad entre cuerpo, órgano, tejido, célula y molécula.
+- Correspondencia entre posiciones anatómicas y componentes.
+
+Priorizar secuencias visuales como:
+
+Personaje completo → órgano destacado → aproximación de cámara → interior del órgano → proceso biológico → regreso al personaje.
+
+Cuando una explicación requiera navegar entre escalas, evitar sustituirla por una sucesión de objetos independientes flotando en pantalla.
+
+No penalizar los vídeos que no necesiten navegación anatómica.
+
+## 8. Calidad de las animaciones científicas — 5 puntos
+
+Evaluar:
+
+- Interacción entre entidades.
+- Representación de relaciones causa-efecto.
+- Animaciones coordinadas.
+- Cambios de estado.
+- Representación de procesos internos.
+- Flujos de partículas.
+- Transferencia de sustancias.
+- Visualización de fenómenos invisibles.
+- Contracciones, movimientos y deformaciones relevantes.
+- Etiquetas dinámicas vinculadas a procesos.
+- Coherencia temporal entre estímulo y respuesta.
+
+Ejemplo:
+
+Una molécula de cafeína llega a un receptor de adenosina y ocupa su posición, impidiendo que la adenosina interactúe con él.
+
+No basta con mostrar dos moléculas girando de forma independiente.
+
+Distinguir entre animaciones esquemáticas y simulaciones científicas físicamente precisas.
+
+## 9. Audio, narración y diseño sonoro — 5 puntos
+
+Cuando los datos estén disponibles, evaluar:
+
+- Duración del audio.
+- Velocidad de locución.
+- Número de palabras por minuto.
+- Pausas excesivas.
+- Silencios innecesarios.
+- Ritmo narrativo.
+- Variaciones de entonación.
+- Énfasis en palabras relevantes.
+- Naturalidad de la narración.
+- Sincronización con cambios visuales.
+- Volumen de voz.
+- Saturación o clipping.
+- Equilibrio entre voz, música y efectos.
+- Efectos sonoros asociados a acciones importantes.
+- Ausencia de música que dificulte entender la voz.
+- Finalización completa de la última frase.
+
+Utilizar los timestamps reales del audio.
+
+No inventar mediciones sobre entonación, calidad sonora o sincronización si no disponemos del audio o de las herramientas necesarias.
+
+## 10. Subtítulos y textos en pantalla — 5 puntos
+
+Evaluar:
+
+- Sincronización con la voz.
+- Cobertura completa de la narración.
+- Legibilidad.
+- Tamaño adecuado.
+- Contraste suficiente.
+- Posición en zonas seguras.
+- Agrupación natural de palabras.
+- Tiempo suficiente de lectura.
+- Resaltado de palabras clave.
+- Ortografía.
+- Ausencia de cortes de palabras.
+- Ausencia de superposición con elementos protagonistas.
+- Ausencia de textos explicativos redundantes.
+
+Distinguir entre subtítulos, etiquetas informativas, datos numéricos y textos decorativos.
+
+No mostrar textos adicionales que repitan innecesariamente lo que ya aparece en los subtítulos.
+
+## 11. Rigor científico y claridad divulgativa — 5 puntos
+
+Evaluar:
+
+- Coherencia científica de las afirmaciones.
+- Existencia de fuentes verificables cuando corresponda.
+- Uso correcto de términos científicos.
+- Exactitud anatómica suficiente para el propósito divulgativo.
+- Ausencia de afirmaciones engañosas.
+- Ausencia de relaciones causa-efecto incorrectas.
+- Contextualización de datos numéricos.
+- Distinción entre estimaciones y valores exactos.
+- Claridad de analogías y metáforas.
+- Comprensibilidad para el público general.
+
+Una simplificación visual es aceptable siempre que no transmita un concepto incorrecto.
+
+No considerar una afirmación científicamente verificada únicamente porque una IA la considere plausible.
+
+## 12. Identidad visual y potencial de interacción — 5 puntos
+
+Evaluar:
+
+- Coherencia estética con El Cuerpo en Claro.
+- Consistencia de personajes.
+- Consistencia de materiales.
+- Consistencia cromática.
+- Consistencia tipográfica.
+- Personalidad visual.
+- Uso discreto de la marca.
+- Utilidad práctica de la información.
+- Identificación del espectador con el tema.
+- Potencial editorial de compartidos.
+- Potencial editorial de guardados.
+- Capacidad para generar comentarios.
+- Existencia de una conclusión memorable.
+- CTA natural y relacionado con el contenido.
+
+Evitar pantallas finales de marca que interrumpan innecesariamente la experiencia.
+
+No interpretar el potencial de interacción como una predicción fiable de reproducciones.
+
+## 13. Perfiles de validación
+
+El sistema debe admitir perfiles configurables.
+
+### Microexplicación
+
+- Duración orientativa: 15-25 segundos.
+- Una pregunta principal.
+- Revelación temprana.
+- Alta densidad informativa.
+- Ausencia de relleno.
+
+### Explicación breve
+
+- Duración orientativa: 25-45 segundos.
+- Una pregunta principal.
+- Varias revelaciones relacionadas.
+- Desarrollo visual progresivo.
+- Conclusión satisfactoria.
+
+### Divulgación inmersiva
+
+- Duración orientativa: 45-90 segundos.
+- Cadena de curiosidad.
+- Varias demostraciones.
+- Continuidad visual.
+- Exploración progresiva de componentes.
+- Preguntas y respuestas intermedias.
+
+Los perfiles deben permitir modificar pesos, umbrales y reglas sin cambiar el código del validador.
+
+## 14. Arquitectura de validación
+
+Separar la validación en cuatro niveles.
+
+### Nivel 1: Static Validation
+
+Validaciones deterministas ejecutadas directamente sobre video.json, esquemas, catálogo y referencias.
+
+### Nivel 2: Temporal and Spatial Validation
+
+Evaluación de estados de entidades, keyframes, posiciones, cámara, visibilidad, subtítulos y composición a lo largo de la línea temporal.
+
+Utilizar muestreo configurable de frames y momentos críticos como:
+
+- Inicio y final de escenas.
+- Aparición y desaparición de entidades.
+- Keyframes.
+- Transiciones.
+- Cambios de cámara.
+- Inicio y final de subtítulos.
+
+### Nivel 3: Editorial AI Validation
+
+Evaluación mediante IA del guion, gancho, narrativa, coherencia semántica, potencial de interacción y claridad divulgativa.
+
+Debe aportar justificaciones concretas y señalar los fragmentos temporales afectados.
+
+### Nivel 4: Rendered Quality Validation
+
+Validación opcional mediante frames de previsualización o vídeo renderizado.
+
+Evaluar problemas que no pueden determinarse con certeza únicamente a partir del JSON:
+
+- Calidad visual real.
+- Artefactos gráficos.
+- Oclusiones.
+- Problemas de iluminación.
+- Geometrías defectuosas.
+- Texto ilegible.
+- Transiciones bruscas.
+- Problemas de sincronización audiovisual.
+
+No afirmar que se ha comprobado visualmente algo que únicamente se ha inferido mediante el JSON.
+
+## 15. Códigos de incidencias
+
+Crear un catálogo extensible de incidencias.
+
+Ejemplos técnicos:
+
+- INVALID_SCHEMA
+- MISSING_COMPONENT
+- INVALID_COMPONENT_VERSION
+- MISSING_ANIMATION
+- INVALID_ENTITY_REFERENCE
+- INVALID_KEYFRAME
+- SCENE_TIME_GAP
+- SCENE_TIME_OVERLAP
+- AUDIO_DURATION_MISMATCH
+
+Ejemplos narrativos:
+
+- WEAK_HOOK
+- EMPTY_INITIAL_FRAME
+- LATE_FIRST_PAYOFF
+- CURIOSITY_DROP
+- NARRATIVE_REDUNDANCY
+- SCRIPT_TOPIC_DRIFT
+- INCOMPLETE_RESOLUTION
+- UNNECESSARY_OUTRO
+
+Ejemplos visuales:
+
+- LOW_VISUAL_PROGRESSION
+- VISUAL_SEMANTIC_MISMATCH
+- ENTITY_OVERLAP
+- ENTITY_OUT_OF_FRAME
+- ENTITY_TOO_SMALL
+- EXCESSIVE_EMPTY_SPACE
+- CAMERA_DISCONTINUITY
+- ABRUPT_TRANSITION
+- ANIMATION_WITHOUT_PURPOSE
+- MISSING_PROCESS_VISUALIZATION
+- REDUNDANT_TEXT
+- SUBTITLE_SAFE_AREA
+- VISUAL_CLUTTER
+- RENDER_ARTIFACT
+
+Ejemplos de audio y rigor:
+
+- SYNC_MISMATCH
+- EXCESSIVE_SILENCE
+- AUDIO_CLIPPING
+- MUSIC_MASKING_VOICE
+- UNVERIFIED_CLAIM
+- SCIENTIFIC_INCONSISTENCY
+- MISLEADING_VISUALIZATION
+
+## 16. Formato de resultados
+
+Generar un informe estructurado denominado validation-report.json.
+
+Cada incidencia debe incluir, cuando corresponda:
+
+- Identificador.
+- Código.
+- Categoría.
+- Severidad: critical, error, warning, suggestion o info.
+- Mensaje descriptivo.
+- SceneId.
+- EntityId.
+- Timestamp inicial.
+- Timestamp final.
+- Ruta JSON afectada.
+- Valor actual.
+- Valor esperado.
+- Evidencias.
+- Método de detección.
+- Nivel de confianza.
+- Impacto estimado.
+- Propuesta de solución.
+- Posibilidad de autocorrección.
+
+El informe global debe contener:
+
+- Identificador del vídeo.
+- Versión del validador.
+- Perfil utilizado.
+- Estado de validación.
+- Puntuación global.
+- Puntuaciones por categoría.
+- Cobertura de validación.
+- Errores críticos.
+- Errores.
+- Advertencias.
+- Sugerencias.
+- Categorías no evaluadas.
+- Justificación de la puntuación.
+- Recomendaciones priorizadas.
+
+Las puntuaciones deben ser reproducibles cuando se utilicen reglas deterministas.
+
+Las valoraciones editoriales mediante IA deben identificarse como estimaciones.
+
+No asignar automáticamente cero o cien puntos a categorías que no se hayan podido evaluar.
+
+Normalizar las categorías aplicables e informar del porcentaje de cobertura.
+
+## 17. Sistema de autocorrección
+
+Permitir que el validador genere propuestas de corrección compatibles con el sistema de parches existente.
+
+Las correcciones deben:
+
+- Modificar únicamente las escenas afectadas.
+- Mantener el videoId.
+- Mantener los identificadores y tiempos de las escenas.
+- Preservar el audio y los subtítulos.
+- Preservar componentes no afectados.
+- Incorporar nuevos assets únicamente cuando sean necesarios.
+- Permitir revisión previa.
+- Ejecutar una nueva validación después de aplicar el parche.
+- Permitir comparar el resultado anterior y posterior.
+
+No aplicar automáticamente cambios editoriales o científicos sin revisión.
+
+Las correcciones técnicas deterministas y seguras podrán automatizarse mediante una opción configurable.
+
+## 18. Quality Gate
+
+Establecer los siguientes niveles iniciales:
+
+- 0-59: calidad insuficiente.
+- 60-74: necesita mejoras.
+- 75-84: publicable con recomendaciones.
+- 85-94: calidad alta.
+- 95-100: calidad editorial excelente.
+
+Reglas:
+
+- Cualquier error crítico bloquea el renderizado, independientemente de la puntuación.
+- Los errores técnicos deben resolverse antes de publicar.
+- Las advertencias editoriales no deben bloquear obligatoriamente la publicación.
+- Objetivo editorial inicial: superar 85 puntos.
+- Una puntuación alta no garantiza viralidad.
+- Una cobertura insuficiente debe mostrarse explícitamente.
+- El usuario debe poder distinguir un vídeo validado técnicamente de uno validado audiovisual y editorialmente.
+
+## 19. Integración con la interfaz de ShortsStudio
+
+Mostrar:
+
+- Puntuación global.
+- Puntuación por categoría.
+- Estado técnico.
+- Cobertura de validación.
+- Incidencias por severidad.
+- Incidencias agrupadas por escena.
+- Línea temporal con marcadores de problemas.
+- Posibilidad de saltar al instante afectado.
+- Propuestas de corrección.
+- Previsualización del parche.
+- Aplicación del parche.
+- Revalidación.
+- Historial de puntuaciones.
+- Comparación antes y después.
+- Exportación del informe.
+
+## 20. Aprendizaje mediante métricas reales
+
+Preparar la arquitectura para relacionar las puntuaciones con los resultados posteriores de publicación.
+
+Registrar:
+
+- Puntuación anterior a la publicación.
+- Versión del validador.
+- Duración.
+- Perfil narrativo.
+- Plataforma.
+- Reproducciones.
+- Retención.
+- Omisiones.
+- Tiempo medio visualizado.
+- Finalización.
+- Likes.
+- Compartidos.
+- Guardados.
+- Seguidores obtenidos.
+
+El objetivo futuro es calibrar las ponderaciones utilizando nuestros propios resultados.
+
+No modificar automáticamente las ponderaciones por el resultado de una única publicación.
+
+Distinguir correlación de causalidad y evitar conclusiones con muestras insuficientes.
+
+## 21. Instrucciones de implementación
+
+Antes de implementar o ampliar el validador:
+
+1. Analiza el repositorio actual.
+2. Localiza el sistema de validación existente.
+3. Identifica las reglas que ya están implementadas.
+4. Reutiliza los esquemas, tipos, servicios y utilidades existentes.
+5. Determina qué información puede obtenerse directamente de video.json.
+6. Determina qué validaciones requieren el catálogo, audio, subtítulos, IA o previsualizaciones.
+7. Propón una arquitectura modular y extensible.
+8. Implementa por fases, agrupando cambios relacionados.
+9. Añade tests unitarios y de integración.
+10. Mantén la compatibilidad con las producciones anteriores.
+
+No implementar simulaciones de validaciones inexistentes.
+
+Si una capacidad todavía no está disponible en el motor, marcar la comprobación como NOT_EVALUATED e indicar qué dependencia falta.
+
+El objetivo final es conseguir un sistema fiable que detecte problemas, explique sus causas y permita corregirlos antes de invertir tiempo en renderizar y publicar un vídeo.

@@ -1,0 +1,2 @@
+.quality-status{font-weight:600}.quality-published{color:#22c55e!important}.quality-scheduled{color:#a78bfa!important}.quality-sent{color:#38bdf8!important}.quality-rendered{color:#14b8a6!important}.quality-error{color:#ef4444!important}.quality-draft{color:#94a3b8!important}.quality-review,.quality-warning{color:#eab308!important}.quality-production{color:#60a5fa!important}
+.quality-progress{height:8px;background:#334155;border-radius:8px;overflow:hidden}.quality-progress>div{height:100%;background:#60a5fa}
