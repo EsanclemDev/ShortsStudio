@@ -1,0 +1,18 @@
+{
+  "defaults": {
+    "seconds": 30,
+    "voice": "gpMzl7dbkfC9dIxAqQZT",
+    "model": "eleven_v4",
+    "optimize": true,
+    "visual": true,
+    "style": "cartoon3d"
+  },
+  "jobs": [
+    {
+      "topic": "3 consejos para mejorar tu técnica al correr",
+      "query": "running technique cadence overstriding injury; running posture forward lean; arm swing running economy",
+      "visualNotes": "Personaje cartoon3d corriendo en una pista; primer frame ya en carrera. Recurso visual recurrente: la pierna y el pie al aterrizar (zancada larga con talón por delante vs pasos cortos bajo la cadera), con un medidor de cadencia o de impacto que cambia. Cada consejo con su prueba visual.",
+      "project": "38221a17-d838-4290-b6d4-6a77a5dd74de"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "defaults": { "seconds": 45, "optimize": true, "visual": true, "style": "mechanism3d" },
+  "jobs": [
+    {
+      "topic": "Cómo deja una freidora de aire las patatas crujientes sin sumergirlas en aceite",
+      "query": "air fryer convection heating element fan airflow",
+      "visualNotes": "Estilo mecanismo: la freidora de aire es la protagonista en todas las escenas, grande en el encuadre. Vista en corte de la carcasa, resistencia que se pone al rojo, ventilador girando, aire caliente en remolino alrededor de la cesta y patatas que pasan de pálidas a doradas. Presentador opcional y secundario. Cierre con la freidora y una pregunta para comentar, sin prometer nada.",
+      "channel": "asiescomofunciona3d"
+    }
+  ]
+}

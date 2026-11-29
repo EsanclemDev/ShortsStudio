@@ -1,0 +1,15 @@
+{"at":"2026-11-29T09:24:46.417Z","event":"start","index":1,"total":1,"topic":"Cómo deja una freidora de aire las patatas crujientes sin sumergirlas en aceite","channel":"asiescomofunciona3d"}
+{"at":"2026-11-29T09:25:46.422Z","event":"progress","index":1,"stage":"Investigación"}
+{"at":"2026-11-29T09:26:46.433Z","event":"progress","index":1,"stage":"Dirección visual"}
+{"at":"2026-11-29T09:27:46.435Z","event":"progress","index":1,"stage":"Dirección visual"}
+{"at":"2026-11-29T09:28:46.450Z","event":"progress","index":1,"stage":"Dirección visual"}
+{"at":"2026-11-29T09:29:46.456Z","event":"progress","index":1,"stage":"Optimización","editorial":45}
+{"at":"2026-11-29T09:30:46.468Z","event":"progress","index":1,"stage":"Optimización","editorial":45}
+{"at":"2026-11-29T09:31:46.482Z","event":"progress","index":1,"stage":"Revisión visual","editorial":85}
+{"at":"2026-11-29T09:32:46.481Z","event":"progress","index":1,"stage":"Revisión visual","editorial":85,"visual":70}
+{"at":"2026-11-29T09:33:46.487Z","event":"progress","index":1,"stage":"Revisión visual","editorial":85,"visual":70}
+{"at":"2026-11-29T09:34:46.490Z","event":"progress","index":1,"stage":"Revisión visual","editorial":85,"visual":70}
+{"at":"2026-11-29T09:35:46.492Z","event":"progress","index":1,"stage":"Revisión visual","editorial":85,"visual":70}
+{"at":"2026-11-29T09:36:46.498Z","event":"progress","index":1,"stage":"Revisión visual","editorial":85,"visual":70}
+{"at":"2026-11-29T09:37:46.501Z","event":"progress","index":1,"stage":"Revisión visual","editorial":85,"visual":70}
+{"at":"2026-11-29T09:37:52.010Z","event":"done","index":1,"topic":"Cómo deja una freidora de aire las patatas crujientes sin sumergirlas en aceite","channel":"asiescomofunciona3d","id":"desktop-4ef3d9bb-f458-489d-9b20-d05efae059fe-ec44710a-1da6-44fe-ae2f-2b2bdc4da5c7","result":"quality_blocked","editorial":85,"visual":70,"stopReason":"Ciclo limitado finalizado sin superar todos los controles"}

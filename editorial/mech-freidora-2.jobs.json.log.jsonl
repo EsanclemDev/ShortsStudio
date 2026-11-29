@@ -1,0 +1,11 @@
+{"at":"2026-11-29T00:01:13.360Z","event":"start","index":1,"total":1,"topic":"Por qué la freidora de aire deja las patatas crujientes sin aceite","channel":"asiescomofunciona3d"}
+{"at":"2026-11-29T00:01:13.367Z","event":"error","index":1,"topic":"Por qué la freidora de aire deja las patatas crujientes sin aceite","message":"Duración inválida"}
+{"at":"2026-11-29T00:01:13.370Z","event":"done","index":1,"topic":"Por qué la freidora de aire deja las patatas crujientes sin aceite","channel":"asiescomofunciona3d","id":null,"result":"unknown","editorial":null,"visual":null,"stopReason":null}
+{"at":"2026-11-29T00:01:30.919Z","event":"start","index":1,"total":1,"topic":"Por qué la freidora de aire deja las patatas crujientes sin aceite","channel":"asiescomofunciona3d"}
+{"at":"2026-11-29T00:02:30.924Z","event":"progress","index":1}
+{"at":"2026-11-29T00:03:30.924Z","event":"progress","index":1,"stage":"Dirección visual"}
+{"at":"2026-11-29T00:04:30.939Z","event":"progress","index":1,"stage":"Revisión visual","editorial":85}
+{"at":"2026-11-29T00:05:30.953Z","event":"progress","index":1,"stage":"Revisión visual","editorial":85,"visual":56}
+{"at":"2026-11-29T00:06:30.968Z","event":"progress","index":1,"stage":"Revisión visual","editorial":85,"visual":56}
+{"at":"2026-11-29T00:07:30.974Z","event":"progress","index":1,"stage":"Revisión visual","editorial":85,"visual":56}
+{"at":"2026-11-29T00:07:56.797Z","event":"done","index":1,"topic":"Por qué la freidora de aire deja las patatas crujientes sin aceite","channel":"asiescomofunciona3d","id":"desktop-af5830d5-4843-4d60-806b-ed7cc3aaff81-19ee6a19-bb8c-4219-ae77-fef9b34e3906","result":"quality_blocked","editorial":85,"visual":56,"stopReason":"Ciclo limitado finalizado sin superar todos los controles"}
