@@ -1,0 +1,3 @@
+'use strict';
+function inspect(v){const fps=v.fps||30,issues=[];for(const s of v.scenes??[]){const length=Math.round(s.end*fps)-Math.round(s.start*fps);let end=0;const intervals=(s.entities??[]).filter(e=>!['text','meter','screenEffect','repCounter','energyMeter','progressComparison'].includes(e.type)).map(e=>[Math.round((e.start??0)*fps),Math.round((e.end??s.end-s.start)*fps)]).sort((a,b)=>a[0]-b[0]);const gap=(a,b)=>{if(b>a)issues.push({code:'VISUAL_CONTINUITY_GAP',category:'continuity',severity:'warning',scene:s.id,time:s.start+a/fps,message:`${b-a} fotogramas sin entidades de mundo declaradas; revisar si es intencional.`});};for(const [a,b] of intervals){gap(end,a);end=Math.max(end,b);}gap(end,length);}return issues;}
+module.exports={inspect};

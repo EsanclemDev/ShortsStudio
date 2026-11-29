@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "id": "hypnic-bed",
+  "version": 1,
+  "name": "Cama nocturna",
+  "description": "Cama nocturna — modelo didáctico",
+  "category": "object",
+  "dimension": "3d",
+  "parts": [
+    {
+      "id": "base",
+      "geometry": {
+        "type": "box",
+        "size": [
+          2.6,
+          0.46,
+          4.8
+        ]
+      },
+      "material": {
+        "color": "#243C56",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        0.28,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "mattress",
+      "geometry": {
+        "type": "box",
+        "size": [
+          2.48,
+          0.28,
+          4.6
+        ]
+      },
+      "material": {
+        "color": "#A9C7D9",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        0.62,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "headboard",
+      "geometry": {
+        "type": "box",
+        "size": [
+          2.7,
+          1.5,
+          0.22
+        ]
+      },
+      "material": {
+        "color": "#39536D",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        0.95,
+        -2.3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "pillow",
+      "geometry": {
+        "type": "sphere",
+        "radius": 1
+      },
+      "material": {
+        "color": "#E3F1FA",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        0.83,
+        -1.57
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.78,
+        0.19,
+        0.48
+      ]
+    },
+    {
+      "id": "blanket",
+      "geometry": {
+        "type": "box",
+        "size": [
+          2.38,
+          0.14,
+          2.45
+        ]
+      },
+      "material": {
+        "color": "#476B91",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        0.82,
+        0.95
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

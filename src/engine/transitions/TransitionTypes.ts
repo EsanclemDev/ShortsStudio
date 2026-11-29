@@ -1,5 +1,6 @@
 export type TransitionType =
   | "none"
+  | "cut"
   | "fade"
   | "flash"
   | "zoom"

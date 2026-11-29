@@ -1,0 +1,595 @@
+{
+  "id": "pushup-constraint-demo",
+  "name": "Prueba local: flexi\u00f3n con apoyos fijos",
+  "category": "character",
+  "rig": {
+    "roots": {
+      "pelvis": [
+        0,
+        0.45,
+        0.02915619758885002
+      ]
+    },
+    "links": [
+      {
+        "from": "pelvis",
+        "to": "chest",
+        "length": 0.6,
+        "angles": [
+          0,
+          22.885380476158566
+        ]
+      },
+      {
+        "from": "chest",
+        "to": "head",
+        "length": 0.3,
+        "angles": [
+          0,
+          22.885380476158566
+        ]
+      },
+      {
+        "from": "pelvis",
+        "to": "left-hip",
+        "length": 0.15,
+        "angles": [
+          -90,
+          0
+        ]
+      },
+      {
+        "from": "left-hip",
+        "to": "left-knee",
+        "length": 0.45,
+        "angles": [
+          180,
+          -22.885380476158566
+        ]
+      },
+      {
+        "from": "left-knee",
+        "to": "left-ankle",
+        "length": 0.45,
+        "angles": [
+          180,
+          -22.885380476158566
+        ]
+      },
+      {
+        "from": "pelvis",
+        "to": "right-hip",
+        "length": 0.15,
+        "angles": [
+          90,
+          0
+        ]
+      },
+      {
+        "from": "right-hip",
+        "to": "right-knee",
+        "length": 0.45,
+        "angles": [
+          180,
+          -22.885380476158566
+        ]
+      },
+      {
+        "from": "right-knee",
+        "to": "right-ankle",
+        "length": 0.45,
+        "angles": [
+          180,
+          -22.885380476158566
+        ]
+      },
+      {
+        "from": "chest",
+        "to": "left-shoulder",
+        "length": 0.25,
+        "angles": [
+          -90,
+          0
+        ]
+      },
+      {
+        "from": "left-shoulder",
+        "to": "left-elbow",
+        "length": 0.35,
+        "angles": [
+          0,
+          -90
+        ]
+      },
+      {
+        "from": "left-elbow",
+        "to": "left-wrist",
+        "length": 0.35,
+        "angles": [
+          0,
+          -90
+        ]
+      },
+      {
+        "from": "chest",
+        "to": "right-shoulder",
+        "length": 0.25,
+        "angles": [
+          90,
+          0
+        ]
+      },
+      {
+        "from": "right-shoulder",
+        "to": "right-elbow",
+        "length": 0.35,
+        "angles": [
+          0,
+          -90
+        ]
+      },
+      {
+        "from": "right-elbow",
+        "to": "right-wrist",
+        "length": 0.35,
+        "angles": [
+          0,
+          -90
+        ]
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "torso",
+      "kind": "segment",
+      "from": "pelvis",
+      "to": "chest",
+      "radius": 0.22,
+      "color": "#2563EB"
+    },
+    {
+      "id": "head-joint",
+      "kind": "joint",
+      "at": "head",
+      "radius": 0.2,
+      "color": "#FCD34D"
+    },
+    {
+      "id": "pelvis-joint",
+      "kind": "joint",
+      "at": "pelvis",
+      "radius": 0.2,
+      "color": "#1E40AF"
+    },
+    {
+      "id": "left-thigh",
+      "kind": "segment",
+      "from": "left-hip",
+      "to": "left-knee",
+      "radius": 0.12,
+      "color": "#1E40AF"
+    },
+    {
+      "id": "left-knee-joint",
+      "kind": "joint",
+      "at": "left-knee",
+      "radius": 0.11,
+      "color": "#FCD34D"
+    },
+    {
+      "id": "left-shin",
+      "kind": "segment",
+      "from": "left-knee",
+      "to": "left-ankle",
+      "radius": 0.1,
+      "color": "#FCD34D"
+    },
+    {
+      "id": "left-foot",
+      "kind": "box",
+      "at": "left-ankle",
+      "size": [
+        0.15,
+        0.1,
+        0.3
+      ],
+      "color": "#1E40AF",
+      "offset": [
+        0,
+        -0.05,
+        0.1
+      ]
+    },
+    {
+      "id": "right-thigh",
+      "kind": "segment",
+      "from": "right-hip",
+      "to": "right-knee",
+      "radius": 0.12,
+      "color": "#1E40AF"
+    },
+    {
+      "id": "right-knee-joint",
+      "kind": "joint",
+      "at": "right-knee",
+      "radius": 0.11,
+      "color": "#FCD34D"
+    },
+    {
+      "id": "right-shin",
+      "kind": "segment",
+      "from": "right-knee",
+      "to": "right-ankle",
+      "radius": 0.1,
+      "color": "#FCD34D"
+    },
+    {
+      "id": "right-foot",
+      "kind": "box",
+      "at": "right-ankle",
+      "size": [
+        0.15,
+        0.1,
+        0.3
+      ],
+      "color": "#1E40AF",
+      "offset": [
+        0,
+        -0.05,
+        0.1
+      ]
+    },
+    {
+      "id": "left-arm",
+      "kind": "segment",
+      "from": "left-shoulder",
+      "to": "left-elbow",
+      "radius": 0.09,
+      "color": "#FCD34D"
+    },
+    {
+      "id": "left-elbow-joint",
+      "kind": "joint",
+      "at": "left-elbow",
+      "radius": 0.08,
+      "color": "#2563EB"
+    },
+    {
+      "id": "left-forearm",
+      "kind": "segment",
+      "from": "left-elbow",
+      "to": "left-wrist",
+      "radius": 0.08,
+      "color": "#FCD34D"
+    },
+    {
+      "id": "left-hand",
+      "kind": "joint",
+      "at": "left-wrist",
+      "radius": 0.09,
+      "color": "#2563EB"
+    },
+    {
+      "id": "right-arm",
+      "kind": "segment",
+      "from": "right-shoulder",
+      "to": "right-elbow",
+      "radius": 0.09,
+      "color": "#FCD34D"
+    },
+    {
+      "id": "right-elbow-joint",
+      "kind": "joint",
+      "at": "right-elbow",
+      "radius": 0.08,
+      "color": "#2563EB"
+    },
+    {
+      "id": "right-forearm",
+      "kind": "segment",
+      "from": "right-elbow",
+      "to": "right-wrist",
+      "radius": 0.08,
+      "color": "#FCD34D"
+    },
+    {
+      "id": "right-hand",
+      "kind": "joint",
+      "at": "right-wrist",
+      "radius": 0.09,
+      "color": "#2563EB"
+    }
+  ],
+  "poses": [
+    {
+      "time": 0,
+      "roots": {
+        "pelvis": [
+          0,
+          0.45,
+          0.02915619758885002
+        ]
+      },
+      "angles": {
+        "chest": [
+          0,
+          22.885380476158566
+        ],
+        "head": [
+          0,
+          22.885380476158566
+        ],
+        "left-hip": [
+          -90,
+          0
+        ],
+        "left-knee": [
+          180,
+          -22.885380476158566
+        ],
+        "left-ankle": [
+          180,
+          -22.885380476158566
+        ],
+        "right-hip": [
+          90,
+          0
+        ],
+        "right-knee": [
+          180,
+          -22.885380476158566
+        ],
+        "right-ankle": [
+          180,
+          -22.885380476158566
+        ],
+        "left-shoulder": [
+          -90,
+          0
+        ],
+        "left-elbow": [
+          0,
+          -90
+        ],
+        "left-wrist": [
+          0,
+          -90
+        ],
+        "right-shoulder": [
+          90,
+          0
+        ],
+        "right-elbow": [
+          0,
+          -90
+        ],
+        "right-wrist": [
+          0,
+          -90
+        ]
+      }
+    },
+    {
+      "time": 2,
+      "roots": {
+        "pelvis": [
+          0,
+          0.25,
+          0.0874119674649424
+        ]
+      },
+      "angles": {
+        "chest": [
+          0,
+          9.594068226860461
+        ],
+        "head": [
+          0,
+          9.594068226860461
+        ],
+        "left-hip": [
+          -90,
+          0
+        ],
+        "left-knee": [
+          180,
+          -9.594068226860461
+        ],
+        "left-ankle": [
+          180,
+          -9.594068226860461
+        ],
+        "right-hip": [
+          90,
+          0
+        ],
+        "right-knee": [
+          180,
+          -9.594068226860461
+        ],
+        "right-ankle": [
+          180,
+          -9.594068226860461
+        ],
+        "left-shoulder": [
+          -90,
+          0
+        ],
+        "left-elbow": [
+          0,
+          -90
+        ],
+        "left-wrist": [
+          0,
+          -90
+        ],
+        "right-shoulder": [
+          90,
+          0
+        ],
+        "right-elbow": [
+          0,
+          -90
+        ],
+        "right-wrist": [
+          0,
+          -90
+        ]
+      }
+    },
+    {
+      "time": 4,
+      "roots": {
+        "pelvis": [
+          0,
+          0.45,
+          0.02915619758885002
+        ]
+      },
+      "angles": {
+        "chest": [
+          0,
+          22.885380476158566
+        ],
+        "head": [
+          0,
+          22.885380476158566
+        ],
+        "left-hip": [
+          -90,
+          0
+        ],
+        "left-knee": [
+          180,
+          -22.885380476158566
+        ],
+        "left-ankle": [
+          180,
+          -22.885380476158566
+        ],
+        "right-hip": [
+          90,
+          0
+        ],
+        "right-knee": [
+          180,
+          -22.885380476158566
+        ],
+        "right-ankle": [
+          180,
+          -22.885380476158566
+        ],
+        "left-shoulder": [
+          -90,
+          0
+        ],
+        "left-elbow": [
+          0,
+          -90
+        ],
+        "left-wrist": [
+          0,
+          -90
+        ],
+        "right-shoulder": [
+          90,
+          0
+        ],
+        "right-elbow": [
+          0,
+          -90
+        ],
+        "right-wrist": [
+          0,
+          -90
+        ]
+      }
+    }
+  ],
+  "loop": true,
+  "constraints": [
+    {
+      "type": "ik2",
+      "start": "left-shoulder",
+      "joint": "left-elbow",
+      "end": "left-wrist",
+      "target": [
+        -0.25,
+        0.09,
+        0.6
+      ],
+      "pole": [
+        -0.35,
+        0,
+        -1
+      ]
+    },
+    {
+      "type": "ik2",
+      "start": "left-hip",
+      "joint": "left-knee",
+      "end": "left-ankle",
+      "target": [
+        -0.15,
+        0.1,
+        -0.8
+      ],
+      "pole": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "type": "align",
+      "points": [
+        "left-hip",
+        "left-knee",
+        "left-ankle"
+      ],
+      "tolerance": 0.08
+    },
+    {
+      "type": "ik2",
+      "start": "right-shoulder",
+      "joint": "right-elbow",
+      "end": "right-wrist",
+      "target": [
+        0.25,
+        0.09,
+        0.6
+      ],
+      "pole": [
+        0.35,
+        0,
+        -1
+      ]
+    },
+    {
+      "type": "ik2",
+      "start": "right-hip",
+      "joint": "right-knee",
+      "end": "right-ankle",
+      "target": [
+        0.15,
+        0.1,
+        -0.8
+      ],
+      "pole": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "type": "align",
+      "points": [
+        "right-hip",
+        "right-knee",
+        "right-ankle"
+      ],
+      "tolerance": 0.08
+    }
+  ]
+}

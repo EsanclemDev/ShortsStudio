@@ -4,14 +4,28 @@
     "module": "Preserve",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
-    "types": ["@types/web", "node"],
+    "types": [
+      "@types/web",
+      "node"
+    ],
     "strict": true,
     "noEmit": true,
-    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "lib": [
+      "DOM",
+      "DOM.Iterable",
+      "ES2022"
+    ],
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "noUnusedLocals": true
   },
-  "exclude": ["remotion.config.ts"]
+  "exclude": [
+    "remotion.config.ts"
+  ],
+  "include": [
+    "src/**/*",
+    "tools/**/*",
+    "desktop/**/*"
+  ]
 }

@@ -1,0 +1,14 @@
+{"at":"2026-11-28T19:03:39.057Z","event":"start","index":1,"total":1,"topic":"Si estiras antes de levantar, puede que estés perdiendo fuerza"}
+{"at":"2026-11-28T19:04:39.076Z","event":"progress","index":1}
+{"at":"2026-11-28T19:04:45.494Z","event":"done","index":1,"topic":"Si estiras antes de levantar, puede que estés perdiendo fuerza","id":null,"result":"research_blocked","editorial":null,"visual":null,"stopReason":"Fuentes agotadas; no se genera un guion sin evidencia"}
+{"at":"2026-11-28T19:10:52.634Z","event":"start","index":1,"total":1,"topic":"Si estiras antes de levantar, puede que estés perdiendo fuerza"}
+{"at":"2026-11-28T19:11:52.646Z","event":"progress","index":1,"stage":"Guion"}
+{"at":"2026-11-28T19:12:52.653Z","event":"progress","index":1,"stage":"Optimización","editorial":83}
+{"at":"2026-11-28T19:13:52.665Z","event":"progress","index":1,"stage":"Revisión visual","editorial":83}
+{"at":"2026-11-28T19:14:52.670Z","event":"progress","index":1,"stage":"Revisión visual","editorial":83,"visual":75}
+{"at":"2026-11-28T19:15:42.170Z","event":"done","index":1,"topic":"Si estiras antes de levantar, puede que estés perdiendo fuerza","id":"desktop-4f0d650f-9d70-4dad-80dc-f4ae48542997-5e9500df-2675-4729-bfae-c82aa542c3ca","result":"quality_blocked","editorial":83,"visual":75,"stopReason":"Ciclo limitado finalizado sin superar todos los controles"}
+{"at":"2026-11-28T19:35:33.484Z","event":"start","index":1,"total":1,"topic":"Si estiras antes de levantar, puede que estés perdiendo fuerza","channel":null}
+{"at":"2026-11-28T19:36:33.490Z","event":"progress","index":1,"stage":"Evaluación editorial"}
+{"at":"2026-11-28T19:37:33.494Z","event":"progress","index":1,"stage":"Revisión visual","editorial":87,"visual":82}
+{"at":"2026-11-28T19:38:33.500Z","event":"progress","index":1,"stage":"Revisión visual","editorial":87,"visual":82}
+{"at":"2026-11-28T19:38:46.384Z","event":"done","index":1,"topic":"Si estiras antes de levantar, puede que estés perdiendo fuerza","channel":"elcuerpoenclaro","id":"desktop-4f0d650f-9d70-4dad-80dc-f4ae48542997-5e9500df-2675-4729-bfae-c82aa542c3ca","result":"quality_blocked","editorial":87,"visual":82,"stopReason":"Ciclo limitado finalizado sin superar todos los controles"}

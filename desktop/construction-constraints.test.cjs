@@ -1,0 +1,12 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {solveTwoBone}=require('./construction-constraints.cjs'),{resolve}=require('./construction-angles.cjs'),{compile}=require('./construction-compiler.cjs');
+const good=require('../tools/manual/fixtures/pushup-constrained.json'),bad=require('../tools/manual/fixtures/pushup-invalid.json');
+const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
+test('two bone IK preserves both lengths and reaches target',()=>{const a=[0,0,0],b=[0,1,0],p=solveTwoBone(a,b,.75,.75,[0,0,1]);assert.ok(Math.abs(dist(a,p)-.75)<1e-8);assert.ok(Math.abs(dist(p,b)-.75)<1e-8);assert.ok(p[2]>0);});
+test('unreachable target rejected',()=>assert.throws(()=>solveTwoBone([0,0,0],[0,3,0],1,1,[1,0,0]),/inalcanzable/));
+test('actual failed recipe rejected when required contacts declared',()=>{assert.throws(()=>compile(bad),/fixed left-wrist/);const original=structuredClone(bad);delete original.constraints;assert.ok(compile(original).animations.length);});
+test('corrected diagnostic construction preserves lengths and supports',()=>{const p=resolve(good);for(const pose of p.poses){for(const l of good.rig.links)assert.ok(Math.abs(dist(pose.points[l.from],pose.points[l.to])-l.length)<1e-7);for(const c of good.constraints.filter(c=>c.type==='ik2'))assert.ok(dist(pose.points[c.end],c.target)<1e-8);}const a=compile(good);assert.equal(a.component.parts.length,19);assert.ok(a.animations[0].tracks.length);assert.deepEqual(p.poses[0].points,p.poses.at(-1).points);});
+test('unknown targets and non-rig constraints rejected',()=>{let s=structuredClone(good);s.constraints[0].end='missing';assert.throws(()=>compile(s),/desconocido/);s=require('./construction-recipes.cjs').nerve();s.constraints=[];assert.throws(()=>compile(s),/requiere rig/);});
+test('legacy examples preserved',()=>{for(const s of Object.values(require('./construction-recipes.cjs')).map(f=>f()))assert.ok(compile(s).component.parts.length);});
+test('shared knowledge advertises executable constraints',()=>assert.match(require('./construction-knowledge.cjs').context().constraints.contract,/ik2/));

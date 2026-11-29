@@ -13,6 +13,8 @@ import {
 type Props = {
   preset?: EnvironmentPreset;
   clean?: boolean;
+  /** Accent colour blended into the horizon glow (depth + per-topic identity). */
+  accent?: string;
 };
 
 const vertexShader = `
@@ -57,6 +59,7 @@ const fragmentShader = `
 export const CinematicWorld: React.FC<Props> = ({
   preset = "studio",
   clean = false,
+  accent,
 }) => {
   const config = ENVIRONMENT_PRESETS[preset];
 
@@ -68,12 +71,12 @@ export const CinematicWorld: React.FC<Props> = ({
         ),
       },
       horizonColor: {
-        value: new THREE.Color(
-          config.horizon,
-        ),
+        value: accent
+          ? new THREE.Color(config.horizon).lerp(new THREE.Color(accent), 0.35)
+          : new THREE.Color(config.horizon),
       },
     }),
-    [config.background, config.horizon],
+    [config.background, config.horizon, accent],
   );
 
   return (

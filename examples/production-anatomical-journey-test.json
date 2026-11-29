@@ -1,0 +1,303 @@
+{
+  "schemaVersion": 1,
+  "video": {
+    "schemaVersion": 1,
+    "id": "desktop-ad0ca3d6-40bf-48f0-aa31-9d1932274385-0fc84603-b277-4745-afba-447f69244ede",
+    "title": "Prueba Anatomical Journey",
+    "fps": 30,
+    "width": 1080,
+    "height": 1920,
+    "duration": 21.033333333333335,
+    "audio": {
+      "voice": {
+        "src": "audio/director/desktop-ad0ca3d6-40bf-48f0-aa31-9d1932274385-0fc84603-b277-4745-afba-447f69244ede/voice.mp3",
+        "volume": 1
+      }
+    },
+    "subtitles": {
+      "src": "audio/director/desktop-ad0ca3d6-40bf-48f0-aa31-9d1932274385-0fc84603-b277-4745-afba-447f69244ede/captions.json",
+      "style": "highlight",
+      "wordsPerGroup": 3,
+      "fontSize": 48,
+      "bottom": 240
+    },
+    "lipsync": "audio/director/desktop-ad0ca3d6-40bf-48f0-aa31-9d1932274385-0fc84603-b277-4745-afba-447f69244ede/lipsync.json",
+    "scenes": [
+      {
+        "id": "test-1",
+        "start": 0,
+        "end": 2.3,
+        "presentation": "clean",
+        "environment": "studio",
+        "camera": {
+          "position": [
+            0,
+            1.55,
+            8.8
+          ],
+          "lookAt": [
+            0,
+            1.55,
+            0
+          ]
+        },
+        "entities": [
+          {
+            "id": "host",
+            "type": "character",
+            "speak": true,
+            "props": {
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "size": 4,
+              "billboard": false,
+              "action": "surprised",
+              "appearance": {
+                "shirtColor": "#DC2626"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "test-2",
+        "start": 2.3,
+        "end": 4.98,
+        "presentation": "clean",
+        "environment": "studio",
+        "camera": {
+          "position": [
+            0,
+            1.55,
+            8.8
+          ],
+          "lookAt": [
+            0,
+            1.55,
+            0
+          ]
+        },
+        "entities": [
+          {
+            "id": "host",
+            "type": "character",
+            "speak": true,
+            "props": {
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "size": 4,
+              "billboard": false,
+              "action": "talk",
+              "appearance": {
+                "shirtColor": "#DC2626"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "test-3",
+        "start": 4.98,
+        "end": 9.18,
+        "presentation": "clean",
+        "environment": "studio",
+        "camera": {
+          "position": [
+            0,
+            1.55,
+            8.8
+          ],
+          "lookAt": [
+            0,
+            1.55,
+            0
+          ]
+        },
+        "entities": [
+          {
+            "id": "host",
+            "type": "character",
+            "speak": true,
+            "props": {
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "size": 4,
+              "billboard": false,
+              "action": "talk",
+              "appearance": {
+                "shirtColor": "#DC2626"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "test-4",
+        "start": 9.18,
+        "end": 13.84,
+        "presentation": "clean",
+        "environment": "studio",
+        "camera": {
+          "position": [
+            0,
+            1.55,
+            8.8
+          ],
+          "lookAt": [
+            0,
+            1.55,
+            0
+          ]
+        },
+        "entities": [
+          {
+            "id": "host",
+            "type": "character",
+            "speak": true,
+            "props": {
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "size": 4,
+              "billboard": false,
+              "action": "talk",
+              "appearance": {
+                "shirtColor": "#DC2626"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "digestion",
+        "start": 13.84,
+        "end": 17.04,
+        "presentation": "clean",
+        "environment": "studio",
+        "camera": {
+          "position": [
+            0,
+            1.55,
+            8.8
+          ],
+          "lookAt": [
+            0,
+            1.55,
+            0
+          ]
+        },
+        "transition": {
+          "type": "none"
+        },
+        "entities": [
+          {
+            "id": "host",
+            "type": "character",
+            "speak": true,
+            "props": {
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "size": 4,
+              "billboard": false,
+              "action": "talk",
+              "appearance": {
+                "shirtColor": "#DC2626"
+              }
+            }
+          },
+          {
+            "id": "organ",
+            "type": "anatomy",
+            "props": {
+              "type": "stomach",
+              "scale": 0.65,
+              "animation": "contract"
+            }
+          }
+        ],
+        "anatomicalJourney": {
+          "host": "host",
+          "organs": {
+            "stomach": "organ"
+          },
+          "steps": [
+            {
+              "time": 0,
+              "target": "body",
+              "distance": 8.8
+            },
+            {
+              "time": 1.8,
+              "target": "stomach",
+              "distance": 0.779169
+            },
+            {
+              "time": 2.0,
+              "target": "stomach",
+              "distance": 0.779169
+            },
+            {
+              "time": 3.1999999999999993,
+              "target": "body",
+              "distance": 8.8
+            }
+          ]
+        }
+      },
+      {
+        "id": "test-5",
+        "start": 17.04,
+        "end": 21.033333333333335,
+        "presentation": "clean",
+        "environment": "studio",
+        "camera": {
+          "position": [
+            0,
+            1.55,
+            8.8
+          ],
+          "lookAt": [
+            0,
+            1.55,
+            0
+          ]
+        },
+        "entities": [
+          {
+            "id": "host",
+            "type": "character",
+            "speak": true,
+            "props": {
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "size": 4,
+              "billboard": false,
+              "action": "talk",
+              "appearance": {
+                "shirtColor": "#DC2626"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "assets": []
+}

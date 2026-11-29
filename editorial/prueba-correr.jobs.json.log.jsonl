@@ -1,0 +1,13 @@
+{"at":"2026-11-28T12:24:20.618Z","event":"start","index":1,"total":1,"topic":"3 consejos para mejorar tu técnica al correr"}
+{"at":"2026-11-28T12:25:20.629Z","event":"progress","index":1}
+{"at":"2026-11-28T12:26:20.637Z","event":"progress","index":1,"stage":"Optimización","editorial":84}
+{"at":"2026-11-28T12:27:20.647Z","event":"progress","index":1,"stage":"Revisión visual","editorial":84}
+{"at":"2026-11-28T12:28:20.650Z","event":"progress","index":1,"stage":"Revisión visual","editorial":84,"visual":60}
+{"at":"2026-11-28T12:29:20.744Z","event":"progress","index":1,"stage":"Revisión visual","editorial":84,"visual":60}
+{"at":"2026-11-28T12:29:35.097Z","event":"done","index":1,"topic":"3 consejos para mejorar tu técnica al correr","id":"desktop-38221a17-d838-4290-b6d4-6a77a5dd74de-5a33e285-52b9-4a81-b462-30f3458e3481","result":"quality_blocked","editorial":84,"visual":60,"stopReason":"Ciclo limitado finalizado sin superar todos los controles"}
+{"at":"2026-11-28T12:44:42.322Z","event":"start","index":1,"total":1,"topic":"3 consejos para mejorar tu técnica al correr"}
+{"at":"2026-11-28T12:45:42.340Z","event":"progress","index":1,"stage":"Evaluación editorial"}
+{"at":"2026-11-28T12:46:42.349Z","event":"progress","index":1,"stage":"Revisión visual","editorial":87,"visual":66}
+{"at":"2026-11-28T12:47:42.359Z","event":"progress","index":1,"stage":"Revisión visual","editorial":87,"visual":66}
+{"at":"2026-11-28T12:48:42.367Z","event":"progress","index":1,"stage":"Revisión visual","editorial":87,"visual":63}
+{"at":"2026-11-28T12:49:27.345Z","event":"done","index":1,"topic":"3 consejos para mejorar tu técnica al correr","id":"desktop-38221a17-d838-4290-b6d4-6a77a5dd74de-5a33e285-52b9-4a81-b462-30f3458e3481","result":"quality_blocked","editorial":87,"visual":63,"stopReason":"Ciclo limitado finalizado sin superar todos los controles"}

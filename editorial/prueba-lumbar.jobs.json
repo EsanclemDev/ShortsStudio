@@ -1,0 +1,18 @@
+{
+  "defaults": {
+    "seconds": 30,
+    "voice": "gpMzl7dbkfC9dIxAqQZT",
+    "model": "eleven_v4",
+    "optimize": true,
+    "visual": true,
+    "style": "cartoon3d"
+  },
+  "jobs": [
+    {
+      "topic": "¿Por qué te duelen las articulaciones al correr, sobre todo la zona lumbar?",
+      "query": "low back pain running biomechanics; running ground reaction force lumbar spine; trunk lean core stability runners; overstriding knee joint loading",
+      "visualNotes": "Personaje cartoon3d corriendo (locomotion) desde el primer frame. Motivo recurrente: vista de perfil del corredor con la columna lumbar visible (cutaway/anatomía) y un medidor de impacto que sube con zancada larga y tronco hundido y baja con pisada bajo la cadera, tronco erguido y core activo. Comparar técnica incorrecta vs correcta con locomotion (overstride, trunkLean) y cámara lenta en el impacto.",
+      "project": "4b05ad1a-bd18-4df2-9204-ea454c138e15"
+    }
+  ]
+}

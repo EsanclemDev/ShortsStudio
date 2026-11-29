@@ -1,0 +1,6 @@
+{"at":"2026-11-28T22:26:35.318Z","event":"start","index":1,"total":1,"topic":"Estirar antes de levantar te quita fuerza.","channel":"elcuerpoenclaro"}
+{"at":"2026-11-28T22:27:35.332Z","event":"progress","index":1}
+{"at":"2026-11-28T22:28:35.334Z","event":"progress","index":1,"stage":"Revisión visual","editorial":84}
+{"at":"2026-11-28T22:29:35.336Z","event":"progress","index":1,"stage":"Revisión visual","editorial":84,"visual":73}
+{"at":"2026-11-28T22:30:35.349Z","event":"progress","index":1,"stage":"Render y auditoría","editorial":85,"visual":87}
+{"at":"2026-11-28T22:30:44.343Z","event":"done","index":1,"topic":"Estirar antes de levantar te quita fuerza.","channel":"elcuerpoenclaro","id":"desktop-d909b982-878d-438c-9a9b-82fd90e76376-1446dd4a-e036-4a94-bab5-82745f57f0d8","result":"review_required","editorial":85,"visual":87,"stopReason":null}

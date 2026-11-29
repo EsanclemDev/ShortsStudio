@@ -1,0 +1,6 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path'),{verifyProps}=require('./check.cjs');
+const video={scenes:[{entities:[{type:'generated',props:{componentId:'x'}}]}]};const hydrated={scenes:[{entities:[{type:'generated',props:{componentId:'x',component:{id:'x'}}}]}]};
+async function fixture(fn){const d=await fs.mkdtemp(path.join(os.tmpdir(),'review-fix-'));try{await fs.writeFile(path.join(d,'video.json'),JSON.stringify(video));await fs.writeFile(path.join(d,'props.json'),JSON.stringify({video:hydrated}));await fn(d);}finally{await fs.rm(d,{recursive:true,force:true});}}
+test('acepta props hidratados',()=>fixture(async d=>assert.equal(await verifyProps(d,d,async()=>({stdout:JSON.stringify({video:hydrated})})),true)));
+test('rechaza props realmente diferentes',()=>fixture(async d=>assert.rejects(verifyProps(d,d,async()=>({stdout:JSON.stringify({video})})),/desactualizados/)));
+test('rechaza cambios concurrentes',()=>fixture(async d=>assert.rejects(verifyProps(d,d,async()=>{await fs.writeFile(path.join(d,'video.json'),'{}');return {stdout:JSON.stringify({video:hydrated})};}),/modificada/)));

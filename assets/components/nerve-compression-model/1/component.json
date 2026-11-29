@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "id": "nerve-compression-model",
+  "version": 1,
+  "name": "Modelo de compresión de nervio y vaso",
+  "description": "Estructura anatómica compuesta por tejido vascular y nervio comprimido",
+  "category": "anatomy",
+  "dimension": "3d",
+  "parts": [
+    {
+      "id": "vessel",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.15,
+        "radiusBottom": 0.15,
+        "height": 1.5
+      },
+      "material": {
+        "color": "#E11D48",
+        "roughness": 0.4,
+        "metalness": 0.1,
+        "opacity": 0.9
+      },
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        1.57
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "nerve",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.1,
+        "radiusBottom": 0.1,
+        "height": 1.6
+      },
+      "material": {
+        "color": "#FACC15",
+        "roughness": 0.5,
+        "metalness": 0.1,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        0.3,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        1.57
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "compression-band",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.4,
+          0.4,
+          0.4
+        ]
+      },
+      "material": {
+        "color": "#475569",
+        "roughness": 0.7,
+        "metalness": 0.2,
+        "opacity": 0.8
+      },
+      "position": [
+        0,
+        0.15,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

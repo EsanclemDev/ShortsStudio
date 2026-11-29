@@ -1,10 +1,13 @@
 import React,{useMemo,useEffect,useState} from 'react';
-import {AbsoluteFill,Sequence,useCurrentFrame,useDelayRender} from 'remotion';
+import {AbsoluteFill,useCurrentFrame,useDelayRender} from 'remotion';
 import {validateVideo} from './VideoValidator';
 import {resolveFrame} from './timeline/TimelineEngine';
+import {continuousEntities} from './timeline/Continuity';
 import {SceneRenderer} from './renderers/SceneRenderer';
 import {AudioEngine} from '../audio/AudioEngine';
 import {SubtitleEngine} from '../subtitles/SubtitleEngine';
+import {HookTextOverlay} from '../subtitles/HookTextOverlay';
+import {SeriesHeader} from '../effects/screen/EditorialChips';
 import {getMouthOpen,type LipSyncData} from '../audio/LipSync';
 import type {SubtitleWord} from '../subtitles/SubtitleTypes';
 import {loadJson,CaptionsSchema,LipSyncSchema} from './Multimedia';
@@ -25,8 +28,9 @@ const LoadedVideo:React.FC<{config:ReturnType<typeof validateVideo>}>=({config})
  const voiceFrame=frame-(config.audio?.voice?.startFrame??0);
  const voiceActive=voiceFrame>=0&&(config.audio?.voice?.durationInFrames===undefined||voiceFrame<config.audio.voice.durationInFrames);
  const mouth=assets.lip&&voiceActive?getMouthOpen(assets.lip,voiceFrame,config.fps):0;
- const resolved={...state,entities:state.entities.map(e=>e.type==='character'&&e.speak?{...e,props:{...e.props,mouthOpen:mouth}}:e)};
- const subtitleWords=assets.words?.map(w=>({...w,startMs:w.startMs+(config.audio?.voice?.startFrame??0)*1000/config.fps,endMs:w.endMs+(config.audio?.voice?.startFrame??0)*1000/config.fps}));
- return <AbsoluteFill style={{background:'#071421'}}><Sequence key={state.scene.id} from={state.startFrame} durationInFrames={state.durationInFrames} layout="none"><SceneRenderer state={resolved}/></Sequence>{config.audio&&<AudioEngine config={config.audio}/>} {config.subtitles&&subtitleWords&&voiceActive&&<SubtitleEngine config={{...config.subtitles,words:subtitleWords}}/>}</AbsoluteFill>;
+ const resolved={...state,entities:continuousEntities(config,state).map(e=>e.type==='character'&&e.speak?{...e,props:{...e.props,mouthOpen:mouth}}:e)};
+ const hookEndMs=config.hookText&&config.subtitles?.position==='top'?config.hookText.end*1000:-1;
+ const subtitleWords=assets.words?.map(w=>({...w,startMs:w.startMs+(config.audio?.voice?.startFrame??0)*1000/config.fps,endMs:w.endMs+(config.audio?.voice?.startFrame??0)*1000/config.fps})).filter(w=>w.startMs>=hookEndMs);
+ return <AbsoluteFill style={{background:'#071421'}}><SceneRenderer state={resolved} video={config}/>{config.audio&&<AudioEngine config={config.audio}/>} {config.subtitles&&subtitleWords&&voiceActive&&<SubtitleEngine config={{...config.subtitles,words:subtitleWords}}/>}{config.seriesHeader&&<SeriesHeader config={config.seriesHeader} accent={config.scenes[0]?.accent}/>}{config.hookText&&<HookTextOverlay config={config.hookText} accent={config.scenes[0]?.accent}/>}</AbsoluteFill>;
 };
 export const VideoRenderer:React.FC<VideoRendererProps>=({video})=>{const config=useMemo(()=>validateVideo(video),[video]);return <LoadedVideo key={JSON.stringify(config)} config={config}/>;};

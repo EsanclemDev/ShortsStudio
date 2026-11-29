@@ -1,0 +1,62 @@
+{
+  "defaults": {
+    "seconds": 60,
+    "voice": "gpMzl7dbkfC9dIxAqQZT",
+    "model": "eleven_v4",
+    "optimize": true,
+    "visual": true,
+    "style": "cartoon3d"
+  },
+  "jobs": [
+    {
+      "topic": "Tres secretos de tu cuerpo que no sabías",
+      "query": "nasal cycle; brain energy consumption; gastric mucosal barrier",
+      "visualNotes": "Intro con gancho: tres cortes rápidos (nariz con partículas de aire, cerebro brillando, estómago). Personaje cartoon3d con startle y bodyTouch a la nariz. Tono amable y divertido, apto para niños. Anuncia un reto al final."
+    },
+    {
+      "topic": "Tu nariz hace turnos: una fosa respira más que la otra",
+      "query": "nasal cycle alternating congestion",
+      "visualNotes": "Personaje sentado (sit). Vista interna de la nariz con partículas de aire: una fosa con mucho flujo y otra con poco, y después se invierten. Dato: 70–80 % de los adultos. Tono amable."
+    },
+    {
+      "topic": "Por qué tu nariz se turna para respirar",
+      "query": "nasal cycle autonomic hypothalamus turbinates",
+      "visualNotes": "Cerebro (hipotálamo) y nervio periférico enviando señales; tejidos de la nariz que se hinchan y deshinchan. Decir que su función aún se investiga."
+    },
+    {
+      "topic": "Reto: comprueba el ciclo de tu nariz",
+      "query": "nasal airflow asymmetry test",
+      "visualNotes": "Personaje sentado hace bodyTouch a la nariz, tapa una fosa y luego la otra; flujo de aire con partículas distinto en cada lado. Invita al espectador a probarlo con suavidad."
+    },
+    {
+      "topic": "Tu cerebro pesa el 2 % pero gasta el 20 % de tu energía",
+      "query": "brain 20% resting energy",
+      "visualNotes": "Cuerpo con 100 chispas de energía; el cerebro pequeño se lleva 20. Personaje sentado sorprendido. Metáfora de monedas de energía."
+    },
+    {
+      "topic": "Por qué tu cerebro gasta tanta energía",
+      "query": "brain energy neurons ATP resting baseline",
+      "visualNotes": "Vista micro: neuronas activas, ATP, glucosa y oxígeno llegando por los vasos. Las neuronas trabajan incluso en reposo."
+    },
+    {
+      "topic": "Mito: pensar mucho no quema muchas calorías",
+      "query": "brain energy cost during cognitive tasks",
+      "visualNotes": "Personaje sentado ante un puzle; barra de energía que apenas sube al pensar fuerte. Reto: contar de 7 en 7. Cierra con dormir y comer bien."
+    },
+    {
+      "topic": "Por qué tu estómago no se digiere a sí mismo",
+      "query": "gastric mucus bicarbonate barrier",
+      "visualNotes": "Estómago 3D y vista de su pared: ácido en el interior, capa de moco con bicarbonato que protege. Tono amable."
+    },
+    {
+      "topic": "La pared de tu estómago se renueva en pocos días",
+      "query": "gastric epithelial cell turnover",
+      "visualNotes": "Células nuevas de la pared del estómago que suben y antiguas que se desprenden; personaje con startle y bodyTouch a la tripa. Decir «en unos pocos días», sin cifra exacta."
+    },
+    {
+      "topic": "Resumen: nariz con turnos, cerebro gastón y estómago blindado",
+      "query": "nasal cycle; brain energy; gastric mucosal barrier summary",
+      "visualNotes": "Repaso en tres viñetas visuales (nariz, cerebro, estómago); personaje tumbado relajado (lie) que luego se sienta. Pide comentarios: ¿cuál te sorprendió más?"
+    }
+  ]
+}

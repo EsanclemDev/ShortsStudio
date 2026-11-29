@@ -53,7 +53,8 @@ export const TransitionEngine: React.FC<
 
   switch (type) {
     case "fade":
-      style.opacity = 0.35 + eased * 0.65;
+      // Retain readable content even in an explicitly requested fade.
+      style.opacity = 0.90 + eased * 0.10;
       break;
 
     case "flash":
@@ -84,7 +85,7 @@ export const TransitionEngine: React.FC<
       style.transform =
         `translateX(${offset}px)`;
 
-      style.opacity = 0.5 + eased * 0.5;
+      style.opacity = 0.90 + eased * 0.10;
       break;
     }
 

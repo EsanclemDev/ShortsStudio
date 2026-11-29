@@ -1,0 +1,541 @@
+{
+  "schemaVersion": 1,
+  "id": "flex-athlete-tremor",
+  "version": 1,
+  "name": "Flexión: temblor bajo esfuerzo",
+  "description": "Atleta realizando flexiones con fatiga; representación divulgativa 3D.",
+  "category": "character",
+  "dimension": "3d",
+  "parts": [
+    {
+      "id": "torso",
+      "geometry": {
+        "type": "capsule",
+        "radius": 0.25,
+        "length": 0.7336936410632908
+      },
+      "material": {
+        "color": "#B91C32",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.10999999999999999,
+        1.06,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -1.2746811809199319
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "head",
+      "geometry": {
+        "type": "sphere",
+        "radius": 0.23
+      },
+      "material": {
+        "color": "#D5A180",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        1.1,
+        1.32,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.08,
+        1,
+        0.92
+      ]
+    },
+    {
+      "id": "hair",
+      "geometry": {
+        "type": "sphere",
+        "radius": 0.21
+      },
+      "material": {
+        "color": "#283446",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        1.04,
+        1.44,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.1,
+        0.65,
+        1
+      ]
+    },
+    {
+      "id": "neck",
+      "geometry": {
+        "type": "capsule",
+        "radius": 0.105,
+        "length": 0.06202941017470889
+      },
+      "material": {
+        "color": "#D5A180",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.83,
+        1.28,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -1.272297395208717
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "left-upper",
+      "geometry": {
+        "type": "capsule",
+        "radius": 0.115,
+        "length": 0.34078892771321345
+      },
+      "material": {
+        "color": "#D5A180",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.6849999999999999,
+        0.9550000000000001,
+        -0.27
+      ],
+      "rotation": [
+        0,
+        0,
+        3.0890095919788516
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "left-fore",
+      "geometry": {
+        "type": "capsule",
+        "radius": 0.092,
+        "length": 0.40540648113165506
+      },
+      "material": {
+        "color": "#D5A180",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.7449999999999999,
+        0.385,
+        -0.27
+      ],
+      "rotation": [
+        0,
+        0,
+        -2.8842689386187046
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "left-elbow",
+      "geometry": {
+        "type": "sphere",
+        "radius": 0.1
+      },
+      "material": {
+        "color": "#D5A180",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.6699999999999999,
+        0.67,
+        -0.27
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "left-hand",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.27,
+          0.11,
+          0.19
+        ]
+      },
+      "material": {
+        "color": "#D5A180",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.88,
+        0.065,
+        -0.27
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "left-thigh",
+      "geometry": {
+        "type": "capsule",
+        "radius": 0.155,
+        "length": 0.5235466393669883
+      },
+      "material": {
+        "color": "#172D49",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        -0.84,
+        0.6699999999999999,
+        -0.17550000000000002
+      ],
+      "rotation": [
+        0,
+        0,
+        2.0988707752212563
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "left-shin",
+      "geometry": {
+        "type": "capsule",
+        "radius": 0.105,
+        "length": 0.5729431652425354
+      },
+      "material": {
+        "color": "#D5A180",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        -1.555,
+        0.295,
+        -0.17550000000000002
+      ],
+      "rotation": [
+        0,
+        0,
+        2.0058802779569427
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "left-shoe",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.33,
+          0.18,
+          0.25
+        ]
+      },
+      "material": {
+        "color": "#E6EDF6",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        -1.94,
+        0.1,
+        -0.17550000000000002
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "right-upper",
+      "geometry": {
+        "type": "capsule",
+        "radius": 0.115,
+        "length": 0.34078892771321345
+      },
+      "material": {
+        "color": "#D5A180",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.6849999999999999,
+        0.9550000000000001,
+        0.27
+      ],
+      "rotation": [
+        0,
+        0,
+        3.0890095919788516
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "right-fore",
+      "geometry": {
+        "type": "capsule",
+        "radius": 0.092,
+        "length": 0.40540648113165506
+      },
+      "material": {
+        "color": "#D5A180",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.7449999999999999,
+        0.385,
+        0.27
+      ],
+      "rotation": [
+        0,
+        0,
+        -2.8842689386187046
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "right-elbow",
+      "geometry": {
+        "type": "sphere",
+        "radius": 0.1
+      },
+      "material": {
+        "color": "#D5A180",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.6699999999999999,
+        0.67,
+        0.27
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "right-hand",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.27,
+          0.11,
+          0.19
+        ]
+      },
+      "material": {
+        "color": "#D5A180",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.88,
+        0.065,
+        0.27
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "right-thigh",
+      "geometry": {
+        "type": "capsule",
+        "radius": 0.155,
+        "length": 0.5235466393669883
+      },
+      "material": {
+        "color": "#172D49",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        -0.84,
+        0.6699999999999999,
+        0.17550000000000002
+      ],
+      "rotation": [
+        0,
+        0,
+        2.0988707752212563
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "right-shin",
+      "geometry": {
+        "type": "capsule",
+        "radius": 0.105,
+        "length": 0.5729431652425354
+      },
+      "material": {
+        "color": "#D5A180",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        -1.555,
+        0.295,
+        0.17550000000000002
+      ],
+      "rotation": [
+        0,
+        0,
+        2.0058802779569427
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "right-shoe",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.33,
+          0.18,
+          0.25
+        ]
+      },
+      "material": {
+        "color": "#E6EDF6",
+        "roughness": 0.65,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        -1.94,
+        0.1,
+        0.17550000000000002
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

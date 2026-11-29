@@ -1,0 +1,18 @@
+{
+  "defaults": {
+    "seconds": 30,
+    "voice": "gpMzl7dbkfC9dIxAqQZT",
+    "model": "eleven_v4",
+    "optimize": true,
+    "visual": true,
+    "style": "cartoon3d"
+  },
+  "jobs": [
+    {
+      "topic": "Estirar antes de levantar te quita fuerza",
+      "query": "static stretching muscle strength performance",
+      "visualNotes": "Público: hombres 35-55 que entrenan. Presentador cartoon3d adulto en un gimnasio. Motivo único: el mismo presentador estirando (estático, mantenido) y después levantando; comparar estiramiento estático largo frente a calentamiento dinámico. Cifras del estudio grandes en pantalla cuando se dicen y chip con el estudio. Remate «tu colega…» con sello. Cierre con una pregunta para comentar («¿Tú estiras antes o después?»), sin prometer nada. Personaje adulto (age adult, barba corta), estiramientos (hamstringStretch, quadStretch) y barra (workout.exercise squat con struggle tras estirar).",
+      "channel": "elcuerpoenclaro"
+    }
+  ]
+}

@@ -1,0 +1,415 @@
+{
+  "schemaVersion": 1,
+  "id": "hypnic-sleeper-startle",
+  "version": 1,
+  "name": "Durmiente con sobresalto visible",
+  "description": "Persona tumbada — modelo didáctico",
+  "category": "character",
+  "dimension": "3d",
+  "parts": [
+    {
+      "id": "head",
+      "geometry": {
+        "type": "sphere",
+        "radius": 1
+      },
+      "material": {
+        "color": "#E9B48F",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        1.05,
+        -1.53
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.34,
+        0.3,
+        0.38
+      ]
+    },
+    {
+      "id": "hair",
+      "geometry": {
+        "type": "sphere",
+        "radius": 1
+      },
+      "material": {
+        "color": "#273344",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        1.15,
+        -1.72
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.35,
+        0.25,
+        0.24
+      ]
+    },
+    {
+      "id": "torso",
+      "geometry": {
+        "type": "sphere",
+        "radius": 1
+      },
+      "material": {
+        "color": "#DC2626",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        1.01,
+        -0.71
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.53,
+        0.23,
+        0.66
+      ]
+    },
+    {
+      "id": "hips",
+      "geometry": {
+        "type": "sphere",
+        "radius": 1
+      },
+      "material": {
+        "color": "#263D57",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        1,
+        0.02
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.43,
+        0.2,
+        0.32
+      ]
+    },
+    {
+      "id": "left-arm",
+      "geometry": {
+        "type": "capsule",
+        "radius": 0.115,
+        "length": 0.6095236744726144
+      },
+      "material": {
+        "color": "#E9B48F",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        -0.54,
+        1,
+        -0.59
+      ],
+      "rotation": [
+        1.5707963267948966,
+        -0.2160849722967864,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "left-hand",
+      "geometry": {
+        "type": "sphere",
+        "radius": 1
+      },
+      "material": {
+        "color": "#E9B48F",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        -0.63,
+        1,
+        -0.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.13,
+        0.12,
+        0.17
+      ]
+    },
+    {
+      "id": "left-leg",
+      "geometry": {
+        "type": "capsule",
+        "radius": 0.17,
+        "length": 1.090314650697531
+      },
+      "material": {
+        "color": "#263D57",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        -0.245,
+        1,
+        0.905
+      ],
+      "rotation": [
+        1.5707963267948966,
+        -0.020975944034022705,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "left-foot",
+      "geometry": {
+        "type": "sphere",
+        "radius": 1
+      },
+      "material": {
+        "color": "#DAE5F0",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        -0.26,
+        1.05,
+        1.67
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.17,
+        0.14,
+        0.23
+      ]
+    },
+    {
+      "id": "left-closed-eye",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.1,
+          0.015,
+          0.035
+        ]
+      },
+      "material": {
+        "color": "#293241",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        -0.13,
+        1.32,
+        -1.52
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "right-arm",
+      "geometry": {
+        "type": "capsule",
+        "radius": 0.115,
+        "length": 0.6095236744726144
+      },
+      "material": {
+        "color": "#E9B48F",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.54,
+        1,
+        -0.59
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0.2160849722967864,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "right-hand",
+      "geometry": {
+        "type": "sphere",
+        "radius": 1
+      },
+      "material": {
+        "color": "#E9B48F",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.63,
+        1,
+        -0.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.13,
+        0.12,
+        0.17
+      ]
+    },
+    {
+      "id": "right-leg",
+      "geometry": {
+        "type": "capsule",
+        "radius": 0.17,
+        "length": 1.090314650697531
+      },
+      "material": {
+        "color": "#263D57",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.245,
+        1,
+        0.905
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0.020975944034022705,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "right-foot",
+      "geometry": {
+        "type": "sphere",
+        "radius": 1
+      },
+      "material": {
+        "color": "#DAE5F0",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.26,
+        1.05,
+        1.67
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.17,
+        0.14,
+        0.23
+      ]
+    },
+    {
+      "id": "right-closed-eye",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.1,
+          0.015,
+          0.035
+        ]
+      },
+      "material": {
+        "color": "#293241",
+        "roughness": 0.75,
+        "metalness": 0,
+        "opacity": 1
+      },
+      "position": [
+        0.13,
+        1.32,
+        -1.52
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

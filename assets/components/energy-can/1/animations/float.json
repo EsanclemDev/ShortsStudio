@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "componentId": "energy-can",
+  "componentVersion": 1,
+  "id": "float",
+  "duration": 3,
+  "loop": true,
+  "tracks": [
+    {
+      "partId": "body",
+      "property": "position",
+      "keyframes": [
+        {
+          "time": 0,
+          "value": [
+            0,
+            0,
+            0
+          ],
+          "easing": "easeInOut"
+        },
+        {
+          "time": 1.5,
+          "value": [
+            0,
+            0.2,
+            0
+          ],
+          "easing": "easeInOut"
+        },
+        {
+          "time": 3,
+          "value": [
+            0,
+            0,
+            0
+          ],
+          "easing": "easeInOut"
+        }
+      ]
+    }
+  ]
+}

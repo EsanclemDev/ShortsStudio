@@ -2,7 +2,9 @@ import React from "react";
 import {GeneratedEntity} from "../../components/GeneratedEntity";
 import type {EntityConfig} from "../VideoTypes";
 import {entityProps} from "../schemas/EntitySchema";
+import {CartoonCharacter3D} from '../../characters/CartoonCharacter3D';
 import {Character3D} from "../../characters/Character3D";
+import type {CharacterAction} from "../../animations/characterAnimations";
 import {Object3D} from "../../objects/Object3D";
 import {AnatomyOrgan} from "../../anatomy/AnatomyOrgan";
 import {MicroObject} from "../../microscopic/MicroObject";
@@ -14,12 +16,14 @@ import {OsmosisScene} from "../../microscopic/OsmosisScene";
 import {GlowEffect} from "../../effects/world/GlowEffect";
 import {ShockwaveEffect} from "../../effects/world/ShockwaveEffect";
 import {Arrow3D} from "../../effects/world/Arrow3D";
+import {Airflow3D} from "../../effects/world/Airflow3D";
 import {AnatomyLabel} from "../../effects/world/AnatomyLabel";
 import {RepCounter} from "../../effects/screen/RepCounter";
 import {EnergyMeter} from "../../effects/screen/EnergyMeter";
 import {ProgressComparison} from "../../effects/screen/ProgressComparison";
 import {ScreenEffect} from "../../effects/screen/ScreenEffect";
 import {AnimatedMeter} from "../../effects/screen/AnimatedMeter";
+import {FigureCallout,StudyChip,Stamp} from "../../effects/screen/EditorialChips";
 type Entry = {layer: "world" | "screen"; render: (props: Record<string, unknown>) => React.ReactNode};
 function entry<P extends object>(layer: Entry["layer"], Component: React.ComponentType<P>, parse: (input: unknown) => P): Entry {
   return {layer, render: props => React.createElement(Component, parse(props))};
@@ -29,7 +33,7 @@ const Primitive:React.FC<ReturnType<typeof entityProps.primitive.parse>>=({shape
 export const ENTITY_REGISTRY: Record<EntityConfig["type"], Entry> = {
   generated: entry("world", GeneratedEntity, input => entityProps.generated.parse(input)),
   primitive: entry("world", Primitive, input => entityProps.primitive.parse(input)),
-  character: entry("world", Character3D, input => entityProps.character.parse(input)),
+  character: entry("world", (p:ReturnType<typeof entityProps.character.parse>)=>p.visualStyle==='cartoon3d'?<CartoonCharacter3D {...p}/>:<Character3D {...p} action={p.action as CharacterAction|undefined}/>, input => entityProps.character.parse(input)),
   object: entry("world", Object3D, input => entityProps.object.parse(input)),
   anatomy: entry("world", AnatomyOrgan, input => entityProps.anatomy.parse(input)),
   micro: entry("world", MicroObject, input => entityProps.micro.parse(input)),
@@ -38,6 +42,7 @@ export const ENTITY_REGISTRY: Record<EntityConfig["type"], Entry> = {
   liquidStream: entry("world", LiquidStream, input => entityProps.liquidStream.parse(input)),
   muscleEnergy: entry("world", MuscleEnergyScene, input => entityProps.muscleEnergy.parse(input)),
   osmosis: entry("world", OsmosisScene, input => entityProps.osmosis.parse(input)),
+  airflow: entry("world", Airflow3D, input => entityProps.airflow.parse(input)),
   glow: entry("world", GlowEffect, input => entityProps.glow.parse(input)),
   shockwave: entry("world", ShockwaveEffect, input => entityProps.shockwave.parse(input)),
   arrow: entry("world", Arrow3D, input => entityProps.arrow.parse(input)),
@@ -48,4 +53,7 @@ export const ENTITY_REGISTRY: Record<EntityConfig["type"], Entry> = {
   screenEffect: entry("screen", ScreenEffect, input => entityProps.screenEffect.parse(input)),
   meter: entry("screen", AnimatedMeter, input => entityProps.meter.parse(input)),
   text: entry("screen", TextOverlay, input => entityProps.text.parse(input)),
+  figureCallout: entry("screen", FigureCallout, input => entityProps.figureCallout.parse(input)),
+  studyChip: entry("screen", StudyChip, input => entityProps.studyChip.parse(input)),
+  stamp: entry("screen", Stamp, input => entityProps.stamp.parse(input)),
 };

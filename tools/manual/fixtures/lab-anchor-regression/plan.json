@@ -1,0 +1,39 @@
+{
+  "intentSummary": "Humanoid performing a squat, ensuring balanced weight distribution, deep knee flexion, and upright torso posture.",
+  "required": [
+    {
+      "type": "fixed",
+      "point": "left-ankle"
+    },
+    {
+      "type": "fixed",
+      "point": "right-ankle"
+    },
+    {
+      "type": "ik2",
+      "start": "left-hip",
+      "joint": "left-knee",
+      "end": "left-ankle"
+    },
+    {
+      "type": "ik2",
+      "start": "right-hip",
+      "joint": "right-knee",
+      "end": "right-ankle"
+    },
+    {
+      "type": "align",
+      "points": [
+        "head",
+        "spine-mid",
+        "pelvis"
+      ]
+    }
+  ],
+  "visualChecks": [
+    "Verify both feet remain flat and firmly planted on the ground throughout the squat.",
+    "Check that knees track in line with the toes without excessive inward collapse.",
+    "Ensure the torso maintains an upright angle relative to the thighs at the lowest point of the squat.",
+    "Confirm the framing captures the full body from head to feet during the movement."
+  ]
+}

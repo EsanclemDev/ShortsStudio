@@ -1,0 +1,27 @@
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0}
+.cal-head{font-size:var(--fs-sm);color:var(--text-muted);text-align:center}
+.cal-day{min-height:92px;border:1px solid var(--border);border-radius:var(--r-sm);padding:4px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.cal-week .cal-day{min-height:220px}
+.cal-out{opacity:.45}
+.cal-today{border-color:var(--accent)}
+.cal-num{font-size:var(--fs-sm);color:var(--text-muted)}
+.cal-ev{font-size:11px;text-align:left;border-radius:var(--r-sm);padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;background:var(--info-soft);color:var(--text);cursor:pointer}
+.cal-done{background:var(--success-soft);cursor:default}
+.cal-overdue,.cal-failed{background:var(--danger-soft)}
+.cal-running{background:var(--warning-soft)}
+.cal-published{background:var(--success-soft)}
+.cal-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)}
+.mon-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.mon-kpis strong{font-size:var(--fs-lg)}
+.mon-estimate{border-style:dashed}
+.mon-chart{width:100%;max-width:720px;height:auto}
+.mon-axis{stroke:var(--border-strong)}
+.mon-income{fill:var(--success)}
+.mon-cost{fill:var(--danger)}
+.mon-net{stroke:var(--accent);stroke-width:2}
+.mon-label{fill:var(--text-muted);font-size:10px}
+.mon-table{width:100%;border-collapse:collapse;font-size:var(--fs-sm);display:block;overflow-x:auto}
+.mon-table th,.mon-table td{padding:3px 6px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+.mon-table th:first-child,.mon-table td:first-child{text-align:left}
+.mon-req{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mon-req progress{width:200px}

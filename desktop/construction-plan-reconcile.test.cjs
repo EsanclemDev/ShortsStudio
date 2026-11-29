@@ -1,0 +1,11 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {validate}=require('./construction-plan-reconcile.cjs');
+const topology={roots:['hip'],links:[{from:'hip',to:'chest'},{from:'chest',to:'head'},{from:'hip',to:'foot'}]};
+const old={required:[{type:'align',points:['hip','spine','head']},{type:'fixed',point:'foot',target:[0,0,0],tolerance:.01}]};
+const good={required:[{type:'align',points:['hip','chest','head']},old.required[1]]};
+test('replan real ordered chain',()=>assert.equal(validate(old,good,topology),good));
+test('cannot drop fixed support',()=>assert.throws(()=>validate(old,{required:[good.required[0]]},topology),/no conservado/));
+test('cannot move support or weaken tolerance',()=>{for(const change of [{target:[1,0,0]},{tolerance:.03}])assert.throws(()=>validate(old,{required:[good.required[0],{...old.required[1],...change}]},topology));});
+test('cannot replace spine with unrelated branch',()=>assert.throws(()=>validate(old,{required:[{type:'align',points:['hip','foot','head']},old.required[1]]},topology)));
+test('cannot invent point or replace missing contact',()=>assert.throws(()=>validate({required:[{type:'fixed',point:'ankle'}]},{required:[{type:'fixed',point:'foot'}]},topology)));

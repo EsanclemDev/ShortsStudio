@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "note": "Benchmark fijo: no cambiar temas ni defaults entre mediciones. Comparar sólo con el mismo modelo evaluador y la misma cobertura. Lanzarlo gasta créditos (requiere autorización explícita).",
+  "defaults": { "seconds": 30, "voice": "gpMzl7dbkfC9dIxAqQZT", "model": "eleven_v4", "optimize": true, "visual": true, "style": "cartoon3d" },
+  "jobs": [
+    { "benchmark": "movimiento-deporte", "topic": "Por qué te arden las piernas cuando subes escaleras corriendo", "query": "lactate muscle fatigue stair climbing; exercise-induced muscle burning sensation", "visualNotes": "Personaje cartoon3d subiendo/corriendo (locomotion) desde el primer frame; músculos del muslo resaltados." },
+    { "benchmark": "anatomia-interna", "topic": "Qué hace tu hígado mientras duermes", "query": "liver circadian metabolism sleep; hepatic glycogen overnight fasting", "visualNotes": "Corte interno del abdomen con el hígado en posición correcta; personaje tumbado o sentado." },
+    { "benchmark": "microscopico", "topic": "Cómo tus glóbulos blancos persiguen a una bacteria", "query": "neutrophil chemotaxis bacteria; leukocyte migration", "visualNotes": "Escala microscópica: célula persiguiendo partículas; transición desde el dedo cortado del personaje." },
+    { "benchmark": "cotidiano", "topic": "Por qué bostezas cuando ves a alguien bostezar", "query": "contagious yawning mechanism; yawning thermoregulation brain", "visualNotes": "Dos personajes cartoon3d; uno bosteza y el otro le imita; cerebro en la cabeza, no en el pecho." },
+    { "benchmark": "mito", "topic": "¿De verdad sólo usas el 10 % de tu cerebro?", "query": "ten percent brain myth; brain energy consumption whole brain activity imaging", "visualNotes": "Gancho de paradoja; cerebro iluminándose entero; personaje con expression confused al inicio." }
+  ]
+}

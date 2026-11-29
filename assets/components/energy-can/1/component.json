@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "id": "energy-can",
+  "version": 1,
+  "name": "Lata de bebida energética",
+  "description": "Lata metálica cilíndrica con detalles geométricos en negro y verde.",
+  "category": "object",
+  "dimension": "3d",
+  "parts": [
+    {
+      "id": "body",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.5,
+        "radiusBottom": 0.5,
+        "height": 2
+      },
+      "material": {
+        "color": "#111111",
+        "roughness": 0.3,
+        "metalness": 0.8,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "band",
+      "parentId": "body",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.51,
+        "radiusBottom": 0.51,
+        "height": 0.6
+      },
+      "material": {
+        "color": "#00FF66",
+        "roughness": 0.2,
+        "metalness": 0.5,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "lid",
+      "parentId": "body",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.48,
+        "radiusBottom": 0.5,
+        "height": 0.1
+      },
+      "material": {
+        "color": "#CCCCCC",
+        "roughness": 0.1,
+        "metalness": 0.9,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        1.05,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}
