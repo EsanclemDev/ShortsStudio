@@ -91,7 +91,7 @@ wav = OUT/"_mix.wav"; s16 = (np.clip(mix, -1, 1) * 32767).astype("<i2")
 import wave
 with wave.open(str(wav), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(s16.tobytes())
 
-lst = OUT/"_lista.txt"; lst.write_text("".join(f"file '{p.as_posix()}'\n" for p in segs), encoding="utf-8")
+lst = OUT/"_lista.txt"; lst.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in segs), encoding="utf-8")
 vid = OUT/"_video.mp4"; run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(vid)])
 final = OUT/"t1c02_animatica_v1.mp4"
 run(["ffmpeg", "-y", "-v", "error", "-i", str(vid), "-i", str(wav), "-af", "loudnorm=I=-15:TP=-1.5", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-t", f"{total:.3f}", "-movflags", "+faststart", str(final)])
