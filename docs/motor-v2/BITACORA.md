@@ -1,0 +1,32 @@
+# Motor v2: bitácora
+
+## 2026-11-30, arranque
+- El plan está en PLAN.md.
+- Iteraciones cada hora hasta 2026-12-01 07:30, con la tarea programada `motor-v2-ingeniero`.
+
+## 2026-11-30 23:45, iteración 1: luz cinematográfica (`look: 'cinematic'`)
+- **Qué:** opción de escena `look: 'cinematic'` (SceneSchema, opcional; sin ella todo sigue igual, el cartoon por defecto de la app no cambia). Activa `src/engine/lighting/CinematicLook.tsx`:
+  - rig de tres puntos con luces **direccionales** (clave cálida lateral, relleno frío débil en el lado opuesto, dos contraluces detrás); las `pointLight` de `CinematicLighting` caen con la distancia y el contraluz casi no llegaba al personaje;
+  - suelo ciclorama (disco con foco de luz central que se funde con el fondo), para que el personaje apoye en algo en el modo `clean`;
+  - viñeta suave en pantalla con el centro intacto.
+  - `tools/claude-studio/build.mjs` emite `look: 'cinematic'` en todas las escenas.
+- **Por qué:** prioridad 1 del PLAN. En las capturas de partida el personaje flotaba sobre un degradado plano, con luz uniforme y sin volumen.
+- **Medida** (escaleras-reto-25-7-2, mismas 35 capturas; pixel-metrics):
+  - contraste por escena: 26,8–29,7 antes → 28,3–38,5 después;
+  - luminancia media sin cambios relevantes (66–94), sin frames oscuros (darkStart ≥ 0,9);
+  - QA objetiva (`tools/studio/qa.cjs`): 40/40 antes y después.
+- **Capturas:**
+  - antes: `docs/motor-v2/capturas/01-luz-cinematica/antes-*.png`;
+  - después: `docs/motor-v2/capturas/01-luz-cinematica/despues-*.png`;
+  - en ambos casos, contact sheet y frames 001-3 y 003-3.
+- **Pruebas:** `tools/ai/cinematic-look-smoke.ts` (registrado en tools/check.mjs). Resultados: tsc OK, check-desktop 439/439, tools/check.mjs 48/48.
+- **Riesgos:**
+  - el modelado de volumen sigue siendo modesto: los materiales del personaje son mates y uniformes (siguiente paso);
+  - sin sombras reales: el canvas no tiene `shadows` y se mantiene la sombra de contacto;
+  - `build.mjs` no entra en el commit porque `tools/claude-studio/` está sin versionar (trabajo ajeno), pero el cambio está en disco.
+- **Nota de entorno:** el repo de C: es otro clon sin `docs/motor-v2`; la iteración se hizo en E:. Para el commit se usó un índice temporal sobre HEAD, con sólo estos cambios; el índice con renombrados ajenos no se tocó.
+
+**Resumen:**
+1. Mejoró la luz cinematográfica opcional: clave/relleno/contraluz, suelo ciclorama y viñeta; contraste +2 a +10 por escena.
+2. QA objetiva 40/40, sin frames oscuros.
+3. Siguiente paso: materiales (piel con rim/subsurface falso, tela con sheen) para que la luz nueva dé volumen.
