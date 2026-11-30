@@ -49,6 +49,7 @@
 - **Riesgos:**
   - la clasificación de superficie es por color: una camiseta del mismo color que la piel se vería como piel (aceptable, sólo cambia el brillo);
   - `meshPhysicalMaterial` cuesta algo más por frame (sheen y clearcoat); el render de 35 capturas no se notó más lento.
+- **Aviso de commits:** el checkpoint `c1d3160` arrastra hunks ajenos ya presentes en `CartoonCharacter3D.tsx` (modo realista, `postureCycle`, `climb`), que dependen de archivos aún sin versionar (`Appearance.ts`, `BodyPosture.ts`, `EntitySchema.ts`, smokes `climb`/`posture-cycle`…). HEAD por sí solo puede no compilar (ya pasaba desde la iteración 1). Lo que está en verde es el árbol de trabajo. Hay que versionar ese trabajo previo en bloque, y debe decidirlo el usuario.
 - **Nota:** el efecto es pequeño a la distancia de plano medio. El cuello de botella del realismo ya no es el material sino la **forma**: torso de elipsoides y miembros cilíndricos.
 
 **Resumen:**
