@@ -30,3 +30,28 @@
 1. Mejoró la luz cinematográfica opcional: clave/relleno/contraluz, suelo ciclorama y viñeta; contraste +2 a +10 por escena.
 2. QA objetiva 40/40, sin frames oscuros.
 3. Siguiente paso: materiales (piel con rim/subsurface falso, tela con sheen) para que la luz nueva dé volumen.
+
+## 2026-12-01 00:30, iteración 2: materiales físicos del personaje realista
+- **Qué:** `src/engine/characters/RealisticMaterial.tsx`. Sólo con `appearance.realism: 'realistic'` (el cartoon por defecto sigue con `meshStandardMaterial`), el helper `mat()` de `CartoonCharacter3D` elige la superficie por color:
+  - **piel:** `meshPhysicalMaterial` con sheen rojizo y borde fresnel cálido inyectado con `onBeforeCompile` (subsurface falso: la luz "atraviesa" la silueta);
+  - **tela y pelo:** sheen tipo terciopelo y borde fresnel débil, para que los pliegues recojan el contraluz del `look: 'cinematic'`;
+  - **ojos:** córnea con clearcoat y un brillo especular (catchlight) que desaparece al parpadear.
+  - El shader sólo suma luz (no puede oscurecer frames) y no depende del tiempo (determinista); `customProgramCacheKey` por superficie.
+- **Por qué:** era el siguiente paso de la iteración 1 (prioridad 2 del PLAN): con materiales mates la luz nueva no daba volumen.
+- **Medida** (escaleras-reto-25-7-2, mismas 35 capturas):
+  - diferencia real pero **sutil**: frame 003-3 con 10,6 mil píxeles cambiados en más de 8 niveles (media 1,1);
+  - pixel-metrics: densidad de bordes +0,001 a +0,005 en 5 de 7 escenas; luminancia y contraste iguales (±0,1); sin frames oscuros;
+  - QA objetiva (`tools/studio/qa.cjs`): 40/40 antes y después.
+- **Capturas:** `docs/motor-v2/capturas/02-materiales/`:
+  - `antes-*.png`, `despues-*.png` (frames 001-3 y 003-3 y contact sheets);
+  - `comparativa-*.png` (antes a la izquierda, después a la derecha).
+- **Pruebas:** `tools/ai/realistic-material-smoke.ts` (registrado en tools/check.mjs). Resultados: tsc OK, check-desktop 439/439, tools/check.mjs 49/49.
+- **Riesgos:**
+  - la clasificación de superficie es por color: una camiseta del mismo color que la piel se vería como piel (aceptable, sólo cambia el brillo);
+  - `meshPhysicalMaterial` cuesta algo más por frame (sheen y clearcoat); el render de 35 capturas no se notó más lento.
+- **Nota:** el efecto es pequeño a la distancia de plano medio. El cuello de botella del realismo ya no es el material sino la **forma**: torso de elipsoides y miembros cilíndricos.
+
+**Resumen:**
+1. Mejoró: piel con borde cálido (subsurface falso), tela y pelo con sheen, y ojos con córnea y brillo, sólo en el modo realista.
+2. QA objetiva 40/40, sin frames oscuros; cambio visual sutil (≈1 % de píxeles).
+3. Siguiente paso: torso esculpido (lathe) y hombros/cuello continuos (PLAN, punto 4), que es lo que más delata el aspecto de muñeco.
