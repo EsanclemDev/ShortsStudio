@@ -1,0 +1,122 @@
+{
+ "sceneId": "t1c02",
+ "source": "guiones/t1c02-restauracion-de-fabrica.json",
+ "lines": [
+  {
+   "id": "L1",
+   "character": "don-tubo",
+   "text": "¡Ay, papá! ¡Sinclair, estoy perdiendo la memoria!",
+   "emotion": "angustiado, teatral"
+  },
+  {
+   "id": "L2",
+   "character": "sinclair",
+   "text": "Tranquilo. Nunca tuviste demasiada.",
+   "emotion": "impasible, seco"
+  },
+  {
+   "id": "L3",
+   "character": "don-tubo",
+   "text": "¡¿PERO QUÉ TÚ DICES?!",
+   "emotion": "indignado, explota"
+  },
+  {
+   "id": "L4",
+   "character": "sinclair",
+   "text": "Fascinante.",
+   "emotion": "impasible",
+   "silenceBeforeS": 1.0
+  },
+  {
+   "id": "L5",
+   "character": "niko",
+   "text": "Perdonad… Me ha llegado esto.",
+   "emotion": "nervioso, en voz baja"
+  },
+  {
+   "id": "L6",
+   "character": "don-tubo",
+   "text": "¿Zero? ¡Eso no es un nombre, muchacho, es una nota!",
+   "emotion": "escandalizado, paternal"
+  },
+  {
+   "id": "L7",
+   "character": "sinclair",
+   "text": "Y bastante baja.",
+   "emotion": "seco"
+  },
+  {
+   "id": "L8",
+   "character": "glitch",
+   "text": "Abuelo, necesitas actualizarte.",
+   "emotion": "chulesco, burlón"
+  },
+  {
+   "id": "L9",
+   "character": "sinclair",
+   "text": "Tú necesitas que te soplen el cartucho. No estamos en posición de juzgarnos.",
+   "emotion": "seco, pausado"
+  },
+  {
+   "id": "L10",
+   "character": "glitch",
+   "text": "Si buscas a Zero, buscas problemas.",
+   "emotion": "serio de golpe, voz baja"
+  },
+  {
+   "id": "L11",
+   "character": "niko",
+   "text": "¿Lo conoces?",
+   "emotion": "esperanzado"
+  },
+  {
+   "id": "L12",
+   "character": "glitch",
+   "text": "Nadie lo conoce. Por eso sigue funcionando.",
+   "emotion": "misterioso"
+  },
+  {
+   "id": "L13",
+   "character": "glitch",
+   "text": "O haz lo que hacen todos: restauración de fábrica. Pasas el escáner como nuevo.",
+   "emotion": "tentador, pragmático"
+  },
+  {
+   "id": "L14",
+   "character": "niko",
+   "text": "¿Y qué se borra?",
+   "emotion": "inquieto"
+  },
+  {
+   "id": "L15",
+   "character": "sinclair",
+   "text": "Todo. Pero quedas muy limpio.",
+   "emotion": "seco, con un punto de pena"
+  },
+  {
+   "id": "L16",
+   "character": "niko",
+   "text": "Prefiero ser viejo… que estar vacío.",
+   "emotion": "tranquilo, firme, emocionado",
+   "silenceBeforeS": 0.8
+  },
+  {
+   "id": "L17",
+   "character": "glitch",
+   "text": "¿Quién es?",
+   "emotion": "pícaro"
+  },
+  {
+   "id": "L18",
+   "character": "niko",
+   "text": "Nadie.",
+   "emotion": "disimulando, demasiado rápido"
+  },
+  {
+   "id": "L19",
+   "character": "sinclair",
+   "text": "Nadie con un doce por ciento de batería, por lo visto.",
+   "emotion": "seco, ceja mínima"
+  }
+ ]
+}

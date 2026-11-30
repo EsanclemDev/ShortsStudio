@@ -1,0 +1,852 @@
+{
+ "schemaVersion": 2,
+ "series": "Los Obsoletos",
+ "season": 1,
+ "episode": 2,
+ "id": "t1c02-restauracion-de-fabrica",
+ "title": "Restauración de fábrica",
+ "status": "aprobado por Enrique (2026-11-30: «está bien», con los dos parraques; audio autorizado con ElevenLabs). GPU pendiente de su autorización con tope",
+ "targetDuration": 94.1,
+ "format": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 24,
+  "generate": "1280x704 16:9, cámara fija, personajes llenando la mayor parte del alto del cuadro",
+  "note": "Capítulo oficial horizontal de YouTube. Shorts verticales reencuadrados del master (promo.py), sin regenerar."
+ },
+ "audio": {
+  "narrator": false,
+  "subtitles": "SRT con real_timeline",
+  "music": false,
+  "voicesNotSpedUp": true
+ },
+ "location": {
+  "id": "biblioteca-sinclair",
+  "time": "la misma noche del cap. 1, después del control",
+  "masterPlate": "Un único plato maestro sin personajes, con color bloqueado: luz cálida ámbar desde la izquierda (lámpara de mesa), relleno menta suave desde la ventana de la derecha, noche azul #101820 al otro lado con luces menta #83e6cb, metales dorados #d7b77b. Sin magenta. Lomos de libros en blanco, sin rótulos. Sillón de cuero a la izquierda, mesita con taza, estantería alta al fondo centro-derecha (para Glitch), puerta de madera a la derecha. Todos los primeros fotogramas salen de este plato.",
+  "colorCheck": [
+   "lámpara ámbar",
+   "ventana azul noche/menta",
+   "sin magenta",
+   "lomos sin texto"
+  ]
+ },
+ "axis": "Sinclair siempre a la izquierda mirando a la derecha. Niko siempre a la derecha mirando a la izquierda. Don Tubo mira a la izquierda (a Sinclair) en la escena 1 y a la derecha (a Niko) desde la 2. Glitch, al fondo centro-derecha, mira a la izquierda cuando habla con Sinclair y a la derecha cuando habla con Niko.",
+ "characters": {
+  "niko": "the navy blue classic mobile phone character with a grey keypad body and a cracked green LCD screen face, no logo",
+  "don-tubo": "the 1978 wooden CRT television character with golden antennas, thin black moustache, thick eyebrows, red floral Hawaiian shirt and golden bracelet",
+  "sinclair": "the beige 1984 vintage computer gentleman with integrated keyboard, golden monocle, red bow tie, half-closed eyes, tweed trousers, holding a tea cup; he never smiles",
+  "glitch": "the retro handheld game console character (generic, no brand) with graffiti on a beige body, a green pixel screen face, big headphones, thin cartoon arms and legs, hunched posture"
+ },
+ "globalRules": [
+  "En un plano con diálogo sólo hay una cara visible y es la que habla. Los planos de grupo (1, 23) no llevan diálogo.",
+  "Los gestos y acciones van en planos I2V aparte, con el verbo en el prompt (S2V sólo anima la boca).",
+  "El mismo personaje no repite escala en dos planos seguidos (comprobado por script).",
+  "Un plato maestro por decorado, sin personajes y con el color bloqueado; hoja de contacto de color antes de animar.",
+  "Nada de vehículos ni objetos grandes en movimiento.",
+  "Carteles, libros y pantallas en blanco: todo texto (LCD, batería, ERROR 410, título) es rótulo en montaje.",
+  "Prioridad narrativa en cada plano: la cola de GPU va por prioridad (A primero) y sólo los A difíciles llevan 2 semillas.",
+  "Las voces no se aceleran: las pausas de los chistes van dentro del audio.",
+  "Sinclair nunca sonríe: se revisa fotograma a fotograma.",
+  "El parraque de Don Tubo es un chiste recurrente de la serie y salta en momentos inoportunos (Enrique, 2026-11-30): aquí hay dos, western en la apertura y romántico cuando Niko esconde el mensaje de Nova. Siempre recreaciones originales.",
+  "Cámara fija en Wan; empujes y temblores en local."
+ ],
+ "shots": [
+  {
+   "esc": 1,
+   "dur": 2.5,
+   "escala": "PG",
+   "gen": "i2v",
+   "prio": "A",
+   "chars": [
+    "sinclair",
+    "don-tubo"
+   ],
+   "eje": "Sinclair en el sillón a la izquierda, mira a la derecha. Don Tubo de pie a la derecha, mira a la izquierda.",
+   "accion": "Plano de situación. Don Tubo camina de un lado a otro delante del sillón, preocupado; Sinclair, sentado, sostiene la taza sin moverse.",
+   "verbo": "paces back and forth",
+   "camara": "fija; empuje local 2 % en todo el plano",
+   "prompt": "Static camera, locked-off wide shot of the library. On the left the beige 1984 vintage computer gentleman with integrated keyboard, golden monocle, red bow tie, half-closed eyes, tweed trousers, holding a tea cup; he never smiles sits still in a leather armchair facing right. On the right the 1978 wooden CRT television character with golden antennas, thin black moustache, thick eyebrows, red floral Hawaiian shirt and golden bracelet paces back and forth worriedly, facing left. Both characters fill most of the frame height. Mouths closed. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "sonido": "Ambiente de biblioteca (reloj de pared, zumbido eléctrico suave); pasos de Don Tubo.",
+   "id": 1,
+   "semillas": 1,
+   "pasos": 4
+  },
+  {
+   "esc": 1,
+   "dur": 3.65,
+   "escala": "PMC",
+   "gen": "s2v",
+   "prio": "A",
+   "chars": [
+    "don-tubo"
+   ],
+   "hablante": "don-tubo",
+   "line": "¡Ay, papá! ¡Sinclair, estoy perdiendo la memoria!",
+   "emo": "angustiado, teatral",
+   "gag": "g-memoria",
+   "eje": "Mira a la izquierda (a Sinclair).",
+   "accion": "Se lleva las manos a la pantalla.",
+   "camara": "fija; deriva local 2 %",
+   "prompt": "Static camera, medium close-up of the 1978 wooden CRT television character with golden antennas, thin black moustache, thick eyebrows, red floral Hawaiian shirt and golden bracelet, facing left, distressed and theatrical, talking. Only he is in frame; his screen face fills a third of the frame height. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "id": 2,
+   "lineId": "L1",
+   "semillas": 1,
+   "pasos": null,
+   "audioS": 3.2
+  },
+  {
+   "esc": 1,
+   "dur": 3.35,
+   "escala": "PP",
+   "gen": "s2v",
+   "prio": "A",
+   "semillas": 2,
+   "chars": [
+    "sinclair"
+   ],
+   "hablante": "sinclair",
+   "line": "Tranquilo. Nunca tuviste demasiada.",
+   "emo": "impasible, seco",
+   "gag": "g-memoria",
+   "eje": "Mira a la derecha, de reojo.",
+   "accion": "Inmóvil, mirada lateral, ceja mínima.",
+   "camara": "fija",
+   "prompt": "Static camera, close-up of the beige 1984 vintage computer gentleman with integrated keyboard, golden monocle, red bow tie, half-closed eyes, tweed trousers, holding a tea cup; he never smiles in his leather armchair, facing right with a sideways glance, deadpan, completely serious, talking calmly. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "nota": "Revisar fotograma a fotograma que NO sonríe. 2 semillas.",
+   "id": 3,
+   "lineId": "L2",
+   "pasos": null,
+   "audioS": 2.6
+  },
+  {
+   "esc": 1,
+   "dur": 1.84,
+   "escala": "PP",
+   "gen": "s2v",
+   "prio": "B",
+   "chars": [
+    "don-tubo"
+   ],
+   "hablante": "don-tubo",
+   "line": "¡¿PERO QUÉ TÚ DICES?!",
+   "emo": "indignado, explota",
+   "gag": "g-memoria",
+   "eje": "Mira a la izquierda.",
+   "accion": "Se inclina hacia Sinclair; más cerrado que el plano 2.",
+   "camara": "fija; empuje local 4 % en 0,5 s",
+   "prompt": "Static camera, close-up of the 1978 wooden CRT television character with golden antennas, thin black moustache, thick eyebrows, red floral Hawaiian shirt and golden bracelet, facing left, outraged, shouting. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "id": 4,
+   "lineId": "L3",
+   "semillas": 1,
+   "pasos": null,
+   "audioS": 1.39
+  },
+  {
+   "esc": 1,
+   "dur": 3.0,
+   "escala": "PPP",
+   "gen": "i2v",
+   "prio": "A",
+   "semillas": 2,
+   "pasos": 8,
+   "chars": [
+    "don-tubo"
+   ],
+   "accion": "PARRAQUE WESTERN (1 de 2, en mal momento: Sinclair le acaba de hundir): tiemblan antenas y bigote, la imagen se sacude; la pantalla se llena de interferencia. Pantalla con la cara de Don Tubo de frente y sin fondo propio: el contenido se compone en local, para poder cambiarlo. Este clip se reutiliza en el plano 26.",
+   "transicion": "Corte seco y empuje rápido local.",
+   "verbo": "shakes violently, antennas and moustache trembling",
+   "camara": "fija; temblor local",
+   "local": "Pantalla: interferencia analógica + recreación western ORIGINAL en blanco y negro (silueta de vaquero en un pueblo, 2 s) compuesta en local. Nada de clips reales.",
+   "prompt": "Static camera, extreme close-up of the 1978 wooden CRT television character with golden antennas, thin black moustache, thick eyebrows, red floral Hawaiian shirt and golden bracelet, facing camera, he freezes and shakes violently, golden antennas and black moustache trembling, his screen flickering with analog static. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "sonido": "Interferencia analógica, armónica western original (sfx.py), cortes de señal.",
+   "id": 5
+  },
+  {
+   "esc": 1,
+   "dur": 2.86,
+   "escala": "PM",
+   "gen": "s2v",
+   "prio": "B",
+   "chars": [
+    "sinclair"
+   ],
+   "hablante": "sinclair",
+   "line": "Fascinante.",
+   "emo": "impasible",
+   "gag": "g-memoria",
+   "audio_pre": 1.0,
+   "eje": "Mira a la derecha.",
+   "accion": "1 s sin moverse mientras suena el parraque fuera de campo; luego la palabra.",
+   "camara": "fija",
+   "prompt": "Static camera, medium shot of the beige 1984 vintage computer gentleman with integrated keyboard, golden monocle, red bow tie, half-closed eyes, tweed trousers, holding a tea cup; he never smiles seated in the leather armchair, facing right, perfectly still and serious, then says one word. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "nota": "Distinto tamaño que el plano 3. El audio lleva 1 s de silencio delante (pausa del chiste). No sonríe.",
+   "id": 6,
+   "lineId": "L4",
+   "semillas": 1,
+   "pasos": null,
+   "audioS": 2.11
+  },
+  {
+   "esc": 2,
+   "dur": 2.2,
+   "escala": "PC",
+   "gen": "i2v",
+   "prio": "A",
+   "semillas": 2,
+   "chars": [
+    "niko"
+   ],
+   "eje": "Entra por la puerta de la derecha y mira a la izquierda.",
+   "accion": "LLEGADA DE NIKO: empuja la puerta, entra dos pasos y se detiene, dubitativo.",
+   "verbo": "pushes the door open, walks in two steps and stops",
+   "camara": "fija",
+   "prompt": "Static camera, full shot of the library door on the right side of the frame. the navy blue classic mobile phone character with a grey keypad body and a cracked green LCD screen face, no logo pushes the door open, walks in two steps toward the left and stops, hesitant. He fills most of the frame height. Mouth closed. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "sonido": "Puerta de madera, pasos de plástico duro.",
+   "nota": "Lección del cap. 1: ningún personaje entra sin plano de llegada.",
+   "id": 7,
+   "pasos": 4
+  },
+  {
+   "esc": 2,
+   "dur": 2.96,
+   "escala": "PMC",
+   "gen": "s2v",
+   "prio": "A",
+   "chars": [
+    "niko"
+   ],
+   "hablante": "niko",
+   "line": "Perdonad… Me ha llegado esto.",
+   "emo": "nervioso, en voz baja",
+   "eje": "Mira a la izquierda (al grupo).",
+   "accion": "Gira la pantalla hacia ellos.",
+   "camara": "fija",
+   "prompt": "Static camera, medium close-up of the navy blue classic mobile phone character with a grey keypad body and a cracked green LCD screen face, no logo, facing left, nervous, speaking softly. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "id": 8,
+   "lineId": "L5",
+   "semillas": 1,
+   "pasos": null,
+   "audioS": 2.51
+  },
+  {
+   "esc": 2,
+   "dur": 4.5,
+   "escala": "INS",
+   "gen": "local",
+   "prio": "A",
+   "chars": [
+    "niko"
+   ],
+   "accion": "Inserto del LCD de Niko con el mensaje del cap. 1, tecleado letra a letra (22 car/s) y vibración.",
+   "local": "Rótulo en montaje: «No estás obsoleto. Quieren que desaparezcas. Busca a Zero.» Misma tarjeta LCD del cap. 1 (reutilizada).",
+   "sonido": "Pitidos de tecleo del cap. 1.",
+   "nota": "Recuerda el cliffhanger del cap. 1 sin repetir el ERROR 410.",
+   "id": 9,
+   "semillas": 0,
+   "pasos": null
+  },
+  {
+   "esc": 2,
+   "dur": 3.7,
+   "escala": "PMC",
+   "gen": "s2v",
+   "prio": "B",
+   "chars": [
+    "don-tubo"
+   ],
+   "hablante": "don-tubo",
+   "line": "¿Zero? ¡Eso no es un nombre, muchacho, es una nota!",
+   "emo": "escandalizado, paternal",
+   "eje": "Mira a la derecha (a Niko).",
+   "accion": "Brazos abiertos.",
+   "camara": "fija",
+   "prompt": "Static camera, medium close-up of the 1978 wooden CRT television character with golden antennas, thin black moustache, thick eyebrows, red floral Hawaiian shirt and golden bracelet, facing right, scandalised and fatherly, talking. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "nota": "Distinto eje que los planos 2 y 4 (ahora mira a la derecha): cambio motivado por la entrada de Niko.",
+   "id": 10,
+   "lineId": "L6",
+   "semillas": 1,
+   "pasos": null,
+   "audioS": 3.25
+  },
+  {
+   "esc": 2,
+   "dur": 2.0,
+   "escala": "PP",
+   "gen": "s2v",
+   "prio": "B",
+   "chars": [
+    "sinclair"
+   ],
+   "hablante": "sinclair",
+   "line": "Y bastante baja.",
+   "emo": "seco",
+   "eje": "Mira a la derecha.",
+   "accion": "Sin moverse.",
+   "camara": "fija",
+   "prompt": "Static camera, close-up of the beige 1984 vintage computer gentleman with integrated keyboard, golden monocle, red bow tie, half-closed eyes, tweed trousers, holding a tea cup; he never smiles, facing right, deadpan, talking briefly. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "nota": "Remate: 0,6 s de aire después antes de cortar. No sonríe.",
+   "id": 11,
+   "lineId": "L7",
+   "semillas": 1,
+   "pasos": null,
+   "audioS": 1.25
+  },
+  {
+   "esc": 3,
+   "dur": 2.6,
+   "escala": "PC",
+   "gen": "i2v",
+   "prio": "A",
+   "semillas": 2,
+   "pasos": 8,
+   "chars": [
+    "glitch"
+   ],
+   "eje": "En lo alto de la estantería del fondo, centro-derecha; aterriza mirando a la izquierda.",
+   "accion": "PRESENTACIÓN DE GLITCH: estaba tumbado en lo alto de la estantería, salta y aterriza en cuclillas.",
+   "verbo": "jumps down from the top of the bookshelf and lands crouching",
+   "camara": "fija",
+   "prompt": "Static camera, full shot of a tall wooden bookshelf. the retro handheld game console character (generic, no brand) with graffiti on a beige body, a green pixel screen face, big headphones, thin cartoon arms and legs, hunched posture lies lazily on top of the bookshelf, then jumps down and lands crouching on the floor, facing left. He fills most of the frame height when landing. Mouth closed. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "sonido": "Salto 8-bit original (sfx.py), golpe seco al aterrizar.",
+   "nota": "Personaje nuevo en animación: su fotograma de referencia se aprueba ANTES de encender la GPU.",
+   "id": 12
+  },
+  {
+   "esc": 3,
+   "dur": 2.35,
+   "escala": "PMC",
+   "gen": "s2v",
+   "prio": "B",
+   "chars": [
+    "glitch"
+   ],
+   "hablante": "glitch",
+   "line": "Abuelo, necesitas actualizarte.",
+   "emo": "chulesco, burlón",
+   "gag": "g-soplar-cartucho",
+   "eje": "Mira a la izquierda (a Sinclair).",
+   "accion": "De pie, encorvado.",
+   "camara": "fija",
+   "prompt": "Static camera, medium close-up of the retro handheld game console character (generic, no brand) with graffiti on a beige body, a green pixel screen face, big headphones, thin cartoon arms and legs, hunched posture, facing left, cocky and mocking, talking. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "id": 13,
+   "lineId": "L8",
+   "semillas": 1,
+   "pasos": null,
+   "audioS": 1.9
+  },
+  {
+   "esc": 3,
+   "dur": 5.6,
+   "escala": "PM",
+   "gen": "s2v",
+   "prio": "A",
+   "semillas": 2,
+   "chars": [
+    "sinclair"
+   ],
+   "hablante": "sinclair",
+   "line": "Tú necesitas que te soplen el cartucho. No estamos en posición de juzgarnos.",
+   "emo": "seco, pausado",
+   "gag": "g-soplar-cartucho",
+   "eje": "Mira a la derecha.",
+   "accion": "Sin levantarse del sillón.",
+   "camara": "fija; deriva local 2 %",
+   "prompt": "Static camera, medium shot of the beige 1984 vintage computer gentleman with integrated keyboard, golden monocle, red bow tie, half-closed eyes, tweed trousers, holding a tea cup; he never smiles seated in the leather armchair, facing right, deadpan and composed, talking with precise pauses. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "nota": "Pausa de 0,4 s entre las dos frases dentro del audio. No sonríe.",
+   "id": 14,
+   "lineId": "L9",
+   "pasos": null,
+   "audioS": 5.15
+  },
+  {
+   "esc": 3,
+   "dur": 2.63,
+   "escala": "PP",
+   "gen": "s2v",
+   "prio": "A",
+   "chars": [
+    "glitch"
+   ],
+   "hablante": "glitch",
+   "line": "Si buscas a Zero, buscas problemas.",
+   "emo": "serio de golpe, voz baja",
+   "eje": "Mira a la derecha (a Niko).",
+   "accion": "Deja de bromear.",
+   "camara": "fija; empuje local 3 %",
+   "prompt": "Static camera, close-up of the retro handheld game console character (generic, no brand) with graffiti on a beige body, a green pixel screen face, big headphones, thin cartoon arms and legs, hunched posture, facing right, suddenly serious, speaking low. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "nota": "Cambio de tono del capítulo: distinto tamaño que el plano 13.",
+   "id": 15,
+   "lineId": "L10",
+   "semillas": 1,
+   "pasos": null,
+   "audioS": 2.18
+  },
+  {
+   "esc": 3,
+   "dur": 1.66,
+   "escala": "PP",
+   "gen": "s2v",
+   "prio": "B",
+   "chars": [
+    "niko"
+   ],
+   "hablante": "niko",
+   "line": "¿Lo conoces?",
+   "emo": "esperanzado",
+   "eje": "Mira a la izquierda.",
+   "accion": "Se acerca medio paso.",
+   "camara": "fija",
+   "prompt": "Static camera, close-up of the navy blue classic mobile phone character with a grey keypad body and a cracked green LCD screen face, no logo, facing left, hopeful, talking. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "id": 16,
+   "lineId": "L11",
+   "semillas": 1,
+   "pasos": null,
+   "audioS": 1.21
+  },
+  {
+   "esc": 3,
+   "dur": 3.0,
+   "escala": "PMC",
+   "gen": "s2v",
+   "prio": "A",
+   "chars": [
+    "glitch"
+   ],
+   "hablante": "glitch",
+   "line": "Nadie lo conoce. Por eso sigue funcionando.",
+   "emo": "misterioso",
+   "eje": "Mira a la derecha.",
+   "accion": "Se encoge de hombros.",
+   "camara": "fija",
+   "prompt": "Static camera, medium close-up of the retro handheld game console character (generic, no brand) with graffiti on a beige body, a green pixel screen face, big headphones, thin cartoon arms and legs, hunched posture, facing right, mysterious, talking. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "nota": "No revela nada de Zero: sólo rumor (sec-zero-identidad).",
+   "id": 17,
+   "lineId": "L12",
+   "semillas": 1,
+   "pasos": null,
+   "audioS": 2.51
+  },
+  {
+   "esc": 4,
+   "dur": 5.51,
+   "escala": "PM",
+   "gen": "s2v",
+   "prio": "A",
+   "chars": [
+    "glitch"
+   ],
+   "hablante": "glitch",
+   "line": "O haz lo que hacen todos: restauración de fábrica. Pasas el escáner como nuevo.",
+   "emo": "tentador, pragmático",
+   "eje": "Mira a la derecha.",
+   "accion": "Apoyado en la estantería.",
+   "camara": "fija",
+   "prompt": "Static camera, medium shot of the retro handheld game console character (generic, no brand) with graffiti on a beige body, a green pixel screen face, big headphones, thin cartoon arms and legs, hunched posture leaning against the bookshelf, facing right, persuasive, talking. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "nota": "Distinto tamaño que el 17. Planta el título y el cliffhanger.",
+   "id": 18,
+   "lineId": "L13",
+   "semillas": 1,
+   "pasos": null,
+   "audioS": 5.06
+  },
+  {
+   "esc": 4,
+   "dur": 1.75,
+   "escala": "PMC",
+   "gen": "s2v",
+   "prio": "A",
+   "chars": [
+    "niko"
+   ],
+   "hablante": "niko",
+   "line": "¿Y qué se borra?",
+   "emo": "inquieto",
+   "eje": "Mira a la izquierda.",
+   "accion": "Quieto.",
+   "camara": "fija",
+   "prompt": "Static camera, medium close-up of the navy blue classic mobile phone character with a grey keypad body and a cracked green LCD screen face, no logo, facing left, uneasy, talking. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "id": 19,
+   "lineId": "L14",
+   "semillas": 1,
+   "pasos": null,
+   "audioS": 1.3
+  },
+  {
+   "esc": 4,
+   "dur": 3.0,
+   "escala": "PP",
+   "gen": "s2v",
+   "prio": "A",
+   "chars": [
+    "sinclair"
+   ],
+   "hablante": "sinclair",
+   "line": "Todo. Pero quedas muy limpio.",
+   "emo": "seco, con un punto de pena",
+   "eje": "Mira a la derecha.",
+   "accion": "Inmóvil.",
+   "camara": "fija",
+   "prompt": "Static camera, close-up of the beige 1984 vintage computer gentleman with integrated keyboard, golden monocle, red bow tie, half-closed eyes, tweed trousers, holding a tea cup; he never smiles, facing right, deadpan, talking. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "nota": "Pausa de 0,5 s tras «Todo.» dentro del audio. No sonríe.",
+   "id": 20,
+   "lineId": "L15",
+   "semillas": 1,
+   "pasos": null,
+   "audioS": 1.67
+  },
+  {
+   "esc": 4,
+   "dur": 1.4,
+   "escala": "INS",
+   "gen": "i2v",
+   "prio": "B",
+   "chars": [
+    "sinclair"
+   ],
+   "accion": "Inserto: la mano de Sinclair deja la taza en el platillo, despacio.",
+   "verbo": "slowly puts the tea cup down on the saucer",
+   "camara": "fija",
+   "prompt": "Static camera, insert of a beige vintage-computer hand slowly putting a tea cup down on its saucer on a small wooden side table. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "sonido": "Tintineo de taza (CC0 del cap. 1).",
+   "nota": "El gesto va en plano aparte (S2V no anima gestos). Respiración antes del momento serio.",
+   "id": 21,
+   "semillas": 1,
+   "pasos": 4
+  },
+  {
+   "esc": 4,
+   "dur": 3.96,
+   "escala": "PPP",
+   "gen": "s2v",
+   "prio": "A",
+   "semillas": 2,
+   "chars": [
+    "niko"
+   ],
+   "hablante": "niko",
+   "audio_pre": 0.8,
+   "line": "Prefiero ser viejo… que estar vacío.",
+   "emo": "tranquilo, firme, emocionado",
+   "eje": "Mira a la izquierda y baja la vista al final.",
+   "accion": "0,8 s de silencio, luego la frase.",
+   "camara": "fija; empuje local muy lento 3 %",
+   "prompt": "Static camera, extreme close-up of the navy blue classic mobile phone character with a grey keypad body and a cracked green LCD screen face, no logo, facing left, quiet and firm, emotional, talking softly. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "nota": "Corazón del capítulo. Pausa de 0,6 s en «…» dentro del audio. Sin música bajo la frase.",
+   "id": 22,
+   "lineId": "L16",
+   "pasos": null,
+   "audioS": 3.21
+  },
+  {
+   "esc": 4,
+   "dur": 2.6,
+   "escala": "PG",
+   "gen": "i2v",
+   "prio": "B",
+   "chars": [
+    "sinclair",
+    "don-tubo",
+    "glitch",
+    "niko"
+   ],
+   "eje": "Sinclair izquierda, Don Tubo centro-izquierda, Glitch centro-derecha junto a la estantería, Niko derecha.",
+   "accion": "Reacción de grupo SIN diálogo: Don Tubo baja las antenas, Glitch aparta la mirada, Sinclair asiente apenas.",
+   "verbo": "Don Tubo lowers his antennas, the console looks away, the computer gives a tiny nod",
+   "camara": "fija",
+   "prompt": "Static camera, wide shot of the library with four characters standing apart, full bodies visible, mouths closed: on the left the beige 1984 vintage computer gentleman with integrated keyboard, golden monocle, red bow tie, half-closed eyes, tweed trousers, holding a tea cup; he never smiles in his armchair; center-left the 1978 wooden CRT television character with golden antennas, thin black moustache, thick eyebrows, red floral Hawaiian shirt and golden bracelet; center-right the retro handheld game console character (generic, no brand) with graffiti on a beige body, a green pixel screen face, big headphones, thin cartoon arms and legs, hunched posture; on the right the navy blue classic mobile phone character with a grey keypad body and a cracked green LCD screen face, no logo. Don Tubo slowly lowers his antennas, the console looks away, the computer gives a tiny nod. Characters fill most of the frame height. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "nota": "Plano de grupo: nadie habla (regla de una boca por plano). Si alguna boca se mueve, se regenera.",
+   "id": 23,
+   "semillas": 1,
+   "pasos": 4
+  },
+  {
+   "esc": 5,
+   "dur": 3.4,
+   "escala": "INS",
+   "gen": "local",
+   "prio": "A",
+   "chars": [
+    "niko"
+   ],
+   "accion": "El LCD de Niko vibra: mensaje de Nova.",
+   "local": "Rótulo en montaje: remitente «NOVA», texto «¿Llegaste bien? Me queda un 12 %.» + icono de batería del cap. 1.",
+   "sonido": "Vibración + politono corto original.",
+   "nota": "Raccord: Nova estaba al 15 % en el cap. 1; ha bajado. Deja a Nova con el número de Niko para el cap. 3.",
+   "id": 24,
+   "semillas": 0,
+   "pasos": null
+  },
+  {
+   "esc": 5,
+   "dur": 1.6,
+   "escala": "PP",
+   "gen": "i2v",
+   "prio": "B",
+   "chars": [
+    "niko"
+   ],
+   "accion": "Niko sonríe sin querer y se gira un poco para que no le vean.",
+   "verbo": "smiles shyly and turns slightly away",
+   "camara": "fija",
+   "prompt": "Static camera, close-up of the navy blue classic mobile phone character with a grey keypad body and a cracked green LCD screen face, no logo, facing left, he smiles shyly and turns away, hiding his screen from the others. Mouth closed except the smile. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "nota": "Niko se esconde para leer el mensaje: dispara el parraque de Don Tubo (petición de Enrique, 30-11).",
+   "id": 25,
+   "semillas": 1,
+   "pasos": 4
+  },
+  {
+   "esc": 5,
+   "dur": 4.2,
+   "escala": "PPP",
+   "gen": "reuse",
+   "prio": "A",
+   "chars": [
+    "don-tubo"
+   ],
+   "reuseOf": 5,
+   "accion": "PARRAQUE ROMÁNTICO (2 de 2, en el peor momento: Niko quería disimular): MISMO clip del plano 5, con otra transición y otro contenido en la pantalla.",
+   "transicion": "Entrada distinta a la del plano 5: en vez de corte seco con empuje rápido, fundido corto a través de un destello cálido y viñeta suave (12 fotogramas); temblor local más lento. Salida: corte seco al volver la señal.",
+   "local": "Pantalla, compuesta en local sobre el clip del plano 5: interferencia y, 2,5 s, una RECREACIÓN ORIGINAL al estilo del cine romántico de los años 40 (blanco y negro, niebla, farola, dos siluetas de aparatos con sombrero y gabardina que se miran y se acercan para besarse, contraluz). Evoca «Casablanca» sin copiarla: ni imágenes, ni personajes, ni diálogos, ni la canción de la película.",
+   "voz_off": {
+    "personaje": "glitch",
+    "line": "¿Quién es?",
+    "emo": "pícaro",
+    "lineId": "L17"
+   },
+   "sonido": "Interferencia analógica y piano romántico ORIGINAL de 2–3 s, corte seco al volver la señal.",
+   "nota": "Decisión de Enrique (30-11): el parraque es un chiste recurrente y reutiliza el mismo clip; lo que cambia es la pantalla y la transición. 0 $ de GPU. La pregunta de Glitch va fuera de campo al final, sobre el corte de señal.",
+   "id": 26,
+   "semillas": 0,
+   "pasos": null
+  },
+  {
+   "esc": 5,
+   "dur": 1.3,
+   "escala": "PMC",
+   "gen": "s2v",
+   "prio": "B",
+   "chars": [
+    "niko"
+   ],
+   "hablante": "niko",
+   "line": "Nadie.",
+   "emo": "disimulando, demasiado rápido",
+   "eje": "Mira a la izquierda.",
+   "accion": "Disimula.",
+   "camara": "fija",
+   "prompt": "Static camera, medium close-up of the navy blue classic mobile phone character with a grey keypad body and a cracked green LCD screen face, no logo, facing left, pretending nothing happened, talking quickly. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "id": 27,
+   "lineId": "L18",
+   "semillas": 1,
+   "pasos": null,
+   "audioS": 0.79
+  },
+  {
+   "esc": 5,
+   "dur": 4.02,
+   "escala": "PM",
+   "gen": "s2v",
+   "prio": "A",
+   "semillas": 2,
+   "chars": [
+    "sinclair"
+   ],
+   "hablante": "sinclair",
+   "line": "Nadie con un doce por ciento de batería, por lo visto.",
+   "emo": "seco, ceja mínima",
+   "eje": "Mira a la derecha.",
+   "accion": "Sin moverse.",
+   "camara": "fija",
+   "prompt": "Static camera, medium shot of the beige 1984 vintage computer gentleman with integrated keyboard, golden monocle, red bow tie, half-closed eyes, tweed trousers, holding a tea cup; he never smiles seated in the leather armchair, facing right, deadpan, one eyebrow barely raised, talking. Only he is in frame. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "nota": "Remate de la escena: aguantar 0,8 s después. No sonríe.",
+   "id": 28,
+   "lineId": "L19",
+   "pasos": null,
+   "audioS": 3.07
+  },
+  {
+   "esc": 6,
+   "dur": 4.2,
+   "escala": "INS",
+   "gen": "local",
+   "prio": "A",
+   "chars": [
+    "niko"
+   ],
+   "accion": "El LCD parpadea, se corta el mensaje de Nova y entra otro anónimo, tecleado.",
+   "local": "Rótulo en montaje: «No dejes que te restauren.» Misma tipografía y glitch que el mensaje del cap. 1.",
+   "sonido": "Corte seco del ambiente, pitidos de tecleo, zumbido grave.",
+   "id": 29,
+   "semillas": 0,
+   "pasos": null
+  },
+  {
+   "esc": 6,
+   "dur": 1.8,
+   "escala": "PPP",
+   "gen": "i2v",
+   "prio": "A",
+   "chars": [
+    "niko"
+   ],
+   "accion": "Niko levanta la vista lentamente hacia el grupo; la pantalla le parpadea.",
+   "verbo": "slowly raises his gaze, his screen flickering",
+   "camara": "fija; empuje local 3 %",
+   "prompt": "Static camera, extreme close-up of the navy blue classic mobile phone character with a grey keypad body and a cracked green LCD screen face, no logo, facing left, he slowly raises his gaze, worried, his cracked green screen flickering. Mouth closed. 3D animated cartoon, Pixar-like quality, consistent character design, warm library interior at night, amber key light from the left, soft mint fill from the window on the right, deep blue night outside, no magenta, blank book spines, no text, no letters, no logos.",
+   "id": 30,
+   "semillas": 1,
+   "pasos": 4
+  },
+  {
+   "esc": 6,
+   "dur": 2.0,
+   "escala": "TARJ",
+   "gen": "reuse",
+   "prio": "B",
+   "chars": [],
+   "accion": "Negro + interferencia + ERROR 410 (tarjeta del cap. 1).",
+   "local": "Tarjeta reutilizada del cap. 1.",
+   "id": 31,
+   "semillas": 0,
+   "pasos": null
+  },
+  {
+   "esc": 6,
+   "dur": 3.0,
+   "escala": "TARJ",
+   "gen": "local",
+   "prio": "A",
+   "chars": [],
+   "accion": "Título.",
+   "local": "LOS OBSOLETOS · Restauración de fábrica (misma plantilla que el cap. 1).",
+   "id": 32,
+   "semillas": 0,
+   "pasos": null
+  }
+ ],
+ "lines": [
+  {
+   "lineId": "L1",
+   "speaker": "don-tubo",
+   "line": "¡Ay, papá! ¡Sinclair, estoy perdiendo la memoria!"
+  },
+  {
+   "lineId": "L2",
+   "speaker": "sinclair",
+   "line": "Tranquilo. Nunca tuviste demasiada."
+  },
+  {
+   "lineId": "L3",
+   "speaker": "don-tubo",
+   "line": "¡¿PERO QUÉ TÚ DICES?!"
+  },
+  {
+   "lineId": "L4",
+   "speaker": "sinclair",
+   "line": "Fascinante."
+  },
+  {
+   "lineId": "L5",
+   "speaker": "niko",
+   "line": "Perdonad… Me ha llegado esto."
+  },
+  {
+   "lineId": "L6",
+   "speaker": "don-tubo",
+   "line": "¿Zero? ¡Eso no es un nombre, muchacho, es una nota!"
+  },
+  {
+   "lineId": "L7",
+   "speaker": "sinclair",
+   "line": "Y bastante baja."
+  },
+  {
+   "lineId": "L8",
+   "speaker": "glitch",
+   "line": "Abuelo, necesitas actualizarte."
+  },
+  {
+   "lineId": "L9",
+   "speaker": "sinclair",
+   "line": "Tú necesitas que te soplen el cartucho. No estamos en posición de juzgarnos."
+  },
+  {
+   "lineId": "L10",
+   "speaker": "glitch",
+   "line": "Si buscas a Zero, buscas problemas."
+  },
+  {
+   "lineId": "L11",
+   "speaker": "niko",
+   "line": "¿Lo conoces?"
+  },
+  {
+   "lineId": "L12",
+   "speaker": "glitch",
+   "line": "Nadie lo conoce. Por eso sigue funcionando."
+  },
+  {
+   "lineId": "L13",
+   "speaker": "glitch",
+   "line": "O haz lo que hacen todos: restauración de fábrica. Pasas el escáner como nuevo."
+  },
+  {
+   "lineId": "L14",
+   "speaker": "niko",
+   "line": "¿Y qué se borra?"
+  },
+  {
+   "lineId": "L15",
+   "speaker": "sinclair",
+   "line": "Todo. Pero quedas muy limpio."
+  },
+  {
+   "lineId": "L16",
+   "speaker": "niko",
+   "line": "Prefiero ser viejo… que estar vacío."
+  },
+  {
+   "lineId": "L17",
+   "speaker": "glitch",
+   "line": "¿Quién es?"
+  },
+  {
+   "lineId": "L18",
+   "speaker": "niko",
+   "line": "Nadie."
+  },
+  {
+   "lineId": "L19",
+   "speaker": "sinclair",
+   "line": "Nadie con un doce por ciento de batería, por lo visto."
+  }
+ ],
+ "estimates": {
+  "duration": 94.1,
+  "shots": 32,
+  "s2v": {
+   "shots": 18,
+   "generations": 22,
+   "usd": 0.88
+  },
+  "i2v": {
+   "shots": 8,
+   "generations": 11,
+   "usd": 0.33
+  },
+  "gpuUsdTotal": "1.31 (incluye ~0,10 $ de arranque; un solo arranque)",
+  "elevenlabsChars": 639,
+  "elevenlabsCharsWithRetakes": [
+   1278,
+   1917
+  ]
+ },
+ "pending": [
+  "Aprobación del argumento y de las líneas (Enrique). Hasta entonces no hay voces ni GPU.",
+  "Voz de Glitch: no tiene voiceId (diseño de voz en ElevenLabs, con autorización).",
+  "Fotograma de referencia de Glitch (reparto-v3) y plato maestro de la biblioteca: generarlos y aprobarlos sin la GPU de animación encendida.",
+  "Supuesto: Nova y Niko se dieron el número al final del cap. 1 (fuera de cuadro). Confirmar.",
+  "Recorte opcional si se quiere acercar a ~60 s: quitar la apertura (planos 1–6), aunque se pierde un parraque."
+ ]
+}
