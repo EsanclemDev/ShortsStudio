@@ -212,3 +212,26 @@ test('figureBand: la franja crece con el rótulo en dos líneas y sin rótulo se
   const [none, one, two] = ['', 'MORTALIDAD POR CUALQUIER CAUSA', 'PULSO VIGOROSO: 70–85 % DEL MÁXIMO'].map(t => figureBand(L, t) * 1920);
   assert.ok(none >= L.figure.top + 230 && one >= none + 58 && two >= one + 46, `${none} ${one} ${two}`);
 });
+
+test('compose 3D: con el hookText en pantalla, la coronilla y las manos alzadas quedan bajo su borde real; sin hook, el mismo plano', async () => {
+  const { compose, hookBand, HEAD_TOP, LIFT } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+  const spatial = require('./spatial.cjs');
+  assert.ok(Math.abs(hookBand('Tu corazón al subir escaleras') - 640 / 1920) < 1e-9, 'hook corto: la caja mínima (220 + 400)');
+  assert.ok(hookBand('¿Tres batidos al día para crecer? Tu músculo tiene un tope') > 700 / 1920, 'hook de 5 líneas: la caja crece hacia abajo');
+  for (const action of ['surprised', 'celebrate']) {
+    const beats = [{ text: 'que le pasa a tu corazon al subir escaleras', action, organ: 'heart' }, { text: 'tus musculos piden mas oxigeno de repente', action, organ: 'heart' }];
+    const words = beats.flatMap(b => b.text.split(' ')).map((text, n) => ({ text, startMs: n * 300, endMs: n * 300 + 250 }));
+    const video = compose({ slug: 't', title: 't', hook: 'Tu corazón al subir escaleras', beats }, words, 'audio/t'), band = hookBand(video.hookText.text);
+    const [s1, s2] = video.scenes, look = s1.camera.tracks[1].keyframes.at(-1).value, t1 = s1.camera.tracks[1].keyframes.at(-1).time;
+    assert.ok(t1 < video.hookText.end, 'el plano cerrado llega con el hook aún visible');
+    const close = s1.camera.tracks[0].keyframes.find(k => k.time >= t1).value, v = p => 0.5 - (p[1] - look[1]) / (2 * tan * (close[2] - p[2]));
+    const a = spatial.actorAt(s1.entities[0], 0), head = new Set(a.head.map(String));
+    assert.ok(v([0, HEAD_TOP + LIFT, look[2]]) >= band - 1e-6, `${action}: la coronilla pisa el hook`);
+    assert.ok(Math.min(...a.upper.filter(p => !head.has(String(p))).map(v)) >= band - 1e-6, `${action}: las manos pisan el hook`);
+    // la escena sin hook en pantalla no depende de él: con un hook de 5 líneas (banda mayor) sólo cambia la primera
+    const tall = compose({ slug: 't', title: 't', hook: '¿Tres batidos al día para crecer? Tu músculo tiene un tope', beats }, words, 'audio/t');
+    assert.ok(video.hookText.end <= s2.start, 'la segunda escena empieza sin hook');
+    assert.deepStrictEqual(tall.scenes[1], s2);
+    assert.notDeepStrictEqual(tall.scenes[0].camera, s1.camera);
+  }
+});

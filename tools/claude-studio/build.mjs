@@ -14,11 +14,12 @@ const { place, BOUNDS } = require(path.join(ROOT, 'desktop/cartoon-organ-placeme
 const { VOICE_MATEO } = require(path.join(ROOT, 'desktop/channels.cjs'));
 const studio = require(path.join(ROOT, 'tools/studio/studio.cjs'));
 const { keepGestures } = require(path.join(ROOT, 'desktop/camera-director.cjs'));
+const spatial = require(path.join(ROOT, 'desktop/spatial.cjs'));
 const CHANNEL = studio.channel('el-cuerpo-en-claro');
 
 const FPS = 30, SIZE = 3.4, MODEL = 'eleven_v4';
 // Personaje realista: piernas ×REALISTIC_LEG_SCALE (src/engine/characters/Appearance.ts) → el cuerpo de pie sube (1.45−1)·(HIP_Y−ANKLE_Y); órganos y cámara suben lo mismo.
-const REALISTIC_LEG_SCALE = 1.45, LIFT = ((REALISTIC_LEG_SCALE - 1) * (1.08 - 0.33) - 0.121) * SIZE / 3.4;   // 0.121: SOLE_DROP (RealisticShoe.ts), la suela apoya en el suelo
+export const REALISTIC_LEG_SCALE = 1.45, LIFT = ((REALISTIC_LEG_SCALE - 1) * (1.08 - 0.33) - 0.121) * SIZE / 3.4;   // 0.121: SOLE_DROP (RealisticShoe.ts), la suela apoya en el suelo
 const FLAT_DY = -0.4;   // el muñeco 2D tiene el pecho más bajo que el realista: la cámara baja
 const ORGAN_DY = 0.15, ORGAN_DX = 0.04;   // el pecho del torso realista queda más alto que el del cartoon para el que se calibró place()
 const ACTION = { talk: 'talk', explain: 'explain', point: 'point', think: 'explain', surprised: 'surprised', wave: 'wave', breathe: 'talk', nod: 'explain', shrug: 'surprised', thumbsUp: 'thumbsUp', flex: 'flex', bicepsCurl: 'bicepsCurl', exhausted: 'exhausted', celebrate: 'celebrate', drink: 'drink', run: 'run', walk: 'walk', climb: 'climb' };
@@ -121,6 +122,14 @@ export function asideArms(actions, fallback) {
 }
 export const ASIDE_OPEN = 1.25;   // medido: 1 → 3/12 escenas ≥ 18 %, 1,15 → 7/12, 1,25 → 9/12 (escaleras, tripa, deshidratación)
 export const HOOK_BAND = (620 + 20) / 1920;
+// Borde inferior real del hookText vertical (HookTextOverlay: top 220, caja ≥ 400 px; texto en mayúsculas de 84 px si pasa de 26 caracteres, si no 100;
+// interlineado 1,08; relleno 18+18 y borde 10) + 20 px de margen, como fracción del alto. Un hook largo pasa de la banda fija y la caja crece hacia abajo.
+// shortcut: líneas estimadas a 0,68·fontSize por carácter en 824 px de ancho útil (Arial Black); si cambia el estilo de HookTextOverlay, recalcular.
+export function hookBand(text = '') {
+  const fs = text.length > 26 ? 84 : 100, max = Math.floor(824 / (0.68 * fs));
+  const lines = text.toUpperCase().split(/\s+/).filter(Boolean).reduce((ls, w) => { const l = ls.at(-1); if (l != null && (l + ' ' + w).length <= max) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []).length;
+  return (220 + Math.max(400, lines * fs * 1.08 + 46) + 20) / 1920;
+}
 // Caja de cifra vertical (FigureCallout): número 230 px (borde y relleno incluidos) + rótulo (12 px + 46 px por línea) + margen 24 px → franja hasta su borde inferior real.
 // shortcut: líneas del rótulo estimadas a ~30 caracteres por línea (Arial 800 40 px, ancho del hueco ~860 px); si cambia el estilo de FigureCallout, recalcular.
 export const figureBand = (layout, label = '') => (layout.figure.top + 230 + (label ? 12 + 46 * Math.ceil(label.length / 30) : 0) + 24) / layout.size[1];
@@ -186,6 +195,11 @@ function brainFront() {
   return { ...p, scale: p.scale * f, position: [p.position[0] + c[0] * p.scale * (1 - f) + 0.6, p.position[1] + c[1] * p.scale * (1 - f) - 0.25, 0.7] };
 }
 
+// Lo más alto que alcanzan las manos del personaje articulado en cualquiera de las acciones de su pista (modelo espacial de la QA, coordenadas de mundo).
+const handsTop = e => Math.max(...new Set([e.props.action, ...e.tracks.flatMap(t => t.keyframes.map(k => k.value))]).values().map(action => {
+  const a = spatial.actorAt({ ...e, props: { ...e.props, action }, tracks: [] }, 0), head = new Set(a.head.map(String));
+  return Math.max(...a.upper.filter(p => !head.has(String(p))).map(p => p[1]));
+}));
 const shot = (from, to, lookAt, d) => {
   const kf = [{ time: 0, value: from }];
   if (d > 4.5) {
@@ -259,7 +273,7 @@ export function compose(script, words, audioBase) {
         const parts = entities.filter(e => e.type === 'anatomy'), lift = p => p.map((v, k) => k === 1 ? v - FLAT_DY : v);
         const corners = parts.flatMap(e => BOUNDS[e.props.type].map(b => lift(b.map((n, k) => e.props.position[k] + n * e.props.scale))));
         const box = [0, 1].map(j => [0, 1, 2].map(k => (j ? Math.max : Math.min)(...corners.map(p => p[k]))));
-        const t0 = pushStart(at, d), band = hookEnd - start > t0 ? Math.max(topFrac, HOOK_BAND) : topFrac;   // el órgano no entra en la banda del hookText mientras se ve
+        const t0 = pushStart(at, d), band = hookEnd - start > t0 ? Math.max(topFrac, hookBand(script.hook)) : topFrac;   // el órgano no entra en la banda del hookText mientras se ve
         const kf0 = presenter.tracks[0].keyframes;
         // el gesto se hace en el plano de partida y el plano cerrado queda en reposo (brazos bajos: el contorno del lado de la cara ya no es el brazo
         // alzado y la columna del órgano crece). Con el gesto ≥ 0,9 s; si el pedido era reposo, el gesto alterno va antes.
@@ -277,7 +291,11 @@ export function compose(script, words, audioBase) {
           const kf = (from, to) => [{ time: 0, value: from }, ...(a > 0 ? [{ time: a, value: from, easing: 'linear' }] : []), { time: z, value: to, easing: 'easeInOut' }];
           e.tracks = [{ property: 'position', keyframes: kf(p0, aside.move(lift(p0)).map((v, k) => k === 1 ? v + FLAT_DY : v)) }, { property: 'scale', keyframes: kf(late ? sc * 0.1 : sc, sc * aside.k) }];
         }
-      } else camera = organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, topFrac, flat ? { ...HEAD_2D, face: top2D } : undefined);   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
+      } else {
+        // con el hookText aún en pantalla al acercarse, la coronilla y las manos alzadas quedan bajo su borde real (en 2D las manos nunca pasan de la frente: ARM_2D)
+        const hook = !long && hookEnd - start > pushStart(at, d), head = flat ? { ...HEAD_2D, face: top2D } : { top: hook ? Math.max(HEAD_TOP, handsTop(presenter) - LIFT) : HEAD_TOP };
+        camera = organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, hook ? Math.max(topFrac, hookBand(script.hook)) : topFrac, flat || hook ? head : undefined);
+      }   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
     } else if (moving) {
       camera = action === 'climb' ? shot([side * 0.5, 1.7 + dy, 10.2], [side * 0.3, 1.65 + dy, 9.4], [0, (flat ? 2.15 : 1.25) + dy + top, 0], d)   // subir: cuerpo entero y peldaños bajo los pies
         : shot([side, 1.75 + dy, 7.6], [side * 0.6, 1.7 + dy, 6.9], [0, 1.6 + dy + top, 0], d);   // plano general: la acción de piernas se ve entera, pies incluidos
