@@ -43,8 +43,26 @@ function voiceCached(job) {   // misma huella que build.mjs → voice()
   return { cached: fs.existsSync(meta) && readJson(meta).hash === hash, chars: narrationOf(s).length };
 }
 
+// Caché de etapas caras por huella SHA-256 de entradas; vive en <out>/.runner-cache.json. Sólo acierta si las salidas siguen en disco.
+// shortcut: el código se huella con git HEAD + diff tracked (no archivos sin seguir); suficiente mientras el motor esté versionado.
+export function memo(out, name, key, valid, produce) {
+  const f = path.join(out, '.runner-cache.json'); let c = {};
+  try { c = readJson(f); } catch {}
+  const hit = c[name];
+  if (hit && hit.key === key && valid(hit.data)) return { data: hit.data, hit: true };
+  const data = produce(); c[name] = { key, data };
+  fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(f, JSON.stringify(c, null, 1));
+  return { data, hit: false };
+}
+export const keyOf = (...parts) => sha(JSON.stringify(parts));
+let CODE_FP; function codeFp() {   // una vez por proceso
+  if (CODE_FP) return CODE_FP;
+  const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).stdout ?? '';
+  return CODE_FP = sha(git('rev-parse', 'HEAD') + git('diff', 'HEAD', '--', 'src', 'tools/ai', 'tools/claude-studio', 'tools/studio', 'remotion.config.ts', ':(exclude)tools/claude-studio/out'));
+}
+
 // ---- etapas ----
-async function advance(job, { dry, by }) {
+export async function advance(job, { dry, by, run = sh }) {
   const ch = studio.channel(job.channel), fmt = ch.formats[job.format], P = paths(job);
   for (let guard = 0; guard < 20; guard++) {
     const st = job.state;
@@ -62,18 +80,21 @@ async function advance(job, { dry, by }) {
     if (st === 'voice') {
       const v = voiceCached(job);
       if (!v.cached) studio.assertVoiceBudget(job.channel, v.chars);   // la única etapa de pago: tope por canal y día
-      sh(process.execPath, ['tools/claude-studio/build.mjs', job.script], { dry });
+      run(process.execPath, ['tools/claude-studio/build.mjs', job.script], { dry });
       if (!v.cached && !dry) studio.recordCost({ canal: job.channel, trabajo: 'studio/' + job.jobId, proveedor: 'elevenlabs', caracteres: v.chars });
       J.stage(job, 'voice', { status: 'done', cached: v.cached, cost: { provider: 'elevenlabs', units: v.cached ? 0 : v.chars }, fingerprint: fileHash(path.join(P.audio, 'voice.mp3')) });
       J.transition(job, 'direction', { by }); continue;
     }
     if (st === 'direction') {
-      if (job.stages.voice?.status !== 'done' || !fs.existsSync(path.join(P.out, 'props.json'))) sh(process.execPath, ['tools/claude-studio/build.mjs', job.script], { dry });
+      if (job.stages.voice?.status !== 'done' || !fs.existsSync(path.join(P.out, 'props.json'))) run(process.execPath, ['tools/claude-studio/build.mjs', job.script], { dry });
       J.stage(job, 'direction', { status: 'done', output: path.join(job.outDir, 'props.json'), fingerprint: fileHash(path.join(P.out, 'props.json')) });
       J.transition(job, 'visual_qa', { by });
-      const vcName = 'vc-' + new Date().toISOString().replace(/[:.]/g, '-'), vc = path.join(P.out, vcName);   // visual-check no reutiliza carpetas; una por intento
-      sh(process.execPath, ['tools/ai/visual-check.mjs', path.join(job.outDir, 'props.json'), path.join(job.outDir, vcName)], { dry });
-      if (dry) return stop(job, '[dry-run] Capturas y QA objetiva pendientes');
+      const vcKey = keyOf('vc', fileHash(path.join(P.out, 'props.json')), fileHash(path.join(ROOT, 'tools/ai/visual-check.mjs')), codeFp());
+      let vcName = 'vc-' + new Date().toISOString().replace(/[:.]/g, '-');   // visual-check no reutiliza carpetas; una por intento
+      if (dry) { run(process.execPath, ['tools/ai/visual-check.mjs', path.join(job.outDir, 'props.json'), path.join(job.outDir, vcName)], { dry }); return stop(job, '[dry-run] Capturas y QA objetiva pendientes'); }
+      const cap = memo(P.out, 'visual_check', vcKey, d => fs.existsSync(path.join(P.out, d.vcName, 'contact-sheet.png')), () => {
+        run(process.execPath, ['tools/ai/visual-check.mjs', path.join(job.outDir, 'props.json'), path.join(job.outDir, vcName)], { dry }); return { vcName }; });
+      vcName = cap.data.vcName; const vc = path.join(P.out, vcName); if (cap.hit) console.log('capturas en caché:', vcName);
       const obj = objective({ video: readJson(path.join(P.out, 'props.json')).video, vcDir: vc, platforms: fmt.platforms, aspect: fmt.aspect });
       fs.mkdirSync(path.join(P.out, 'qa'), { recursive: true }); fs.writeFileSync(path.join(P.out, 'qa', 'visual-objective.json'), JSON.stringify(obj, null, 1));
       J.stage(job, 'visual_qa', { status: 'pending_judgement', objective: obj.score, propsFingerprint: fileHash(path.join(P.out, 'props.json')), evidence: [path.join(job.outDir, vcName, 'contact-sheet.png'), path.join(job.outDir, 'qa', 'visual-objective.json')] });
@@ -82,9 +103,14 @@ async function advance(job, { dry, by }) {
     if (st === 'visual_qa' && job.stages.visual_qa?.propsFingerprint && job.stages.visual_qa.propsFingerprint !== fileHash(path.join(P.out, 'props.json'))) { J.transition(job, 'direction', { by, note: 'props cambiadas tras la QA: repetir capturas' }); continue; }
     if (st === 'visual_qa') return stop(job, 'Esperando nota visual');
     if (st === 'render') {
-      const r = sh(process.execPath, ['tools/claude-studio/render.mjs', job.slug], { dry });
-      if (dry) return stop(job, '[dry-run] render');
-      const line = r.stdout.trim().split('\n').reverse().find(l => l.startsWith(job.slug + ' {')), audit = line ? JSON.parse(line.slice(job.slug.length + 1)) : { issues: ['sin auditoría'] };
+      if (dry) { run(process.execPath, ['tools/claude-studio/render.mjs', job.slug], { dry }); return stop(job, '[dry-run] render'); }
+      const mp4 = path.join(P.out, 'video.mp4'), rKey = keyOf('render', fileHash(path.join(P.out, 'props.json')), fileHash(path.join(P.audio, 'voice.mp3')), fileHash(path.join(ROOT, 'tools/claude-studio/render.mjs')), codeFp());
+      // sólo se cachea un render que pasó la auditoría; el mp4 debe seguir siendo el mismo
+      const rc = memo(P.out, 'render', rKey, d => d.mp4 && d.mp4 === fileHash(mp4) && !d.audit.issues?.length, () => {
+        const r = run(process.execPath, ['tools/claude-studio/render.mjs', job.slug], { dry });
+        const line = r.stdout.trim().split('\n').reverse().find(l => l.startsWith(job.slug + ' {'));
+        return { audit: line ? JSON.parse(line.slice(job.slug.length + 1)) : { issues: ['sin auditoría'] }, mp4: fileHash(mp4) }; });
+      const audit = rc.data.audit; if (rc.hit) console.log('render en caché');
       J.stage(job, 'render', { status: 'done', output: path.join(job.outDir, 'video.mp4'), fingerprint: fileHash(path.join(P.out, 'video.mp4')) });
       J.transition(job, 'audit', { by }); J.stage(job, 'audit', { status: audit.issues?.length ? 'failed' : 'done', result: audit });
       if (audit.issues?.length) { J.transition(job, 'direction', { by, note: 'auditoría: ' + JSON.stringify(audit.issues) }); return stop(job, 'La auditoría falló; vuelve a dirección'); }
