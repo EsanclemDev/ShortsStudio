@@ -89,7 +89,7 @@ function footPitch(u:number,duty:number,p0:number){
  if(u<duty){const a=u/duty;return a<.25?lerp(p0,0,ease(a/.25)):a<.6?0:lerp(0,-.55,ease((a-.6)/.4));}
  const s=(u-duty)/(1-duty);return s<.5?lerp(-.55,-.2,ease(s/.5)):lerp(-.2,p0,ease((s-.5)/.5));
 }
-export type LocomotionState={k:number,tau:number,timeScale:number,pose:BodyPose,twist:number,shoulderLift:number,
+export type LocomotionState={k:number,tau:number,timeScale:number,pose:BodyPose,twist:number,pelvisYaw:number,shoulderLift:number,
  arms:[ReturnType<typeof solveArm>,ReturnType<typeof solveArm>],travel:number,groundShift:number,phases:[LegPhase,LegPhase],
  flight:boolean,contacts:[{point:V3,opacity:number},{point:V3,opacity:number}],params:ReturnType<typeof gaitParams>};
 
@@ -136,7 +136,7 @@ export function locomotionState(spec:LocomotionSpec,t:number):LocomotionState|un
  const contacts=feet.map(f=>{const st=f.u<g.duty,s=st?1:1-ease((f.u-g.duty)/(1-g.duty)/.25);
   return {point:[f.ankle[0],.006,f.ankle[2]+strikeOffset] as V3,opacity:st?1:Math.max(0,s)};}) as LocomotionState['contacts'];
  const phases=us.map(u=>legPhase(u,g.duty)) as [LegPhase,LegPhase];
- return {k,tau,timeScale:timeScaleAt(spec,t),pose,twist:-.7*yaw,shoulderLift,arms,travel,groundShift,phases,flight:phases.every(p=>p==='swing'),contacts,params:g};
+ return {k,tau,timeScale:timeScaleAt(spec,t),pose,twist:-.7*yaw,pelvisYaw:yaw,shoulderLift,arms,travel,groundShift,phases,flight:phases.every(p=>p==='swing'),contacts,params:g};
 }
 /** Phase events of one leg within the cycle (fractions of a stride), for planning cuts and slow motion. */
 export function gaitEvents(spec:LocomotionSpec){

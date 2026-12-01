@@ -128,24 +128,27 @@ function rigAt(p:RigInput,{t,ts,sceneT}:CharacterClock){
  const arms=[-1,1].map(sign=>solveArm([sign*.42,1.99,0],goal(sign,sign===selSign),[sign*.7,-.8,.25])) as [ReturnType<typeof solveArm>,ReturnType<typeof solveArm>];
  const kneeCap=capOf(pose.legs);
  const legSwing=walk?w*.42:0;
- const base={pose,upper:{...upper,twist:0},arms,bounce,legSwing,extraLean,walk,w,selSign,stool,kneeCap,settle,startleK,breath,lying,touchK,groundK,seatK,squatK,stretchK,mood,look,headRotation,loco:undefined as LocomotionState|undefined,lift:undefined as LiftFrame|undefined};
+ // Realistic pelvis: forward bends are hip flexion, so it tilts with the whole trunk lean (rigid lathes: no step at the waist);
+ // on a seat or bed it rolls on its support instead of sinking into it or lifting off (rise keeps its rest low point).
+ const pelvisRise=look.realistic&&(pose.seat||lying)?realisticPelvisLow(look,pose)-realisticPelvisLow(look,upper):0;
+ const base={pose,upper:{...upper,twist:0},pelvis:{lean:upper.lean,yaw:0,rise:pelvisRise},arms,bounce,legSwing,extraLean,walk,w,selSign,stool,kneeCap,settle,startleK,breath,lying,touchK,groundK,seatK,squatK,stretchK,mood,look,headRotation,loco:undefined as LocomotionState|undefined,lift:undefined as LiftFrame|undefined};
  // Barbell lift (workout.exercise): the rep cycle drives legs and trunk, both hands are IK-locked to the bar grip.
  if(p.workout?.exercise&&!p.locomotion){
   const lift=liftFrame(p.workout.exercise,t,p.workout),lu={offset:lift.pose.offset,lean:lift.pose.lean};
   const pole=(sign:number):V3=>p.workout!.exercise==='squat'?[sign*.4,-1,-.6]:p.workout!.exercise==='benchPress'?[sign*1,-.2,-.4]:[sign*.7,-.8,.25];
   const liftArms=[-1,1].map((sign,i)=>solveArm([sign*.42,1.99,0],lift.hands[i],pole(sign))) as typeof arms;
-  return {...base,pose:lift.pose,upper:{...lu,twist:0},arms:liftArms,bounce:0,legSwing:0,walk:false,stool:undefined,kneeCap:capOf(lift.pose.legs),lift};
+  return {...base,pose:lift.pose,upper:{...lu,twist:0},pelvis:{lean:lu.lean,yaw:0,rise:0},arms:liftArms,bounce:0,legSwing:0,walk:false,stool:undefined,kneeCap:capOf(lift.pose.legs),lift};
  }
  // Gait cycle (Locomotion.ts) takes over legs, pelvis, trunk and arms while active; the body has no extra bounce so stance feet stay locked.
  const loco=p.locomotion&&posture==='stand'?locomotionState(p.locomotion,sceneT):undefined;
  if(!loco)return base;
- return {...base,pose:loco.pose,upper:{offset:loco.pose.offset,lean:loco.pose.lean,twist:loco.twist},arms:loco.arms,bounce:0,legSwing:0,walk:false,kneeCap:capOf(loco.pose.legs),loco};
+ return {...base,pose:loco.pose,upper:{offset:loco.pose.offset,lean:loco.pose.lean,twist:loco.twist},pelvis:{lean:loco.pose.lean,yaw:loco.pelvisYaw,rise:0},arms:loco.arms,bounce:0,legSwing:0,walk:false,kneeCap:capOf(loco.pose.legs),loco};
 }
 /** Pure blend of the action-driven parts of two rigs (k=0 → a, k=1 → b); arms and hands are blended upstream by IK targets. */
-export function blendRig<R extends {pose:BodyPose,upper:{offset:V3,lean:number,twist:number},bounce:number,legSwing:number,headRotation:V3}>(a:R,b:R,k:number):R{
+export function blendRig<R extends {pose:BodyPose,upper:{offset:V3,lean:number,twist:number},pelvis:{lean:number,yaw:number,rise:number},bounce:number,legSwing:number,headRotation:V3}>(a:R,b:R,k:number):R{
  const n=(x:number,y:number)=>x+(y-x)*k;
  const legs=b.pose.legs.map((l,i)=>{const m=a.pose.legs[i];return {...l,hip:lerp3(m.hip,l.hip,k),knee:lerp3(m.knee,l.knee,k),ankle:lerp3(m.ankle,l.ankle,k),toe:lerp3(m.toe,l.toe,k)};}) as BodyPose['legs'];
- return {...b,pose:{...b.pose,offset:lerp3(a.pose.offset,b.pose.offset,k),lean:n(a.pose.lean,b.pose.lean),legs},upper:{offset:lerp3(a.upper.offset,b.upper.offset,k),lean:n(a.upper.lean,b.upper.lean),twist:n(a.upper.twist,b.upper.twist)},bounce:n(a.bounce,b.bounce),legSwing:n(a.legSwing,b.legSwing),headRotation:lerp3(a.headRotation,b.headRotation,k)};
+ return {...b,pose:{...b.pose,offset:lerp3(a.pose.offset,b.pose.offset,k),lean:n(a.pose.lean,b.pose.lean),legs},upper:{offset:lerp3(a.upper.offset,b.upper.offset,k),lean:n(a.upper.lean,b.upper.lean),twist:n(a.upper.twist,b.upper.twist)},pelvis:{lean:n(a.pelvis.lean,b.pelvis.lean),yaw:n(a.pelvis.yaw,b.pelvis.yaw),rise:n(a.pelvis.rise,b.pelvis.rise)},bounce:n(a.bounce,b.bounce),legSwing:n(a.legSwing,b.legSwing),headRotation:lerp3(a.headRotation,b.headRotation,k)};
 }
 /** Treadmill-style ground strip that scrolls backwards at the gait speed, so locked stance feet stay fixed on it. */
 const GaitGround:React.FC<{shift:number,opacity:number}>=({shift,opacity})=>{
@@ -255,7 +258,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const frame=useCurrentFrame(),{fps}=useVideoConfig(),appear=useEntityAppearFrame();
  const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset});
  const {t,sceneT}=clock;
- const {pose:rigPose,upper,arms,bounce,legSwing,groundK,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
+ const {pose:rigPose,upper,pelvis,arms,bounce,legSwing,groundK,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
  const K=look.realistic?REALISTIC_LEG_SCALE:1,supportK=lift?.bench?1:postureWeight(x=>x==='lie',posture,postureFrom,settle);
  // Realistic lying: the trunk rests on the bed top (lieHeight) and the longer legs lie on it; the cartoon is unchanged.
  const lieH=lieHeight??LIE_HEIGHT,bed=K!==1&&!lift?.bench&&(posture==='lie'||postureFrom==='lie')?realisticLieSupport(look,K,lieH):undefined;
@@ -310,7 +313,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    <mesh position={[0,(top-.10)/2,0]}><cylinderGeometry args={[.06,.07,top-.10,16]}/>{mat('#3f4756')}</mesh>
    <mesh position={[0,.02,0]}><cylinderGeometry args={[.28,.30,.04,28]}/>{mat('#3f4756')}</mesh>
   </group>;})()}
-  {look.realistic?<group position={[PIVOT[0]+pose.offset[0],PIVOT[1]+pose.offset[1],PIVOT[2]+pose.offset[2]]} rotation={[pose.lean,0,0]}>{/* Sculpted pelvis continuing the trunk lathe (same section, shallower), tilted with the posture. */}<mesh position={[-PIVOT[0],TORSO_BASE-PIVOT[1],-PIVOT[2]]} scale={[1,1,PELVIS_DEPTH*.27*look.torso[1]*(1+.075*breath)*.8/(.49*look.torso[0]*look.chest)]} renderOrder={ro(skinAlpha('pelvis'))}><latheGeometry args={[pelvisPoints(.49*look.torso[0]*look.chest),40]}/>{mat(shorts,skinAlpha('pelvis'))}</mesh></group>:ball(hipCenter,[.38,.24,.29],shorts,skinAlpha('pelvis'))}
+  {look.realistic?<group position={[PIVOT[0]+pose.offset[0],PIVOT[1]+pose.offset[1]+pelvis.rise,PIVOT[2]+pose.offset[2]]} rotation={[pelvis.lean,pelvis.yaw,0]}>{/* Sculpted pelvis continuing the trunk lathe (same section, shallower), tilted with the trunk and yawed with the hip line. */}<mesh position={[-PIVOT[0],TORSO_BASE-PIVOT[1],-PIVOT[2]]} scale={[1,1,PELVIS_DEPTH*.27*look.torso[1]*(1+.075*breath)*.8/(.49*look.torso[0]*look.chest)]} renderOrder={ro(skinAlpha('pelvis'))}><latheGeometry args={[pelvisPoints(.49*look.torso[0]*look.chest),40]}/>{mat(shorts,skinAlpha('pelvis'))}</mesh></group>:ball(hipCenter,[.38,.24,.29],shorts,skinAlpha('pelvis'))}
   {shown.filter(m=>m.f.region==='pelvis').map(m=>drawMuscle(m))}
   {pose.legs.map((leg,i)=>{const sign=i?1:-1;const swing=sign*legSwing;const rel=(p:V3):V3=>[p[0]-leg.hip[0],p[1]-leg.hip[1],p[2]-leg.hip[2]];
    return <group key={sign} position={leg.hip} rotation={[swing,0,0]}>

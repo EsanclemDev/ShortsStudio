@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {cartoonRig,realisticLegs,realisticSeatTop,realisticBackGap,realisticLieSupport,realisticPelvisLow,postureWeight,LIMB_R} from '../../src/engine/characters/CartoonCharacter3D';
 import {REALISTIC_LEG_SCALE,bodyLook} from '../../src/engine/characters/Appearance';
 import {soleBottom,SOLE_DROP} from '../../src/engine/characters/RealisticShoe';
-import {seatPose,upperToLocal,headCenterY,LIE_HEIGHT,type Posture} from '../../src/engine/characters/BodyPosture';
-import {TORSO_BASE,TORSO_PROFILE} from '../../src/engine/characters/SculptedTorso';
+import {seatPose,upperToLocal,headCenterY,LIE_HEIGHT,PIVOT,POSTURES,BODY_LANDMARKS,type Posture} from '../../src/engine/characters/BodyPosture';
+import {TORSO_BASE,TORSO_PROFILE,PELVIS_PROFILE,PELVIS_DEPTH} from '../../src/engine/characters/SculptedTorso';
 // Personaje realista (piernas ×REALISTIC_LEG_SCALE): pies en el suelo, asiento bajo los glúteos con la base en el suelo, tumbado sobre el apoyo; el cartoon no cambia.
 const K=REALISTIC_LEG_SCALE,look=bodyLook({realism:'realistic'}),LR=LIMB_R*look.limb,kR=LR*look.thigh*.78,gap=realisticBackGap(bodyLook({}).torso[1],look.torso[1]);
 assert.ok(gap>.05&&gap<.1,`espalda realista menos profunda que la cartoon (${gap.toFixed(3)})`);
@@ -40,6 +40,40 @@ for(const h of [.3,LIE_HEIGHT,.9])for(const s of [0,.6,1.2,3]){const x=at('lie',
  let head=Infinity;for(const [cy,cz,ry,rz] of [[.02,0,.64,.55],[.24,-.06,.47,.55]])for(let k=0;k<72;k++){const f=k/72*2*Math.PI;head=Math.min(head,upperToLocal([0,hy+(cy+ry*Math.cos(f))*look.head,(cz+rz*Math.sin(f))*look.head],up)[1]);}
  assert.ok(Math.abs(head+lift-(h+bed.pillow))<.01,`tumbado h=${h}: cabeza sobre la almohada (${(head+lift-h-bed.pillow).toFixed(3)})`);
  assert.ok(bed.pillow>.05&&bed.pillow<.2&&bed.zHead<upperToLocal([0,hy,0],up)[2]-.2,'almohada y cabecero bajo la cabeza');}
+// Cintura (tronco ↔ pelvis esculpidos): en cualquier postura y acción el borde abierto del tronco queda dentro de la pelvis (sin hueco)
+// y la cinturilla no sobresale del tronco más que de pie en reposo (sin escalón). La pelvis lleva toda la inclinación del tronco (flexión de cadera),
+// gira con la línea de caderas al andar (contra-rotación respecto a los hombros) y, sentada o tumbada, rueda sobre su apoyo sin hundirse ni despegarse.
+{type F={offset:number[],lean:number,yaw:number};type Prof=readonly (readonly [number,number])[];
+ const tz=D*.8/W,pz=PELVIS_DEPTH*tz;
+ const toLocal=(p:number[],f:F)=>{const d=p.map((v,i)=>v-PIVOT[i]),cy=Math.cos(f.yaw),sy=Math.sin(f.yaw),a=[d[0]*cy+d[2]*sy,d[1],-d[0]*sy+d[2]*cy],c=Math.cos(f.lean),s=Math.sin(f.lean);return [PIVOT[0]+f.offset[0]+a[0],PIVOT[1]+f.offset[1]+a[1]*c-a[2]*s,PIVOT[2]+f.offset[2]+a[1]*s+a[2]*c];};
+ const toFrame=(p:number[],f:F)=>{const d=p.map((v,i)=>v-PIVOT[i]-f.offset[i]),c=Math.cos(f.lean),s=Math.sin(f.lean),a=[d[0],d[1]*c+d[2]*s,-d[1]*s+d[2]*c],cy=Math.cos(f.yaw),sy=Math.sin(f.yaw);return [PIVOT[0]+a[0]*cy-a[2]*sy,PIVOT[1]+a[1],PIVOT[2]+a[0]*sy+a[2]*cy];};
+ const radAt=(pr:Prof,y:number)=>{for(let i=1;i<pr.length;i++){const [r0,y0]=pr[i-1],[r1,y1]=pr[i];if(y0!==y1&&(y-y0)*(y-y1)<=0)return r0+(r1-r0)*(y-y0)/(y1-y0);}return undefined;};
+ // distancia por fuera de un torno elíptico (marco f); fuera de su altura cuenta como `miss`
+ const out=(p:number[],f:F,pr:Prof,zr:number,miss:number)=>{const q=toFrame(p,f),R=radAt(pr,q[1]-TORSO_BASE),x=q[0]-PIVOT[0],z=q[2]-PIVOT[2];if(R===undefined)return miss;const rho=Math.hypot(x,z/zr);return Math.hypot(x,z)*(1-R*W/rho);};
+ const ring=(r:number,y:number,zr:number,f:F,k:number)=>{const a=k/64*2*Math.PI;return toLocal([PIVOT[0]+Math.cos(a)*r*W,TORSO_BASE+y,PIVOT[2]+Math.sin(a)*r*W*zr],f);};
+ const seam=(r:ReturnType<typeof cartoonRig>)=>{const torso={offset:r.upper.offset,lean:r.upper.lean,yaw:r.upper.twist},pelvis={offset:[r.pose.offset[0],r.pose.offset[1]+r.pelvis.rise,r.pose.offset[2]],lean:r.pelvis.lean,yaw:r.pelvis.yaw};let hole=-1,step=-1;
+  for(let k=0;k<64;k++){hole=Math.max(hole,out(ring(TORSO_PROFILE[0][0],TORSO_PROFILE[0][1],tz,torso,k),pelvis,PELVIS_PROFILE,pz,1));
+   for(const y of [.16,.18,.2,.215])step=Math.max(step,out(ring(radAt(PELVIS_PROFILE,y)!,y,pz,pelvis,k),torso,TORSO_PROFILE,tz,0));}return {hole,step};};
+ const R=(inp:object,s:number)=>cartoonRig({...inp,appearance:{realism:'realistic'}},{t:s,ts:s,sceneT:s});
+ const rest=seam(R({},3));assert.ok(rest.hole<-.02&&rest.step<.05,`de pie: cintura cerrada (${rest.hole.toFixed(3)}/${rest.step.toFixed(3)})`);
+ const T=[0,.5,1,1.5,2,2.5,3],cases:[string,object,number[]][]=[];
+ for(const po of POSTURES)cases.push([po,{posture:po,postureFrom:'stand'},T]);
+ for(const lm of BODY_LANDMARKS)for(const po of ['stand','sit','sitCrossLegs','lie','kneel'])cases.push([`${po}+${lm}`,{posture:po,bodyTouch:lm},T]);
+ for(const g of ['walk','jog','run'])cases.push([g,{locomotion:{gait:g}},Array.from({length:40},(_,i)=>i*.05)]);
+ for(const a of ['climb','explain','think','wave','walk'])cases.push([a,{action:a},T]);
+ for(const ex of ['squat','deadlift','benchPress','overheadPress'])cases.push([ex,{workout:{reps:3,period:2,exercise:ex}},T]);
+ cases.push(['explain→walk',{action:'walk',actionFrom:'explain',actionBlend:.5,locomotion:{gait:'walk'}},T]);
+ for(const [n,inp,ts] of cases)for(const s of ts){const r=R(inp,s),m=seam(r);
+  assert.ok(m.hole<.01,`${n} t=${s}: hueco en la cintura (borde del tronco ${m.hole.toFixed(3)} fuera de la pelvis)`);
+  assert.ok(m.step<rest.step+.035,`${n} t=${s}: escalón en la cintura (${m.step.toFixed(3)} > ${(rest.step+.035).toFixed(3)})`);
+  if(r.pose.seat||r.lying){const low=realisticPelvisLow(look,{offset:[r.pose.offset[0],r.pose.offset[1]+r.pelvis.rise,r.pose.offset[2]],lean:r.pelvis.lean});
+   assert.ok(Math.abs(low-realisticPelvisLow(look,r.pose))<1e-9,`${n}: la pelvis rueda sobre el apoyo sin hundirse ni despegarse`);}
+  if(r.loco){const [l,rt]=r.pose.legs,hipYaw=Math.atan2(-(rt.hip[2]-l.hip[2]),rt.hip[0]-l.hip[0]);
+   assert.ok(Math.abs(r.pelvis.yaw-hipYaw)<1e-9,`${n}: la pelvis gira con la línea de caderas`);
+   assert.ok(Math.abs(r.pelvis.yaw)<1e-6||Math.sign(r.upper.twist)===-Math.sign(r.pelvis.yaw),`${n}: tronco en contra-rotación respecto a la pelvis`);}}
+ // Antes la pelvis no seguía la inclinación de actuación: al tocarse el pie de pie quedaba un escalón de ~0,13.
+ const touch=R({posture:'stand',bodyTouch:'foot'},3);assert.ok(touch.upper.lean-touch.pose.lean>.3&&Math.abs(touch.pelvis.lean-touch.upper.lean)<1e-9,'tocarse el pie: la pelvis acompaña la flexión del tronco');
+}
 // Cartoon (K=1): pose idéntica y sin elevación.
 for(const posture of ['stand','sit','squat','lie'] as const){const r=cartoonRig({posture},{t:3,ts:3,sceneT:3}),c=realisticLegs(r.pose,1,r.groundK,1,kR);assert.equal(c.pose,r.pose);assert.equal(c.legLift,0);}
 // De pie el realista sigue igual que antes: elevación = toe·(K−1)… − SOLE_DROP.
