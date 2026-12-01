@@ -13,6 +13,7 @@ const { captions } = require(path.join(ROOT, 'desktop/audio.cjs'));
 const { place, BOUNDS } = require(path.join(ROOT, 'desktop/cartoon-organ-placement.cjs'));
 const { VOICE_MATEO } = require(path.join(ROOT, 'desktop/channels.cjs'));
 const studio = require(path.join(ROOT, 'tools/studio/studio.cjs'));
+const { keepGestures } = require(path.join(ROOT, 'desktop/camera-director.cjs'));
 const CHANNEL = studio.channel('el-cuerpo-en-claro');
 
 const FPS = 30, SIZE = 3.4, MODEL = 'eleven_v4';
@@ -140,9 +141,11 @@ export function compose(script, words, audioBase) {
     camera = { ...camera, position: camera.position.map((v, k) => k === 1 ? v + LIFT : v), lookAt: camera.lookAt.map((v, k) => k === 1 ? v + LIFT : v),
       tracks: camera.tracks.map(t => ({ ...t, keyframes: t.keyframes.map(f => ({ ...f, value: Array.isArray(f.value) ? f.value.map((v, k) => k === 1 ? v + LIFT : v) : f.value })) })) };
     for (const e of entities) if (e.type === 'anatomy' && e.props.position) e.props.position = e.props.position.map((v, k) => k === 1 ? v + LIFT : v);
-    return { id: 'scene-' + (i + 1), start: Math.round(start * 1000) / 1000, end: Math.round(end * 1000) / 1000, presentation: 'clean', look: 'cinematic',
+    const scene = { id: 'scene-' + (i + 1), start: Math.round(start * 1000) / 1000, end: Math.round(end * 1000) / 1000, presentation: 'clean', look: 'cinematic',
       accent: ACCENT[i % ACCENT.length], environment: 'studio', camera,
       transition: { type: 'cut', durationInFrames: 1 }, entities };
+    keepGestures(scene, long ? 16 / 9 : 9 / 16);   // la mano que señala o saluda nunca queda cortada: aleja la cámara lo mínimo
+    return scene;
   });
   const video = {
     schemaVersion: 1, id: 'claude-' + script.slug, title: script.title, fps: FPS, width: long ? 1920 : 1080, height: long ? 1080 : 1920, duration,

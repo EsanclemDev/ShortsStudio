@@ -94,3 +94,20 @@ test('initial framing repairs only failing actor scenes and keeps the AI angle',
  const legacy={video:{scenes:[scene(closeLow)]}};camera.apply(legacy);assert.deepEqual(legacy.video.scenes[0].camera,closeLow);
  const opted={video:{scenes:[scene(closeLow)]}};camera.apply(opted,{actors:true});assert.notDeepEqual(opted.video.scenes[0].camera,closeLow);
 });
+
+test('realistic standing actor is taller (legs ×1.45) and gestures stay in frame',()=>{
+ const base=spatial.actorShape({visualStyle:'cartoon3d'},3.4),tall=spatial.actorShape({visualStyle:'cartoon3d',appearance:{realism:'realistic'}},3.4),top=s=>Math.max(...s.head.map(p=>p[1]));
+ assert.ok(Math.abs(top(tall)-top(base)-.3375)<1e-9,'cabeza 0,3375 más alta a size 3,4');
+ assert.equal(Math.min(...tall.body.map(p=>p[1])),Math.min(...base.body.map(p=>p[1])),'los pies siguen en el suelo');
+ assert.deepEqual(spatial.actorShape({visualStyle:'cartoon3d',posture:'sit',appearance:{realism:'realistic'}},3.4),spatial.actorShape({visualStyle:'cartoon3d',posture:'sit'},3.4),'sentado sin cambios');
+ // Plano cerrado con la mano que señala fuera por la derecha (point → talk): la regla mueve la cámara lo mínimo.
+ const presenter=actor({action:'point',size:3.4,appearance:{realism:'realistic'}},{tracks:[{property:'action',keyframes:[{time:0,value:'point'},{time:2,value:'talk',easing:'step'}]}]});
+ const tight={mode:'static',position:[.63,2.84,5.3],lookAt:[0,2.74,0],tracks:[{property:'position',keyframes:[{time:0,value:[.63,2.84,5.3]},{time:4,value:[.4,2.79,4.6],easing:'easeInOut'}]}]};
+ const s=scene(tight,[presenter]),r=camera.keepGestures(s);
+ assert.equal(r.code,'GESTURE_FRAMED');assert.ok(r.dolly<1.3&&Math.abs(r.truck)<=.6,'movimiento acotado');
+ assert.equal(camera.keepGestures(s),null,'idempotente: ya encuadrado');
+ assert.equal(s.camera.tracks[0].keyframes.length,2,'conserva el acercamiento');
+ // Plano general: nada que corregir; plano detalle (closeUp): no se toca.
+ assert.equal(camera.keepGestures(scene({mode:'static',position:[0,2,9],lookAt:[0,1.8,0]},[presenter])),null);
+ assert.equal(camera.keepGestures(scene({...tight,mode:'closeUp'},[presenter])),null);
+});

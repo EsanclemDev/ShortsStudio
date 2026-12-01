@@ -224,3 +224,22 @@
 1. Mejoró: al cambiar de acción, piernas, tronco, rebote y cabeza del personaje realista se funden en 0,35 s (la zancada se cierra en vez de saltar).
 2. QA objetiva 40/40, sin frames oscuros; métricas de píxel sin cambios.
 3. Siguiente paso: encuadre que no corte la mano activa en `point` como regla general de cámara.
+
+## 2026-12-01 08:15, iteración 10: el encuadre no corta la mano del gesto (regla general de cámara)
+- **Qué:**
+  - `desktop/camera-director.cjs`: nueva regla `keepGestures(scene, aspect)`. Para cada personaje cartoon3d reúne la nube de brazos, manos y cabeza de **todas** las acciones de su pista `action` (p. ej. `point` → `talk`) y comprueba cada parada de cámara (posición base y keyframes). Si algo sale del cuadro (margen 6 % a los lados y arriba; abajo libre para cortar a la cintura), primero hace un travelling lateral (cámara y lookAt juntos, ≤ 0,6 u) y sólo después aleja la cámara desde el lookAt lo mínimo (pasos de 4 %, máx. ×1,8). No toca planos detalle (`closeUp`) ni cámaras con pista de lookAt. Es idempotente;
+  - `desktop/spatial.cjs`: `actorShape` aplica el alargamiento de piernas del modo realista (×1,45 entre tobillo y cadera; todo lo que está por encima sube 0,3375 u a tamaño 3,4) cuando el personaje está de pie. Antes el chequeo espacial veía el cuerpo realista 0,34 u más bajo de lo que se dibuja. Otras posturas quedan igual (pendiente 8);
+  - `tools/claude-studio/build.mjs`: aplica `keepGestures` a cada escena (9:16 y 16:9).
+- **Por qué:** pendiente 2 del encargo; en escaleras-reto-25-7-2 la escena 5 (`point`) cortaba la mano en el borde derecho y en la 7 el dedo quedaba pegado al borde.
+- **Medida** (props.json copiado a scratch; la regla aplicada a la copia, sin ejecutar `build.mjs` sobre la carpeta con ledgers):
+  - correcciones: escena 3 ×1,04 + 0,05 u; escena 4 ×1,08; escena 5 ×1,12 + 0,15 u; escena 7 sólo travelling 0,15 u; escenas 1, 2 y 6 sin cambios;
+  - visual: la mano que señala entra entera con el dedo visible en las escenas 5 y 7; el sujeto conserva casi su tamaño y no asoman los pies (una primera versión sólo con dolly llegaba a ×1,28 y dejaba las zapatillas cortadas abajo; se descartó);
+  - QA objetiva 40/40; pixel-metrics: motion mediana 9,01 → 8,30, peor escena 4,88 → 5,00, sin avisos.
+- **Capturas:** `docs/motor-v2/capturas/10-encuadre-gesto/` (`comparativa.png`: arriba antes, abajo después, escenas 5, 5, 7 y 4; `antes-`/`despues-contact-sheet.png`).
+- **Pruebas:** `desktop/camera-subject-framing.test.cjs`: altura del cuerpo realista, pies en el suelo, sentado sin cambios, corrección acotada en un plano cerrado con `point`, idempotencia, plano general y `closeUp` intactos. tsc OK, check-desktop 440/440, tools/check.mjs 52/52.
+- **Riesgos:** la mediana de movimiento baja un poco porque el sujeto ocupa algo menos en 4 escenas; la nube de brazos usa el rig compartido (no el brazo realista exacto) y es conservadora; el cambio en `actorShape` también afecta a la medición de encuadre del pipeline de escritorio, pero sólo para personajes con `realism: 'realistic'` (el cartoon por defecto no cambia).
+
+**Resumen:**
+1. Mejoró: regla general de cámara que mantiene en cuadro las manos de todas las acciones de la escena (travelling lateral antes que alejar); la mano de `point` ya no se corta.
+2. QA objetiva 40/40, sin frames oscuros; métricas de píxel estables (peor escena 5,00).
+3. Siguiente paso: pies con zapatilla modelada (suela, puntera, talón) en el modo realista.
