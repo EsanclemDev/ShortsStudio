@@ -58,7 +58,7 @@ export const Character3D: React.FC<Character3DProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const { camera, invalidate } = useThree();
+  const { camera, invalidate, advance } = useThree();
 
   const groupRef = useRef<THREE.Group>(null);
 
@@ -159,7 +159,9 @@ export const Character3D: React.FC<Character3DProps> = ({
 
       texture.needsUpdate = true;
 
-      invalidate();
+      // Al renderizar, ThreeCanvas usa frameloop "never" y sólo avanza al cambiar de frame (antes de que cargue esta imagen):
+      // invalidate() no pinta y la captura mostraría la textura del frame anterior. advance() pinta ya.
+      advance(performance.now());
 
       finish();
     };
@@ -182,7 +184,7 @@ export const Character3D: React.FC<Character3DProps> = ({
 
       finish();
     };
-  }, [svg, canvas, texture, invalidate]);
+  }, [svg, canvas, texture, advance]);
 
   useLayoutEffect(() => {
     if (!groupRef.current) {

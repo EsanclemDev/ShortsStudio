@@ -19,3 +19,10 @@ test('shootAll marca fallos: frame fuera de composición y error de render',asyn
  assert.deepEqual(fr.map(f=>f.status),['ok','failed']);assert.equal(fr[1].error,'boom');
  fs.rmSync(dir,{recursive:true,force:true});
 });
+// Al renderizar, ThreeCanvas va con frameloop "never": una textura que se actualiza en un onload asíncrono debe pintar con advance(),
+// o la captura dispersa (shootAll/renderFrames) muestra la pose del frame capturado antes (gesto «surprised» en vez de reposo).
+test('Character3D pinta con advance() tras cargar la textura del muñeco 2D',()=>{
+ const src=fs.readFileSync(path.join(__dirname,'..','src/engine/characters/Character3D.tsx'),'utf8');
+ const onload=src.slice(src.indexOf('image.onload'),src.indexOf('image.onerror'));
+ assert.match(onload,/needsUpdate = true;[\s\S]*advance\(/);
+});
