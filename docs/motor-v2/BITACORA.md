@@ -76,3 +76,26 @@
 1. Mejoró: tronco realista continuo y esculpido (lathe) sin costuras, con cintura y pecho definidos.
 2. QA objetiva 40/40, sin frames oscuros; métricas de píxel sin cambios relevantes.
 3. Siguiente paso: hombros/deltoides y trapecio continuos con el tronco (brazo que nace del perfil) y manos con dedos (PLAN, punto 4).
+
+## 2026-12-01 02:10, iteración 4: manos con dedos del personaje realista
+- **Qué:** `src/engine/characters/RealisticHand.ts` + `CartoonCharacter3D.tsx`. Sólo con `appearance.realism: 'realistic'` (el cartoon por defecto sigue con su mano esférica), la mano pasa de dos elipsoides (manopla) a **palma + cuatro dedos de dos falanges + pulgar**:
+  - orientada por el antebrazo (codo→muñeca), con longitud de mano = 0,7 × antebrazo;
+  - flexión relajada (dedos algo curvados hacia la palma) y pulgar en el lado medial;
+  - función pura `handShape()`, determinista y sin dependencia del tiempo.
+- **Por qué:** siguiente paso de la iteración 3 (PLAN, punto 4). Las manoplas eran lo que más delataba el muñeco en planos medios con gesto.
+- **Medida** (escaleras-reto-25-7-2, 35 capturas):
+  - visual: las manos se leen como manos (dedos y pulgar visibles) en todas las escenas, también con el brazo levantado; sin regresiones en el contact sheet;
+  - pixel-metrics: luminancia y contraste iguales; bordes +0,002 a +0,018 en las escenas con manos; motion mediana 8,57 → 9,07; sin frames oscuros;
+  - QA objetiva (`tools/studio/qa.cjs`): 40/40 antes y después.
+- **Capturas:** `docs/motor-v2/capturas/04-manos-dedos/` (`antes-*` y `despues-*`: contact sheet, frames 001-3, 004-3 y 005-1; `comparativa-manos.png` antes a la izquierda).
+- **Pruebas:** `tools/ai/realistic-hand-smoke.ts` (registrado en tools/check.mjs). Resultados: tsc OK, check-desktop PASSED, tools/check.mjs 51/51.
+- **Riesgos:**
+  - pose de mano única (relajada): no hay puño, mano abierta ni agarre; con objetos en la mano (botella, mancuerna) los dedos pueden atravesarlos;
+  - con el antebrazo apuntando justo hacia arriba el giro de la mano lo fija `setFromUnitVectors` (estable, pero no controlado);
+  - +11 mallas por mano; el render de 35 capturas no se notó más lento.
+- **Nota de medida:** no se volvió a ejecutar `build.mjs` (no ha cambiado desde la iteración 3, así que `props.json` ya estaba al día); así no se reescribe la carpeta con ledgers de publicación.
+
+**Resumen:**
+1. Mejoró: manos realistas con palma, dedos articulados y pulgar en lugar de manoplas (sólo modo realista).
+2. QA objetiva 40/40, sin frames oscuros; bordes y movimiento ligeramente al alza.
+3. Siguiente paso: poses de mano por acción (puño en flex/bicepsCurl/climb, mano abierta en wave/explain, agarre con objetos) y hombros/deltoides continuos con el tronco.
