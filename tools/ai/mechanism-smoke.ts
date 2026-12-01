@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {execFile} from 'node:child_process';
+import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -45,12 +45,12 @@ assert.deepEqual(airflowPoint('cyclone',.3,2,1,1,true),airflowPoint('cyclone',.3
 const cat=JSON.stringify(buildCapabilityCatalog());
 assert.match(cat,/"airflow"/);assert.match(cat,/colorShift/);assert.match(cat,/cutaway/);
 
-// Pixel determinism: two renders of the same frame are byte-identical (skip with --no-render). Both stills run in parallel.
-async function renderCheck(){
+// Pixel determinism: two renders of the same frame are byte-identical (skip with --no-render).
+if(!process.argv.includes('--no-render')){
  const dir=mkdtempSync(join(tmpdir(),'ss-mechanism-'));
  try{const props=join(dir,'props.json');writeFileSync(props,JSON.stringify({video:mechanismVideo()}));
-  const shot=(n:string)=>new Promise<string>((ok,ko)=>{const out=join(dir,n+'.png');execFile(process.platform==='win32'?'npx.cmd':'npx',['remotion','still','src/index.ts','ConfigurableVideo',out,'--props='+props,'--frame=75','--image-format=png','--log=error'],{shell:process.platform==='win32',timeout:300000},(e,so,se)=>{if(e){process.stderr.write(String(so)+String(se));return ko(e);}ok(createHash('sha256').update(readFileSync(out)).digest('hex'));});});
-  const [h1,h2]=await Promise.all([shot('a'),shot('b')]);assert.equal(h1,h2,'two renders of frame 75 must be identical');
+  const shot=(n:string)=>{const out=join(dir,n+'.png');execFileSync(process.platform==='win32'?'npx.cmd':'npx',['remotion','still','src/index.ts','ConfigurableVideo',out,'--props='+props,'--frame=75','--image-format=png','--log=error'],{stdio:'inherit',shell:process.platform==='win32',timeout:300000});return createHash('sha256').update(readFileSync(out)).digest('hex');};
+  const h1=shot('a'),h2=shot('b');assert.equal(h1,h2,'two renders of frame 75 must be identical');
  }finally{rmSync(dir,{recursive:true,force:true});}
 }
-(process.argv.includes('--no-render')?Promise.resolve():renderCheck()).then(()=>console.log('mechanism-smoke ok'),e=>{console.error(e);process.exit(1);});
+console.log('mechanism-smoke ok');
