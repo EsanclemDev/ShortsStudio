@@ -297,3 +297,23 @@
 1. Mejoró: el personaje realista sube escalones procedurales con flexión real de cadera y rodilla; ya no parece correr en el sitio.
 2. QA objetiva 40/40, sin frames oscuros; métricas de píxel estables.
 3. Siguiente paso: cámara con inercia y profundidad de campo determinista en planos cerrados (pendiente 5).
+
+## 2026-12-01 12:20, iteración 14: cámara con inercia y profundidad de campo en planos cerrados (`look: 'cinematic'`)
+
+- **Qué:**
+  - `KeyframeEngine.sampleInertial`: suavizado gaussiano centrado (sin retraso respecto a la voz) de los tracks de cámara; nunca cruza un keyframe `step`, así que los cortes siguen siendo cortes. Función pura del tiempo (determinista);
+  - `ConfiguredCamera`: con `look: 'cinematic'` la posición usa σ = 0,12 s y el `lookAt` σ = 0,16 s (el operador sigue al sujeto con algo de retraso aparente). Además añade un `EffectComposer` con desenfoque de lente de capa fina enfocado al `lookAt` y el tone mapping ACES del renderer (el composer lo desactiva). `dofStrength(distancia)`: 0 en planos medio y general (≥ 7), sube con el acercamiento hasta 12 px (sin saltos);
+  - `src/videos/bridge/lensblur.ts` pasa a `src/engine/effects/lensblur.ts` (lo reutilizan Bridge y el motor). El look por defecto (cartoon de la app) no cambia.
+- **Por qué:** pendiente 5 del encargo (PLAN.md, puntos 3 y 7).
+- **Medida** (props.json de escaleras-reto-25-7-2 copiado a scratch, sin ejecutar build.mjs):
+  - pixel-metrics: brillo medio igual (± 0,6), contraste igual, sin `darkStart` ni avisos; motion mediana 10,61 → 10,24 (cámara más suave);
+  - con el fondo de degradado liso el desenfoque apenas se ve; con desenfoque forzado (prueba de un fotograma, revertida) el órgano en foco queda nítido y el cuerpo de detrás se suaviza: el efecto está activo y es determinista (patrón fijo, sin ruido).
+  - QA objetiva: 34/40 antes y después. `subjectFraming` se calcula sólo desde props (no depende de este cambio): las escenas 2-5 son los acercamientos al órgano (commit ac0eac8) que dejan la cabeza fuera por arriba a propósito.
+- **Capturas:** `docs/motor-v2/capturas/14-camara-inercia-dof/` (`antes/despues-contact-sheet.png`, `antes-despues-primer-plano.png`, `prueba-dof-forzado.png`).
+- **Pruebas:** `tools/ai/camera-inertia-smoke.ts` (sin retraso, llega al destino, aceleración más suave que los keyframes, un corte sigue siendo corte, determinismo, DOF sólo en planos cerrados). tsc OK, check-desktop 442/0, tools/check.mjs 55/55.
+- **Riesgos:** render algo más lento en look cinematic (dos pasadas de convolución + multisampling 4); la QA objetiva marca 34/40 en este guion por los primeros planos de órgano (regla de encuadre frente a intención del plano: decidir si `framing` debe aceptar planos de órgano); la inercia sólo actúa en cámaras con tracks.
+
+**Resumen:**
+1. Mejoró: la cámara cinematográfica acelera y frena con suavidad y los planos cerrados ganan profundidad de campo determinista.
+2. Sin frames oscuros ni cambio de brillo; suites en verde.
+3. Siguiente paso: personaje 2D profesional (pendiente 6).
