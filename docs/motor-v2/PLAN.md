@@ -74,3 +74,11 @@ Prioridad por impacto visual (reordénala si las capturas dicen otra cosa):
   - [C] `mechanism-smoke`: stills en paralelo sobre un bundle compartido (sin carrera de rspack).
   - [C] Medir c=6 frente a c=4 con la máquina libre (pendiente).
   - [A] Comparación de renders con tolerancia ±1 nivel en escenas con `GaitGround` (no determinismo de ANGLE, no del código).
+
+### Estado tras la iteración 21 (2026-12-01)
+- Hecho: banda del hook en plano de partida y escenas sin órgano (alejar durante el hook y volver), mechanism-smoke con bundle compartido (14 → 3,6 s).
+- Siguientes:
+  - [A] `keepGestures` cuando la cámara lleva pista de `lookAt`.
+  - [A] Vuelta tras el hook con duración proporcional al salto de distancia (hoy 0,6 s fijos).
+  - [C] Medir c=6 frente a c=4 con la máquina libre.
+  - [A] Comparación de renders con tolerancia ±1 nivel en escenas con `GaitGround`.

@@ -448,3 +448,17 @@
 1. Mejoró: suites ~35 % más rápidas, benchmark de la freidora 6,7 → 4,5 s y el runner ya no repite captura ni render al reanudar; QA objetiva 40/40 en los guiones que daban 32–36 (fallo de medida de la cabeza realista).
 2. 2D con el órgano grande al lado por defecto, sin pelo bajo la cifra ni cara bajo el hook; realista sin segundo glúteo, con glúteo redondo, banco musculado correcto y tráquea bajo la barbilla.
 3. Siguiente: regla del hook también en planos de partida y escenas sin órgano; `keepGestures` con pista de `lookAt` (manos que rozan el borde lateral); stills de mechanism-smoke en paralelo con bundle compartido.
+
+## Iteración 21 (2026-12-01 17:09–17:25, ventana corta)
+- **Cambios:**
+  - **[C] mechanism-smoke** (`tools/ai/mechanism-smoke.ts`): empaqueta una vez con `bundle-cache.mjs` y renderiza los dos stills de determinismo con `renderStill` en paralelo sobre el mismo `serveUrl` (sin carrera de rspack). 14 → 3,6 s en caliente; 13,5 s con caché fría. Hashes idénticos en 4 ejecuciones.
+  - **[A/B] Banda del hook en la escena 1** (`tools/claude-studio/build.mjs`): en escenas sin órgano con `shot()`, mientras se ve el hook la cámara retrocede por su eje (`hookFit`) lo justo para que coronilla y manos (`handPoints`) queden bajo `hookBand` y los pies sobre la franja de subtítulos (`subTop`, 2 líneas estimadas: `shortcut`); al acabar el hook vuelve al plano original en 0,6 s (`hookReturn`, `sampleKeys`). Plano medio: sólo sube. Plano de partida con órgano: sube a la banda (`bandLift` con puntos). Escenas 2+ y 16:9 idénticas.
+  - Primer intento descartado (visto en captura): subir la cámara sin alejar → pies tras los subtítulos; segundo: alejar toda la escena → personaje pequeño tras el hook.
+- **Medida:** escaleras-reto-25-7-2 recompuesto en scratch con `compose()` y captions en caché (sin voz, sin build.mjs sobre la carpeta con ledgers): sólo cambia `scene-1` en 3D (2D idéntico en este guion). QA objetiva 40/40 antes y después; 35/35 capturas en 9–13 s. Capturas: `docs/motor-v2/capturas/36-hook-plano-partida/`.
+- **Pruebas:** `desktop/organ-push-framing.test.cjs` (hook de 5 y 6 líneas × 3D/2D × 6 acciones, pies sobre subtítulos, vuelta exacta al plano sin hook tras hookEnd+0,6 s). check-desktop 473/473, tsc OK, tools/check.mjs 58/58.
+- **Riesgos:** con hook largo el personaje ocupa ~23 % del alto durante el hook y la vuelta (z≈17 → 7 en 0,6 s) es un empuje rápido; si la escena 1 acaba antes de hookEnd+0,6 s se queda alejada; hasta ~60 keyframes de cámara más en la escena 1. Sin cambios en `tools/studio/run.mjs`/`studio-runner-cache.test.cjs` (había cambios sin commit de otra sesión; no se tocaron).
+
+**Resumen:**
+1. mechanism-smoke 14 → 3,6 s con salida idéntica.
+2. La escena 1 ya no pisa la cabeza con el hook ni tapa los pies con subtítulos; después recupera su plano.
+3. Siguiente: `keepGestures` con pista `lookAt`; empuje de vuelta más suave si el salto de distancia es grande; medir c=6 vs c=4.
