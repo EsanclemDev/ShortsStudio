@@ -79,6 +79,7 @@ async function advance(job, { dry, by }) {
       J.stage(job, 'visual_qa', { status: 'pending_judgement', objective: obj.score, propsFingerprint: fileHash(path.join(P.out, 'props.json')), evidence: [path.join(job.outDir, vcName, 'contact-sheet.png'), path.join(job.outDir, 'qa', 'visual-objective.json')] });
       return stop(job, `QA objetiva ${obj.score}/40. Mira vc/contact-sheet.png y puntúa: score <id> visual --judged '{…}'`);
     }
+    if (st === 'visual_qa' && job.stages.visual_qa?.propsFingerprint && job.stages.visual_qa.propsFingerprint !== fileHash(path.join(P.out, 'props.json'))) { J.transition(job, 'direction', { by, note: 'props cambiadas tras la QA: repetir capturas' }); continue; }
     if (st === 'visual_qa') return stop(job, 'Esperando nota visual');
     if (st === 'render') {
       const r = sh(process.execPath, ['tools/claude-studio/render.mjs', job.slug], { dry });
