@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import {POSTURES,resolvePosture} from '../../src/engine/characters/BodyPosture';
 import {armTarget} from '../../src/engine/characters/ArticulatedPose';
-import {LEG_R,MUSCLE_GROUPS,UPPER_ARM_R,armsFor,bulge,muscleActivation,muscleFrames,muscleVisibility,onPelvis,revealOf,rigFor,type MuscleFrame} from '../../src/engine/anatomy/MuscleRig';
-import {cartoonRig} from '../../src/engine/characters/CartoonCharacter3D';
-import {PIVOT} from '../../src/engine/characters/BodyPosture';
+import {LEG_R,MUSCLE_GROUPS,PELVIC_ORIGINS,UPPER_ARM_R,armsFor,bulge,muscleActivation,muscleFrames,muscleVisibility,onPelvis,revealOf,rigFor,type MuscleFrame} from '../../src/engine/anatomy/MuscleRig';
+import {LIMB_R,cartoonRig,postureWeight,realisticBackGap,realisticLegs,realisticLieSupport} from '../../src/engine/characters/CartoonCharacter3D';
+import {LIE_HEIGHT,PIVOT} from '../../src/engine/characters/BodyPosture';
+import {REALISTIC_LEG_SCALE,bodyLook} from '../../src/engine/characters/Appearance';
+import {PELVIS_DEPTH,PELVIS_PROFILE,TORSO_BASE} from '../../src/engine/characters/SculptedTorso';
 import {compressionAt,fascicleAt,fascicleLayout,nerveRadiusAt,pulseIntensity,pulsesAt,type NerveConfig} from '../../src/engine/anatomy/PeripheralNerve';
 import {fusiformRadius} from '../../src/engine/anatomy/RigMuscle3D';
 import {entityProps} from '../../src/engine/director/schemas/EntitySchema';
@@ -123,4 +125,40 @@ assert.equal(pulsesAt({...nerve,signal:{...nerve.signal,start:2}},1).length,0,'s
    assert.ok(near(f.normal,onPelvis(withP,old.normal,true))&&near(f.insertion,old.insertion),`${name}: normal rotated, femoral insertion unchanged`);
    worst=Math.max(worst,len(sub(f.origin,old.origin)));});}
  assert.ok(worst>.2,`the pose-frame glute was off the tilted pelvis (max ${worst.toFixed(3)})`);}
+// Realistic pelvis: rectus femoris (AIIS), hamstrings (ischial tuberosity) and adductors (pubis) are born on the tilted pelvis and keep their
+// insertions; in every posture their axis stays within the body (pelvis shell ∪ both thighs, as drawn) instead of crossing the skin or floating.
+{const look=bodyLook({realism:'realistic'}),LR=LIMB_R*look.limb,W=.49*look.torso[0]*look.chest,D=.27*look.torso[1]*.8*PELVIS_DEPTH,P=PELVIS_PROFILE;
+ // shortcut: mirrors CartoonCharacter3D's realistic leg pass (cartoonRig → realisticLegs); update both if that call changes.
+ const drawn=(p:any,s:number)=>{const r=cartoonRig({...p,appearance:{realism:'realistic'}},{t:s,ts:s,sceneT:s}),bed=p.posture==='lie'?realisticLieSupport(look,REALISTIC_LEG_SCALE,LIE_HEIGHT):undefined;
+  const supportK=postureWeight(x=>x==='lie',p.posture,p.postureFrom,r.settle);
+  const {pose}=realisticLegs(r.pose,REALISTIC_LEG_SCALE,r.groundK,supportK,LR*look.thigh*.78,bed?bed.gap:realisticBackGap(bodyLook({}).torso[1],look.torso[1]),bed?LIE_HEIGHT:undefined);
+  return {pose,arms:[r.arms[0],r.arms[1]],pelvis:r.pelvis} as any;};
+ const toRest=(r:any,p:V):V=>{const f=r.pelvis,o=r.pose.offset;let d:V=[p[0]-PIVOT[0]-o[0],p[1]-PIVOT[1]-o[1]-f.rise,p[2]-PIVOT[2]-o[2]];
+  d=[d[0],d[1]*Math.cos(f.lean)+d[2]*Math.sin(f.lean),-d[1]*Math.sin(f.lean)+d[2]*Math.cos(f.lean)];return [d[0]*Math.cos(f.yaw)-d[2]*Math.sin(f.yaw),d[1],d[0]*Math.sin(f.yaw)+d[2]*Math.cos(f.yaw)];};
+ const shellOut=(q:V)=>{const y=q[1]-(TORSO_BASE-PIVOT[1]);if(y<P[0][1]||y>P[P.length-1][1])return Math.min(Math.abs(y-P[0][1]),Math.abs(y-P[P.length-1][1]));
+  const i=Math.max(1,P.findIndex(v=>v[1]>=y)),k=(y-P[i-1][1])/(P[i][1]-P[i-1][1]),r=P[i-1][0]+(P[i][0]-P[i-1][0])*k;return (Math.hypot(q[0]/(r*W),q[2]/(r*D))-1)*r*D;};
+ const thighOut=(p:V,leg:{hip:V,knee:V})=>{const A:V=[leg.hip[0],leg.hip[1]-.05+LR,leg.hip[2]],ab=sub(leg.knee,A),t=Math.max(0,Math.min(1,dot(sub(p,A),ab)/dot(ab,ab)));
+  return len(sub(p,[A[0]+ab[0]*t,A[1]+ab[1]*t,A[2]+ab[2]*t]))-LR*look.thigh*(1.15-.37*t);};
+ const origin={quadriceps:'aiis',hamstrings:'ischium',adductors:'pubis'} as const;let worst=0;
+ for(const [name,p,s] of [['stand',{posture:'stand'},2],['sit',{posture:'sit',postureFrom:'stand'},3],['sitCrossLegs',{posture:'sitCrossLegs',postureFrom:'stand'},3],['lie',{posture:'lie',postureFrom:'stand'},3],['squat',{posture:'squat',postureFrom:'stand'},3],['hinge',{posture:'hinge',postureFrom:'stand'},3],['fold',{posture:'seatedForwardFold',postureFrom:'stand'},3],['hamstringStretch',{posture:'hamstringStretch',postureFrom:'stand'},3],['kneel',{posture:'kneel',postureFrom:'stand'},3],['walk',{posture:'stand',locomotion:{gait:'walk'}},1.3],['run',{posture:'stand',locomotion:{gait:'run'}},.9],['run 2',{posture:'stand',locomotion:{gait:'run'}},1.15]] as const){
+  const r=drawn(p,s);
+  for(const g of ['quadriceps','hamstrings','adductors'] as const)for(const reveal of ['surface','xray'] as const){
+   const fs=muscleFrames(r,{group:g,reveal}),plain=muscleFrames({pose:r.pose,arms:r.arms},{group:g,reveal});
+   assert.equal(fs.length,g==='quadriceps'?4:2,`${name} ${g}: realistic quadriceps = vasti + rectus femoris`);
+   for(const f of fs){const L=PELVIC_ORIGINS[origin[g]],same=plain.find(q=>q.sign===f.sign)!;
+    if(g!=='quadriceps'||f.part===1)assert.ok(len(sub(toRest(r,f.origin),[f.sign*L[0],L[1],L[2]]))<1e-9,`${name} ${g} ${f.sign}: origin fixed on its pelvic landmark`);
+    if(g!=='quadriceps'||f.part===0)assert.ok(len(sub(f.insertion,same.insertion))<1e-12,`${name} ${g}: insertion unchanged`);
+    for(let k=0;k<=20;k++){const q:V=[0,1,2].map(j=>f.origin[j]+(f.insertion[j]-f.origin[j])*k/20) as V;
+     const out=Math.min(thighOut(q,r.pose.legs[0]),thighOut(q,r.pose.legs[1]),shellOut(toRest(r,q)));worst=Math.max(worst,out);
+     // Surface muscles sit on the skin by design (axis ≈.03 out, belly bulging); the crossed-leg groin chord of the adductors is the worst case (≈.054).
+     assert.ok(out<.06,`${name} ${g}/${reveal} ${f.sign}: axis leaves the body by ${out.toFixed(3)} at ${k/20}`);}}}}
+ // Anatomical sides in the pelvis frame: AIIS above and in front of the hip joint, ischium below and behind, pubis medial to it.
+ const A=PELVIC_ORIGINS,hipX=resolvePosture('stand').legs[1].hip[0];
+ assert.ok(A.aiis[1]>0&&A.aiis[2]>0&&A.ischium[1]<0&&A.ischium[2]<0&&A.pubis[0]<hipX&&A.pubis[0]<A.ischium[0]&&A.aiis[0]<hipX,'pelvic origins on the right side of the hip joint');
+ // Neutral realistic pelvis: ratio 1; in a seated hip flexion the rectus femoris slackens versus the vasti while the hamstrings stretch.
+ const stand={...rigFor(resolvePosture('stand')),pelvis:{lean:0,yaw:0,rise:0}};
+ for(const g of ['quadriceps','hamstrings','adductors'] as const)for(const f of muscleFrames(stand,{group:g}))assert.ok(Math.abs(f.ratio-1)<1e-9,`${g}: neutral ratio 1`);
+ const sit=drawn({posture:'sit',postureFrom:'stand'},3),[vasti,rf]=muscleFrames(sit,{group:'quadriceps',side:'right'}),[ham]=muscleFrames(sit,{group:'hamstrings',side:'right'});
+ assert.ok(rf.ratio<vasti.ratio&&ham.ratio>1,'hip flexion: rectus femoris slackens versus vasti, hamstrings stretch');
+ console.log(`  thigh muscles on the realistic pelvis: max axis excess ${worst.toFixed(3)}`);}
 console.log('joint-anatomy smoke OK');

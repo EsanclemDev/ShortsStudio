@@ -113,6 +113,13 @@ type Raw=Omit<MuscleFrame,'ratio'|'load'|'group'|'sign'|'reveal'>&{
 function surfaceOnLimb(a:V3,b:V3,from:number,to:number,normal:V3,limbR:number,depth:number):[V3,V3]{
  const off=mul(normal,limbR*depth);return [add(lerp(a,b,from),off),add(lerp(a,b,to),off)];
 }
+/**
+ * Bony origins on the realistic pelvis, in the rest pelvis frame relative to PIVOT (x mirrored by side): anterior inferior iliac spine
+ * (rectus femoris), ischial tuberosity (hamstrings), pubic body/inferior ramus (adductors). They lie under the pelvis shell, so each
+ * muscle emerges from it toward its femoral/tibial insertion (joint-anatomy smoke checks every posture stays inside the body).
+ */
+export const PELVIC_ORIGINS={aiis:[.17,.08,.08],ischium:[.12,-.06,-.05],pubis:[.10,-.04,.02]} as const satisfies Record<string,V3>;
+const pelvic=(rig:MuscleRig,at:keyof typeof PELVIC_ORIGINS,sign:number):V3=>{const [x,y,z]=PELVIC_ORIGINS[at],o=rig.pose.offset;return onPelvis(rig,[PIVOT[0]+sign*x,PIVOT[1]+o[1]+y,PIVOT[2]+o[2]+z]);};
 function raw(rig:MuscleRig,group:MuscleGroup,sign:number,depth=SURFACE_DEPTH):Raw[]{
  const i=sign<0?0:1,leg=rig.pose.legs[i],arm=rig.arms[i];
  const kneeFlex=flexion(leg.hip,leg.knee,leg.ankle);
@@ -124,10 +131,14 @@ function raw(rig:MuscleRig,group:MuscleGroup,sign:number,depth=SURFACE_DEPTH):Ra
  switch(group){
  case 'quadriceps':{const n=lateralize(thighFront(leg),sub(leg.knee,leg.hip),sign,.75);const [o,ins]=surfaceOnLimb(leg.hip,leg.knee,.16,1.0,n,LEG_R,depth);
   // The quadriceps crosses the knee (insertion on the tibial tuberosity): it stretches in a squat.
-  return [{part:0,space:'local',region:'thigh',origin:o,insertion:ins,normal:n,width:.28,thickness:.17,belly:.62,tendon:.06,delta:.05*kneeFlex-.015*hipFlex,joint:kneeFlex,jointMax:2.0}];}
- case 'hamstrings':{const n=lateralize(mul(thighFront(leg),-1),sub(leg.knee,leg.hip),sign,.5);const [o,ins]=surfaceOnLimb(leg.hip,leg.knee,.16,1.0,n,LEG_R,depth);
+  const vasti:Raw={part:0,space:'local',region:'thigh',origin:o,insertion:ins,normal:n,width:.28,thickness:.17,belly:.62,tendon:.06,delta:.05*kneeFlex-.015*hipFlex,joint:kneeFlex,jointMax:2.0};
+  if(!rig.pelvis)return [vasti];
+  // Realistic pelvis: the rectus femoris (biarticular) is drawn apart, from the AIIS on the tilted pelvis to the patellar tendon; hip flexion shortens it.
+  const nf=thighFront(leg),rf=surfaceOnLimb(leg.hip,leg.knee,0,1.0,nf,LEG_R,depth)[1];
+  return [vasti,{part:1,space:'local',region:'thigh',origin:pelvic(rig,'aiis',sign),insertion:rf,normal:nf,width:.17,thickness:.12,belly:.55,tendon:.08,delta:.05*kneeFlex-.045*hipFlex,joint:kneeFlex,jointMax:2.0}];}
+ case 'hamstrings':{const n=lateralize(mul(thighFront(leg),-1),sub(leg.knee,leg.hip),sign,.5);const [o0,ins]=surfaceOnLimb(leg.hip,leg.knee,.16,1.0,n,LEG_R,depth);const o=rig.pelvis?pelvic(rig,'ischium',sign):o0;
   return [{part:0,space:'local',region:'thigh',origin:o,insertion:ins,normal:n,width:.24,thickness:.15,belly:.5,tendon:.08,delta:-.045*kneeFlex+.05*hipFlex,joint:kneeFlex,jointMax:2.0}];}
- case 'adductors':{const ax=sub(leg.knee,leg.hip);const n=unit(perp([-sign,0,.35],ax));const [o,ins]=surfaceOnLimb(leg.hip,leg.knee,.08,.80,n,LEG_R,depth);
+ case 'adductors':{const ax=sub(leg.knee,leg.hip);const n=unit(perp([-sign,0,.35],ax));const [o0,ins]=surfaceOnLimb(leg.hip,leg.knee,.08,.80,n,LEG_R,depth);const o=rig.pelvis?pelvic(rig,'pubis',sign):o0;
   return [{part:0,space:'local',region:'thigh',origin:o,insertion:ins,normal:n,width:.15,thickness:.10,belly:.35,tendon:.08,delta:.02*hipFlex,joint:hipFlex,jointMax:2.0}];}
  case 'glutes':{
   // Gluteus maximus: posterior pelvis → upper posterolateral femur; drawn on the buttock, visible from 3/4 views.
@@ -168,9 +179,9 @@ let neutral:MuscleRig|undefined;
 const neutralRig=()=>neutral??=rigFor(resolvePosture('stand'));
 /** Neutral (standing, resting arms) length and joint-driven length offset of each muscle. */
 const restCache=new Map<string,{length:number,delta:number}>();
-function restLength(group:MuscleGroup,sign:number,part:number,depth:number){
- const key=`${group}:${sign}:${part}:${depth}`;let v=restCache.get(key);
- if(v===undefined){const r=raw(neutralRig(),group,sign,depth)[part];v={length:len(sub(r.insertion,r.origin)),delta:r.delta};restCache.set(key,v);}
+function restLength(group:MuscleGroup,sign:number,part:number,depth:number,pelvic:boolean){
+ const key=`${group}:${sign}:${part}:${depth}:${pelvic}`;let v=restCache.get(key);
+ if(v===undefined){const r=raw(pelvic?{...neutralRig(),pelvis:{lean:0,yaw:0,rise:0}}:neutralRig(),group,sign,depth)[part];v={length:len(sub(r.insertion,r.origin)),delta:r.delta};restCache.set(key,v);}
  return v;
 }
 export const sidesOf=(side:MuscleSide='both')=>side==='left'?[-1]:side==='right'?[1]:[-1,1];
@@ -178,7 +189,7 @@ export const sidesOf=(side:MuscleSide='both')=>side==='left'?[-1]:side==='right'
 export function muscleFrames(rig:MuscleRig,spec:Pick<MuscleSpec,'group'|'side'|'reveal'>):MuscleFrame[]{
  const out:MuscleFrame[]=[],reveal=revealOf(spec),depth=reveal==='xray'?XRAY_DEPTH:SURFACE_DEPTH;
  for(const sign of sidesOf(spec.side))for(const r of raw(rig,spec.group,sign,depth)){
-  const rest=restLength(spec.group,sign,r.part,depth),ratio=(rest.length+r.delta-rest.delta)/Math.max(1e-6,rest.length);
+  const rest=restLength(spec.group,sign,r.part,depth,!!rig.pelvis),ratio=(rest.length+r.delta-rest.delta)/Math.max(1e-6,rest.length);
   const {delta:_d,joint,jointMax,...frame}=r;
   out.push({...frame,group:spec.group,sign,reveal,ratio,load:clamp(joint/jointMax)});
  }
