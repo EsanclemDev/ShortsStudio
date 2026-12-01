@@ -49,7 +49,7 @@ export const CinematicFloor: React.FC<{preset?: EnvironmentPreset; accent?: stri
   }, [c.horizon, accent]);
   return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]}>
     <circleGeometry args={[9, 64]}/>
-    <shaderMaterial uniforms={uniforms} vertexShader={floorVertex} fragmentShader={floorFragment} transparent depthWrite={false}/>
+    <shaderMaterial key={`${c.horizon}|${accent ?? ''}`} uniforms={uniforms} vertexShader={floorVertex} fragmentShader={floorFragment} transparent depthWrite={false}/>
   </mesh>;
 };
 

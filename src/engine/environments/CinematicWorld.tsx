@@ -99,7 +99,9 @@ export const CinematicWorld: React.FC<Props> = ({
       <mesh scale={60}>
         <sphereGeometry args={[1, 32, 32]} />
 
+        {/* key: three no relee un objeto `uniforms` nuevo en un material ya compilado; sin ella el fondo arrastra el acento de la escena anterior en renders secuenciales. */}
         <shaderMaterial
+          key={`${config.background}|${config.horizon}|${accent ?? ''}`}
           uniforms={uniforms}
           vertexShader={vertexShader}
           fragmentShader={fragmentShader}
