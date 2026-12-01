@@ -56,3 +56,23 @@
 1. Mejoró: piel con borde cálido (subsurface falso), tela y pelo con sheen, y ojos con córnea y brillo, sólo en el modo realista.
 2. QA objetiva 40/40, sin frames oscuros; cambio visual sutil (≈1 % de píxeles).
 3. Siguiente paso: torso esculpido (lathe) y hombros/cuello continuos (PLAN, punto 4), que es lo que más delata el aspecto de muñeco.
+
+## 2026-12-01 01:10, iteración 3: torso esculpido (lathe) del personaje realista
+- **Qué:** `src/engine/characters/SculptedTorso.ts` + `CartoonCharacter3D.tsx`. Sólo con `appearance.realism: 'realistic'` (el cartoon por defecto no cambia), el tronco pasa de tres elipsoides más un cilindro abierto a **una sola superficie `LatheGeometry`** con perfil anatómico: cadera → cintura → caja torácica → pecho → hombros redondeados → cerrado en la base del cuello. Profundidad por escala Z (como antes) y respiración por escala Y.
+  - Los puntos del perfil se cachean por anchura: la geometría se construye una vez, no en cada frame.
+- **Por qué:** siguiente paso de la iteración 2 (PLAN, punto 4). Las costuras entre elipsoides delataban el aspecto de muñeco.
+- **Medida** (escaleras-reto-25-7-2, 35 capturas):
+  - visual: el pecho ya no muestra las líneas de unión entre volúmenes y la cintura se estrecha (forma en V más limpia); resto de escenas sin regresiones (contact sheet);
+  - pixel-metrics: luminancia, contraste y bordes iguales (±0,1), motion ≈ igual (mediana 8,63 → 8,57), sin frames oscuros;
+  - QA objetiva (`tools/studio/qa.cjs`): 40/40 antes y después.
+- **Capturas:** `docs/motor-v2/capturas/03-torso-esculpido/` (`antes-*` y `despues-*`: contact sheet, frames 003-3 y 004-3).
+- **Pruebas:** `tools/ai/sculpted-torso-smoke.ts` (registrado en tools/check.mjs). Resultados: tsc OK, check-desktop PASSED, tools/check.mjs 50/50.
+- **Riesgos:**
+  - los hombros siguen viéndose cuadrados: la caída la marcan las esferas/tapers del brazo (línea de los brazos), no el tronco;
+  - `build.mjs` reescribe `props.json` en `tools/claude-studio/out/escaleras-reto-25-7-2/`, carpeta que tiene ledgers de publicación (no se tocaron ni el vídeo ni los ledgers; es el método de medida del PLAN, pero conviene medir en una copia).
+- **Nota de entorno:** como en iteraciones anteriores, el trabajo está en E: (el clon de C: no tiene `docs/motor-v2`).
+
+**Resumen:**
+1. Mejoró: tronco realista continuo y esculpido (lathe) sin costuras, con cintura y pecho definidos.
+2. QA objetiva 40/40, sin frames oscuros; métricas de píxel sin cambios relevantes.
+3. Siguiente paso: hombros/deltoides y trapecio continuos con el tronco (brazo que nace del perfil) y manos con dedos (PLAN, punto 4).

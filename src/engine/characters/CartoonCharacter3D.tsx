@@ -9,6 +9,7 @@ import {locomotionState,type LocomotionState} from './Locomotion';
 import {liftFrame,BAR_HALF,PLATE_X,PLATE_RADIUS,BENCH,type LiftFrame} from './LiftExercise';
 import {bodyLook,shadeColor as shade,REALISTIC_LEG_SCALE} from './Appearance';
 import {RealisticMaterial,surfaceKind} from './RealisticMaterial';
+import {TORSO_BASE,torsoPoints} from './SculptedTorso';
 import {useEntityAppearFrame} from '../director/timeline/EntityClock';
 import {LEG_MUSCLE_GROUPS,MUSCLE_COLOR,muscleActivation,muscleFrames,muscleVisibility,type BodyRegion,type MuscleFrame,type MuscleRig} from '../anatomy/MuscleRig';
 import {RigMuscle3D} from '../anatomy/RigMuscle3D';
@@ -266,8 +267,8 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    </group>
    {(()=>{const W=.49*look.torso[0]*look.chest,D=.27*look.torso[1]*(1+.075*breath),waist=.74-.1*look.def[0],a=skinAlpha('torso');
     if(a<1)return ball([0,1.645,0],[W,.575+.012*breath,D],shirt,a);
-    // Realistic trunk: broad shoulders tapering to the waist (V shape) instead of one rounded volume.
-    if(look.realistic)return <>{ball([0,1.9,0],[W*.98,.26+.012*breath,D*.82],shirt,a)}{ball([0,1.66,0],[W*.78,.3,D*.78],shirt,a)}{ball([0,1.42,-.01],[W*.7,.24,D*.76],shirt,a)}<group scale={[1,1,D*.84/W]}><mesh position={[0,1.64,0]} renderOrder={ro(a)}><cylinderGeometry args={[W*.98,W*.74,.5,32,1,true]}/>{mat(shirt,a)}</mesh></group></>;
+    // Realistic trunk: one sculpted lathe surface (hips, waist, rib cage, chest, rounded shoulders) with no seams between volumes.
+    if(look.realistic)return <mesh position={[0,TORSO_BASE,0]} scale={[1,1+.012*breath,D*.8/W]} renderOrder={ro(a)}><latheGeometry args={[torsoPoints(W),40]}/>{mat(shirt,a)}</mesh>;
     return <>{ball([0,1.80,0],[W,.42+.012*breath,D],shirt,a)}{ball([0,1.47,-.01],[W*waist,.40,D*.9],shirt,a)}{ball([0,1.64,0],[W*(.8-.06*look.def[0]),.36,D*.95],shirt,a)}</>;
    })()}
    {skinAlpha('torso')>=1&&look.def[0]>.05&&(()=>{
