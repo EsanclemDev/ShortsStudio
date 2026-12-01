@@ -16,7 +16,7 @@ const CROP_EPS=.01;
 const WORLD_RADIUS=60,WORLD_SAFE=.85;
 
 const isVec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
-const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+const sub=(a,b)=>a.length===3?[a[0]-b[0],a[1]-b[1],a[2]-b[2]]:a.map((x,i)=>x-b[i]),dot=(a,b)=>a.length===3?0+a[0]*b[0]+a[1]*b[1]+a[2]*b[2]:a.reduce((s,x,i)=>s+x*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l);};
 const r3=x=>Math.round(x*1e3)/1e3;
@@ -44,7 +44,7 @@ function renderCamera(video,scene,t){const fps=video.fps??30,current=cameraAt(sc
 function basis(cam){const f=unit(sub(cam.lookAt,cam.position)),r=unit(cross(f,[0,1,0])),u=cross(r,f);return {f,r,u};}
 /** Rectángulo NDC sin recortar de los puntos (null si alguno queda detrás del plano cercano). */
 function projectRect(points,cam,aspect){const {f,r,u}=basis(cam);let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity,behind=0;
- for(const p of points){const v=sub(p,cam.position),z=dot(v,f);if(z<=NEAR){behind++;continue;}const x=dot(v,r)/(z*TAN*aspect),y=dot(v,u)/(z*TAN);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+ const P=cam.position;for(const p of points){const v=sub(p,P),z=dot(v,f);if(z<=NEAR){behind++;continue;}const x=dot(v,r)/(z*TAN*aspect),y=dot(v,u)/(z*TAN);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
  return {x0,x1,y0,y1,behind,total:points.length};}
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 /** Fracciones de pantalla (0 = arriba/izquierda) del sujeto: ocupación, recorte y rectángulo visible. */

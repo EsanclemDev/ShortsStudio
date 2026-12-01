@@ -20,15 +20,16 @@ const ROLE_WORDS={
 const DETAIL=/zoom|macro|primer(?:isimo)? plano|detalle|de cerca|acerca|superficie de/;
 const canonical=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const isVec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
-const add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,k)=>a.map(x=>x*k),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+// Rutas rápidas para vectores de 3 componentes (misma aritmética y orden que el genérico, sin closures ni arrays temporales).
+const add=(a,b)=>a.length===3?[a[0]+b[0],a[1]+b[1],a[2]+b[2]]:a.map((x,i)=>x+b[i]),sub=(a,b)=>a.length===3?[a[0]-b[0],a[1]-b[1],a[2]-b[2]]:a.map((x,i)=>x-b[i]),mul=(a,k)=>a.length===3?[a[0]*k,a[1]*k,a[2]*k]:a.map(x=>x*k),dot=(a,b)=>a.length===3?0+a[0]*b[0]+a[1]*b[1]+a[2]*b[2]:a.reduce((s,x,i)=>s+x*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n);};
 const r4=v=>v.map(x=>Math.round(x*1e4)/1e4);
 const roleOf=id=>{const m=/^([a-z]+)-/.exec(String(id));return m?m[1]:null;};
 // Euler XYZ de three: v' = Rx·Ry·Rz·v
-function rotate(v,[x,y,z]=[0,0,0]){let [a,b,c]=v;
- [a,b]=[a*Math.cos(z)-b*Math.sin(z),a*Math.sin(z)+b*Math.cos(z)];
- [a,c]=[a*Math.cos(y)+c*Math.sin(y),-a*Math.sin(y)+c*Math.cos(y)];
- [b,c]=[b*Math.cos(x)-c*Math.sin(x),b*Math.sin(x)+c*Math.cos(x)];return [a,b,c];}
+// Rotador con senos/cosenos precomputados (reutilizable por todos los puntos de una misma transformación).
+function rotator([x,y,z]=[0,0,0]){const cx=Math.cos(x),sx=Math.sin(x),cy=Math.cos(y),sy=Math.sin(y),cz=Math.cos(z),sz=Math.sin(z);
+ return v=>{const a0=v[0],b0=v[1],c0=v[2],a1=a0*cz-b0*sz,b1=a0*sz+b0*cz,a2=a1*cy+c0*sy,c1=-a1*sy+c0*cy;return [a2,b1*cx-c1*sx,b1*sx+c1*cx];};}
+function rotate(v,r){return rotator(r)(v);}
 function half(part){const g=part.geometry??{},s=isVec(part.scale)?part.scale.map(Math.abs):[1,1,1];
  const rotated=isVec(part.rotation)&&part.rotation.some(x=>Math.abs(x)>1e-6);
  if(g.type==='box'&&isVec(g.size)&&!rotated)return g.size.map((x,i)=>x/2*s[i]);
@@ -50,7 +51,7 @@ function geometryPoints(g={}){const ring=(r,y,n=16)=>Array.from({length:n},(_,i)
   default:return null;}}
 /** Transformación local→componente de una pieza siguiendo la cadena de padres (posición, rotación y escala anidadas). */
 function partToComponent(part,byId,pts){let out=pts,p=part,d=0;while(p&&d++<12){const sc=isVec(p.scale)?p.scale:Number.isFinite(p.scale)?[p.scale,p.scale,p.scale]:[1,1,1],rot=isVec(p.rotation)?p.rotation:[0,0,0],pos=isVec(p.position)?p.position:[0,0,0];
- out=out.map(v=>add(rotate(v.map((x,i)=>x*sc[i]),rot),pos));p=p.parentId?byId.get(p.parentId):null;}return out;}
+ const R=rotator(rot);out=out.map(v=>add(R([v[0]*sc[0],v[1]*sc[1],v[2]*sc[2]]),pos));p=p.parentId?byId.get(p.parentId):null;}return out;}
 function localBox(part,byId){const g=geometryPoints(part.geometry);if(g?.length)return boundsOf(partToComponent(part,byId,g));const c=partCenter(part,byId),h=half(part);return {min:sub(c,h),max:add(c,h)};}
 function groupBox(part,parts,byId){const base=part.id.replace(/-d+$/,''),g=parts.filter(q=>q.id===base||q.id.startsWith(base+'-'));return boundsOf(g.flatMap(q=>corners(localBox(q,byId))));}
 function yawAround(p,c,a){const x=p[0]-c[0],z=p[2]-c[2];return [c[0]+x*Math.cos(a)+z*Math.sin(a),p[1],c[2]-x*Math.sin(a)+z*Math.cos(a)];}
@@ -58,7 +59,8 @@ function componentOf(e,raw,catalog){const p=e.props??{};if(p.component?.parts)re
  const a=(raw.assets??[]).find(a=>a.component?.id===p.componentId);if(a)return a.component;
  const c=(catalog??[]).find(c=>(c.id??c.component?.id)===p.componentId);return c?.component?.parts?c.component:c?.parts?c:null;}
 function toWorld(e,pts){const p=e.props??{},n=p.normalization,k=Number.isFinite(p.scale)?p.scale:1,rot=isVec(p.rotation)?p.rotation:[0,0,0],pos=isVec(p.position)?p.position:[0,0,0];
- return pts.map(v=>{if(n&&Number.isFinite(n.scale)&&isVec(n.offset))v=add(mul(v,n.scale),n.offset);return add(rotate(mul(v,k),rot),pos);});}
+ const R=rotator(rot),norm=n&&Number.isFinite(n.scale)&&isVec(n.offset);
+ return pts.map(v=>{if(norm)v=add(mul(v,n.scale),n.offset);return add(R(mul(v,k)),pos);});}
 const corners=b=>[0,1,2,3,4,5,6,7].map(i=>[i&1?b.max[0]:b.min[0],i&2?b.max[1]:b.min[1],i&4?b.max[2]:b.min[2]]);
 const boundsOf=pts=>({min:[0,1,2].map(i=>Math.min(...pts.map(p=>p[i]))),max:[0,1,2].map(i=>Math.max(...pts.map(p=>p[i])))});
 const inside=(p,b,m=0)=>p.every((x,i)=>x>b.min[i]-m&&x<b.max[i]+m);
@@ -252,7 +254,7 @@ function cameraOutside(scene,subject,raw={},catalog=[]){const comp=componentOf(s
 const LOCAL_CORNERS=new WeakMap();
 const GEO_FIELDS=['id','parentId','position','rotation','scale','geometry'];
 function flatGeo(v,out){if(Array.isArray(v)){out.push(v.length);for(const x of v)flatGeo(x,out);}else if(v&&typeof v==='object'){const k=Object.keys(v);out.push(k.length);for(const n of k){out.push(n);flatGeo(v[n],out);}}else out.push(v);return out;}
-function sameGeo(v,flat,c){if(Array.isArray(v)){if(flat[c.i++]!==v.length)return false;for(const x of v)if(!sameGeo(x,flat,c))return false;return true;}
+function sameGeo(v,flat,c){if(Array.isArray(v)){if(flat[c.i++]!==v.length)return false;for(const x of v){if(x!==null&&typeof x==='object'){if(!sameGeo(x,flat,c))return false;}else if(!Object.is(flat[c.i++],x))return false;}return true;}
  if(v&&typeof v==='object'){const k=Object.keys(v);if(flat[c.i++]!==k.length)return false;for(const n of k){if(flat[c.i++]!==n||!sameGeo(v[n],flat,c))return false;}return true;}
  return Object.is(flat[c.i++],v);}
 function geoSnapshot(parts){const out=[parts.length];for(const p of parts)for(const f of GEO_FIELDS)flatGeo(p?.[f],out);return out;}
