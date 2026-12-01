@@ -234,7 +234,7 @@ export function compose(script, words, audioBase) {
       const center = mx.map((n, k) => pl.position[k] + (n + mn[k]) / 2 * pl.scale + (flat ? (k === 1 ? -FLAT_DY : 0) : (k === 1 ? ORGAN_DY : k === 0 ? ORGAN_DX : 0)));
       const w = words.find(x => x.startMs / 1000 >= start && x.startMs / 1000 < end && ORGAN_WORD[o]?.test(tokens(x.text)[0] ?? ''));
       const wide = [side * 0.22, 2.5 + dy, 5.4], wideLook = [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], at = w ? w.startMs / 1000 - start : d * 0.3, topFrac = b.figure ? 0.27 : 0.12;
-      if (flat && !long && script.organLayout === 'aside') {   // opt-in: órgano ≥ 18 % del alto en 27/32 escenas medidas (gesto adelantado, plano hasta ASIDE_OPEN, banda del hook)
+      if (flat && !long && script.organLayout !== 'center') {   // por defecto en 2D vertical (organLayout: 'center' lo desactiva): órgano ≥ 18 % del alto en 27/32 escenas medidas frente a 2/32 en el pecho
         // 2D vertical: el grupo de órganos sale del pecho y se amplía junto a la cara mientras la cámara se acerca (organAside)
         const parts = entities.filter(e => e.type === 'anatomy'), lift = p => p.map((v, k) => k === 1 ? v - FLAT_DY : v);
         const corners = parts.flatMap(e => BOUNDS[e.props.type].map(b => lift(b.map((n, k) => e.props.position[k] + n * e.props.scale))));

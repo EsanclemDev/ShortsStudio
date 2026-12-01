@@ -156,3 +156,14 @@ test('compose 2D aside con narrador en off: el reposo pedido queda en el plano c
     assert.deepStrictEqual(act.map(k => [k.value, k.time]), [['thumbsUp', 0], ['idle', t0]], s.id);
   }
 });
+
+test('compose 2D vertical: organAside por defecto; organLayout center lo desactiva; 3D y 16:9 sin cambios', async () => {
+  const { compose } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+  const beats = [{ text: 'hola mira tu estomago ahora', action: 'talk', organ: 'stomach' }];
+  const words = beats.flatMap(b => b.text.split(' ')).map((text, n) => ({ text, startMs: n * 600, endMs: n * 600 + 500 }));
+  const moved = s => !!compose({ slug: 't', title: 't', hook: 'h', beats, ...s }, words, 'audio/t').scenes[0].entities.find(e => e.type === 'anatomy').tracks?.some(t => t.property === 'position');
+  assert.strictEqual(moved({ estilo: '2d' }), true, '2D vertical sin organLayout → aside');
+  assert.strictEqual(moved({ estilo: '2d', organLayout: 'center' }), false, "organLayout 'center' → órgano en el pecho");
+  assert.strictEqual(moved({ estilo: '2d', format: 'long' }), false, '16:9 → sin aside');
+  assert.strictEqual(moved({}), false, '3D → sin aside');
+});
