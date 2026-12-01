@@ -167,3 +167,48 @@ test('compose 2D vertical: organAside por defecto; organLayout center lo desacti
   assert.strictEqual(moved({ estilo: '2d', format: 'long' }), false, '16:9 → sin aside');
   assert.strictEqual(moved({}), false, '3D → sin aside');
 });
+
+// 2D vertical con caja de cifra: las puntas del pelo quedan bajo el borde inferior real de la caja (rótulo incluido), sin cortar la cabeza
+// ni llevar la barbilla o el órgano a los subtítulos, tanto con el órgano a un lado (organAside) como en el pecho (organPush).
+test('2D con cifra: el pelo no asoma sobre la caja de cifra (aside y center)', async () => {
+  const { organAside, organPush, figureBand, HEAD_2D, FACE_2D } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+  const studio = require('../tools/studio/studio.cjs'), L = studio.layout('9:16', ['youtube', 'instagram', 'tiktok']);
+  const band = figureBand(L, 'MORTALIDAD CARDIOVASCULAR');
+  assert.ok(band * 1920 >= L.figure.top + 230 + 58, 'la franja no llega al rótulo de la caja');
+  const boxes = { pulmon: [[-0.35, 1.7, 0.05], [0.35, 2.38, 0.38]], corazon: [[-0.1, 1.85, 0.05], [0.12, 2.12, 0.25]] };
+  for (const topFrac of [band, Math.max(band, 640 / 1920)]) {
+    for (const [name, box] of Object.entries(boxes)) for (const side of [1, -1]) {
+      const { camera, move } = organAside([0.2, 2.5, 5.4], [0, 2.2, 0], box, 1, 4, topFrac, side, 0.2, { top: FACE_2D.hairTop });
+      const { v, t, b } = asideFinal(camera, move, box), tag = `${name} lado ${side} franja ${topFrac.toFixed(3)}`;
+      assert.ok(v(FACE_2D.hairTop, 0) >= topFrac - 1e-9, `${tag}: el pelo asoma sobre la caja`);
+      assert.ok(v(FACE_2D.chin, 0) <= 0.62 + 1e-9, `${tag}: barbilla en los subtítulos`);
+      assert.ok(t >= topFrac - 1e-9 && b <= 0.62 + 1e-9, `${tag}: órgano en la caja o en los subtítulos`);
+      assert.ok(v(HEAD_2D.top, HEAD_2D.z) >= -1e-9, `${tag}: coronilla cortada`);
+    }
+    for (const cy of [1.6, 1.9, 2.2]) {
+      const cam = organPush([0, 2.5, 5.4], [0, 2.2, 0], [0, cy, 0.3], 0.3, 1, 4, topFrac, { ...HEAD_2D, face: FACE_2D.hairTop });
+      const look = cam.tracks[1].keyframes.at(-1).value, at = k => { const pos = cam.tracks[0].keyframes.at(k).value, hz = z => tan * (pos[2] - z); return (y, z) => 0.5 - (y - look[1]) / (2 * hz(z)); };
+      const [v, vEnd] = [at(-2), at(-1)];   // como el test 2D de arriba: franja y subtítulos al llegar el acercamiento; pelo y coronilla también al final
+      assert.ok(v(FACE_2D.hairTop, 0) >= topFrac - 1e-9 && vEnd(FACE_2D.hairTop, 0) >= topFrac - 0.01, `center y=${cy}: el pelo asoma sobre la caja`);
+      assert.ok(v(cy, 0.3) <= 0.62 + 1e-9, `center y=${cy}: órgano en los subtítulos`);
+      assert.ok(vEnd(HEAD_2D.top, HEAD_2D.z) >= -1e-9, `center y=${cy}: coronilla cortada`);
+    }
+  }
+});
+
+test('bandLift: sube cámara y mirada lo justo para que el pelo quede bajo la caja; si ya cabe, no mueve nada', async () => {
+  const { bandLift, FACE_2D } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+  const vOf = (p, l, y) => { const f = l.map((n, k) => n - p[k]), z = Math.hypot(...f), a = Math.atan2(y - p[1], Math.hypot(p[0], p[2])) - Math.atan2(f[1], Math.hypot(f[0], f[2])); return 0.5 - Math.tan(a) / tan / 2; };
+  for (const [p, l] of [[[0.27, 2.05, 5.3], [0, 2.2, 0]], [[-0.3, 2.1, 6.3], [0, 2.25, 0]], [[0, 2.5, 6.3], [0, 2.65, 0]]]) for (const band of [0.29, 0.33]) {
+    const k = bandLift([[p, l]], FACE_2D.hairTop, band), v = vOf(p.map((n, i) => i === 1 ? n + k : n), l.map((n, i) => i === 1 ? n + k : n), FACE_2D.hairTop);
+    if (k > 0) assert.ok(Math.abs(v - band) < 0.003, `pelo en ${v.toFixed(3)} y no en la franja ${band}`);
+    else assert.ok(vOf(p, l, FACE_2D.hairTop) >= band - 1e-9, 'sin subida y el pelo asoma');
+  }
+});
+
+test('figureBand: la franja crece con el rótulo en dos líneas y sin rótulo se queda en la caja del número', async () => {
+  const { figureBand } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+  const L = require('../tools/studio/studio.cjs').layout('9:16', ['youtube']);
+  const [none, one, two] = ['', 'MORTALIDAD POR CUALQUIER CAUSA', 'PULSO VIGOROSO: 70–85 % DEL MÁXIMO'].map(t => figureBand(L, t) * 1920);
+  assert.ok(none >= L.figure.top + 230 && one >= none + 58 && two >= one + 46, `${none} ${one} ${two}`);
+});

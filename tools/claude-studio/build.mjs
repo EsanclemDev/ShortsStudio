@@ -104,7 +104,7 @@ export function organPush(wide, wideLook, center, h, at, d, topFrac = 0.12, { to
 // Muñeco 2D: su cara ocupa casi todo el ancho de un plano 9:16 y bajo la barbilla sólo queda ~9 % hasta los subtítulos, así que un órgano en el pecho
 // no crece sin tapar la cara (bitácora, iteración 18). Plano a dos columnas: la cámara se acerca y se desplaza, la cara queda en un lado y el
 // órgano (o el grupo de órganos) sale del pecho y se amplía en el otro, entre la franja superior y los subtítulos. Coordenadas de organPush.
-export const FACE_2D = { half: 160 * SIZE / 1100, hair: 210 * SIZE / 1100, top: flatY(110), chin: flatY(365) };   // elipse de la cabeza (rx 160) y puntas del pelo (x≈90..510) del SVG
+export const FACE_2D = { half: 160 * SIZE / 1100, hair: 210 * SIZE / 1100, top: flatY(110), chin: flatY(365), hairTop: flatY(28) };   // elipse de la cabeza (rx 160) y puntas del pelo (x≈90..510) del SVG
 // Brazos del muñeco 2D por acción: [izquierdo, derecho] = [alcance horizontal desde el eje, y más alta del brazo] en unidades del SVG (Character.tsx),
 // con mano (y botella) incluidas, máximos sobre el ciclo de getCharacterPose (src/engine/animations/characterAnimations.ts).
 // shortcut: tabla calculada desde las poses (hombro (300±120, 390), brazo (±65, 80), antebrazo (∓30, 70), mano +45); si cambian las poses 2D, recalcular.
@@ -120,16 +120,33 @@ export function asideArms(actions, fallback) {
   return { side, reach: Math.max(FACE_2D.hair, face[0] * unit), arm: { reach: organ[0] * unit, top: flatY(organ[1]) } };
 }
 export const ASIDE_OPEN = 1.25;   // medido: 1 → 3/12 escenas ≥ 18 %, 1,15 → 7/12, 1,25 → 9/12 (escaleras, tripa, deshidratación)
-export const HOOK_BAND = (620 + 20) / 1920;   // bajo del hookText vertical (HookTextOverlay: top 220, minHeight 400) con margen
+export const HOOK_BAND = (620 + 20) / 1920;
+// Caja de cifra vertical (FigureCallout): número 230 px (borde y relleno incluidos) + rótulo (12 px + 46 px por línea) + margen 24 px → franja hasta su borde inferior real.
+// shortcut: líneas del rótulo estimadas a ~30 caracteres por línea (Arial 800 40 px, ancho del hueco ~860 px); si cambia el estilo de FigureCallout, recalcular.
+export const figureBand = (layout, label = '') => (layout.figure.top + 230 + (label ? 12 + 46 * Math.ceil(label.length / 30) : 0) + 24) / layout.size[1];
+// Subida vertical (cámara y mirada a la vez, sin girar) para que el punto (0, y, 0) quede bajo la fracción `band` del alto desde arriba en todas las
+// poses [posición, mirada] dadas: trasladar en vertical baja el sujeto en el cuadro sin cambiar la profundidad. FOV vertical 40°.
+export function bandLift(poses, y, band) {
+  const tan = Math.tan(20 * Math.PI / 180);
+  return Math.max(0, ...poses.map(([p, l]) => {
+    const f = l.map((n, k) => n - p[k]), nf = Math.hypot(...f), fw = f.map(n => n / nf), r = [-fw[2], 0, fw[0]].map(n => n / Math.hypot(fw[0], fw[2]));
+    const u = [r[1] * fw[2] - r[2] * fw[1], r[2] * fw[0] - r[0] * fw[2], r[0] * fw[1] - r[1] * fw[0]], d = [-p[0], y - p[1], -p[2]];
+    const z = d[0] * fw[0] + d[1] * fw[1] + d[2] * fw[2], v = 0.5 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / z / tan / 2;
+    return (band - v) * 2 * tan * z / u[1];
+  }));
+}
+const raise = (camera, dy) => !dy ? camera : { ...camera, position: camera.position.map((v, k) => k === 1 ? v + dy : v), lookAt: camera.lookAt.map((v, k) => k === 1 ? v + dy : v),
+  tracks: camera.tracks.map(t => ({ ...t, keyframes: t.keyframes.map(f => ({ ...f, value: f.value.map((v, k) => k === 1 ? v + dy : v) })) })) };   // bajo del hookText vertical (HookTextOverlay: top 220, minHeight 400) con margen
 export const pushStart = (at, d) => T(Math.min(Math.max(0.3, at), Math.max(0.3, d - 1.2)));   // el acercamiento empieza con la palabra del órgano, con al menos 1,2 s de plano cerrado
 // box: caja [mn, mx] del grupo de órganos en el pecho; side: +1 órgano a la derecha, −1 a la izquierda; f: alto del órgano buscado (fracción del plano).
 // reach: lo que sale el muñeco por el lado de la cara (pelo o brazo; queda dentro con margen); arm: brazo del lado del órgano {reach, top} (el órgano no lo pisa).
-export function organAside(wide, wideLook, box, at, d, topFrac = 0.12, side = 1, f = 0.2, { reach = FACE_2D.hair, arm = null } = {}) {
+// top: lo más alto del muñeco que la franja no puede tapar (la frente; con cifra, las puntas del pelo).
+export function organAside(wide, wideLook, box, at, d, topFrac = 0.12, side = 1, f = 0.2, { reach = FACE_2D.hair, arm = null, top = FACE_2D.top } = {}) {
   const tan = Math.tan(20 * Math.PI / 180), A = 9 / 16, m = 0.04, gap = 0.04, low = 0.62, t0 = pushStart(at, d), t1 = T(Math.min(d, t0 + 0.9));
   const [mn, mx] = box, w = mx[0] - mn[0], h = mx[1] - mn[1], depth = mx[2] - mn[2], c0 = mn.map((n, i) => (n + mx[i]) / 2), Hwide = 2 * tan * wide[2];
   const layout = H => {
     const Z = H / (2 * tan), hz = z => tan * (Z - z), W = z => 2 * A * hz(z);   // medio alto y ancho del plano a la profundidad z
-    const lookY = Math.max(HEAD_2D.top - hz(HEAD_2D.z), FACE_2D.top + topFrac * H - H / 2), xs = A * H * (0.5 - m) - reach;   // coronilla dentro y cara bajo la franja; contorno del lado de la cara a un margen del borde
+    const lookY = Math.max(HEAD_2D.top - hz(HEAD_2D.z), top + topFrac * H - H / 2), xs = A * H * (0.5 - m) - reach;   // coronilla dentro y cara bajo la franja; contorno del lado de la cara a un margen del borde
     const u = (x, z) => 0.5 + (x - xs) / W(z), v = (y, z) => 0.5 - (y - lookY) / (2 * hz(z));   // x medido hacia el lado del órgano
     // el órgano empieza tras la cara y queda por encima del brazo de su lado, o empieza tras ese brazo con toda la banda libre: la opción que más lo amplía
     const fit = (x0, lo) => {
@@ -150,8 +167,10 @@ export function organAside(wide, wideLook, box, at, d, topFrac = 0.12, side = 1,
   };
   // el plano más cerrado en el que el órgano llega a f del alto; si no llega, el que más lo amplía (no es monótono: brazos altos). Puede abrirse
   // hasta ASIDE_OPEN veces el plano de partida: la cámara se desplaza de lado y el órgano crece, aunque retroceda un poco.
-  let L = layout(2.4);
-  for (let n = 1, Hmax = Hwide * ASIDE_OPEN; L.frac < f && 2.4 + 0.05 * (n - 1) < Hmax; n++) { const c = layout(Math.min(Hmax, 2.4 + 0.05 * n)); if (c.frac > L.frac) L = c; }
+  // y nunca tan cerrado que, con `top` bajo la franja, la barbilla caiga en los subtítulos (cara a z=0: v = topFrac + (top − y)/H)
+  const n0 = Math.max(0, Math.ceil(((top - FACE_2D.chin) / (low - topFrac) - 2.4) / 0.05 - 1e-9));   // sobre la misma rejilla de 0,05 desde 2,4
+  let L = layout(2.4 + 0.05 * n0);
+  for (let n = n0 + 1, Hmax = Hwide * ASIDE_OPEN; L.frac < f && 2.4 + 0.05 * (n - 1) < Hmax; n++) { const c = layout(Math.min(Hmax, 2.4 + 0.05 * n)); if (c.frac > L.frac) L = c; }
   const close = [L.xc, L.lookY, L.Z + 0.15], end = [L.xc, L.lookY, L.Z], look = [L.xc, L.lookY, 0];   // acercamiento final lento: la medida se hace en el plano final, el más cerrado
   const camera = { mode: 'static', position: wide, lookAt: wideLook, tracks: [
     { property: 'position', keyframes: [{ time: 0, value: wide }, { time: t0, value: wide, easing: 'linear' }, { time: t1, value: close, easing: 'easeInOut' }, ...(t1 < d ? [{ time: T(d), value: end, easing: 'linear' }] : [])] },
@@ -233,7 +252,8 @@ export function compose(script, words, audioBase) {
       const o = organs.at(-1), pl = entities.at(-1).props, [mn, mx] = BOUNDS[o];
       const center = mx.map((n, k) => pl.position[k] + (n + mn[k]) / 2 * pl.scale + (flat ? (k === 1 ? -FLAT_DY : 0) : (k === 1 ? ORGAN_DY : k === 0 ? ORGAN_DX : 0)));
       const w = words.find(x => x.startMs / 1000 >= start && x.startMs / 1000 < end && ORGAN_WORD[o]?.test(tokens(x.text)[0] ?? ''));
-      const wide = [side * 0.22, 2.5 + dy, 5.4], wideLook = [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], at = w ? w.startMs / 1000 - start : d * 0.3, topFrac = b.figure ? 0.27 : 0.12;
+      const wide = [side * 0.22, 2.5 + dy, 5.4], wideLook = [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], at = w ? w.startMs / 1000 - start : d * 0.3, topFrac = b.figure ? (flat && !long ? figureBand(L, b.figure.label) : 0.27) : 0.12, top2D = b.figure && !long ? FACE_2D.hairTop : FACE_2D.top;   // 2D con cifra: el pelo queda bajo la caja y su rótulo
+      if (flat && !long && b.figure) { const k = bandLift([[wide, wideLook]], FACE_2D.hairTop, topFrac); wide[1] += k; wideLook[1] += k; }   // también el plano de partida
       if (flat && !long && script.organLayout !== 'center') {   // por defecto en 2D vertical (organLayout: 'center' lo desactiva): órgano ≥ 18 % del alto en 27/32 escenas medidas frente a 2/32 en el pecho
         // 2D vertical: el grupo de órganos sale del pecho y se amplía junto a la cara mientras la cámara se acerca (organAside)
         const parts = entities.filter(e => e.type === 'anatomy'), lift = p => p.map((v, k) => k === 1 ? v - FLAT_DY : v);
@@ -246,7 +266,7 @@ export function compose(script, words, audioBase) {
         if (kf0.length === 2 && t0 >= 0.9 && (kf0[1].value !== 'idle' || t0 < kf0[1].time)) presenter.tracks[0].keyframes = kf0[1].value === 'idle' ? [kf0[0], { ...kf0[1], time: t0 }] : [{ ...kf0[0], value: kf0[1].value }, { ...kf0[1], time: t0, value: 'idle' }];
         const kf1 = presenter.tracks[0].keyframes, acts = kf1.filter((f, n) => f.time >= t0 || !(kf1[n + 1]?.time <= t0)).map(f => f.value);   // gestos durante el acercamiento y el plano cerrado
         const arms = asideArms([...new Set(acts)], i % 2 ? -1 : 1);   // lado opuesto a la mano que gesticula (medido: con la mano baja de talk también sale mayor que encima de ella)
-        const aside = organAside(wide, wideLook, box, at, d, band, arms.side, 0.2, arms);
+        const aside = organAside(wide, wideLook, box, at, d, band, arms.side, 0.2, { ...arms, top: top2D });
         camera = aside.camera;
         for (const e of parts) {
           // un órgano que en reposo tapa la cara (cerebro: placeFlat lo pone sobre la cabeza, mayor que ella) no aparece hasta que se nombra: brota pequeño y sale a su columna
@@ -257,13 +277,15 @@ export function compose(script, words, audioBase) {
           const kf = (from, to) => [{ time: 0, value: from }, ...(a > 0 ? [{ time: a, value: from, easing: 'linear' }] : []), { time: z, value: to, easing: 'easeInOut' }];
           e.tracks = [{ property: 'position', keyframes: kf(p0, aside.move(lift(p0)).map((v, k) => k === 1 ? v + FLAT_DY : v)) }, { property: 'scale', keyframes: kf(late ? sc * 0.1 : sc, sc * aside.k) }];
         }
-      } else camera = organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, topFrac, flat ? HEAD_2D : undefined);   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
+      } else camera = organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, topFrac, flat ? { ...HEAD_2D, face: top2D } : undefined);   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
     } else if (moving) {
       camera = action === 'climb' ? shot([side * 0.5, 1.7 + dy, 10.2], [side * 0.3, 1.65 + dy, 9.4], [0, (flat ? 2.15 : 1.25) + dy + top, 0], d)   // subir: cuerpo entero y peldaños bajo los pies
         : shot([side, 1.75 + dy, 7.6], [side * 0.6, 1.7 + dy, 6.9], [0, 1.6 + dy + top, 0], d);   // plano general: la acción de piernas se ve entera, pies incluidos
     } else {
       camera = shot([side, 2.55 + dy, 6.3], [side * 0.6, 2.5 + dy, 5.3], [0, (i === 0 ? 2.55 : 2.3) + dy + top, 0], d);   // plano medio cintura-cabeza con acercamiento
     }
+    // 2D vertical con cifra y sin órgano: el pelo queda bajo la caja y su rótulo en todas las poses del plano (de pie: el alto máximo, también entre repeticiones)
+    if (flat && !long && b.figure && !b.organ) camera = raise(camera, bandLift(camera.tracks[0].keyframes.map(f => [f.value, camera.lookAt]), FACE_2D.hairTop, figureBand(L, b.figure.label)));
     // 16:9: la cámara se desplaza a la derecha (sin girar) y el personaje queda en el tercio izquierdo
     if (long) camera = { ...camera, position: camera.position.map((v, k) => k ? v : v + 1.6), lookAt: camera.lookAt.map((v, k) => k ? v : v + 1.6),
       tracks: camera.tracks.map(t => ({ ...t, keyframes: t.keyframes.map(f => ({ ...f, value: f.value.map((v, k) => k ? v : v + 1.6) })) })) };
