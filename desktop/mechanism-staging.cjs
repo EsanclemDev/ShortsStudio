@@ -245,11 +245,21 @@ function cameraOutside(scene,subject,raw={},catalog=[]){const comp=componentOf(s
  const c=scene.camera??{},keys=[c.position,...(c.tracks??[]).filter(t=>t.property==='position').flatMap(t=>t.keyframes.map(k=>k.value))].filter(isVec);
  const segs=keys.length>1?keys.slice(1).flatMap((b,j)=>Array.from({length:11},(_,s)=>add(keys[j],mul(sub(b,keys[j]),s/10)))):keys;return segs.every(p=>!inside(p,box));}
 /** Puntos (esquinas por pieza) del componente en mundo, con la misma transformación que GeneratedEntity. */
-// Esquinas locales por pieza, cacheadas por contenido: encuadre y métricas las piden cientos de veces por escena.
-const LOCAL_CORNERS=new Map();
-function partCorners(comp){const key=JSON.stringify(comp.parts);let hit=LOCAL_CORNERS.get(key);
- if(!hit){const byId=new Map(comp.parts.map(p=>[p.id,p]));hit=comp.parts.map(q=>[q.id,corners(localBox(q,byId))]);if(LOCAL_CORNERS.size>64)LOCAL_CORNERS.clear();LOCAL_CORNERS.set(key,hit);}
- return new Map(hit);}
+// Esquinas locales por pieza: encuadre y métricas las piden cientos de veces por escena.
+// Caché por identidad del array de piezas (WeakMap) validada contra una copia plana de SOLO los campos geométricos
+// (id, parentId, position, rotation, scale, geometry): si alguien muta una pieza en sitio, la comparación exacta falla y se recalcula.
+// Sin JSON.stringify de la pieza entera (material, animaciones…): es ~10x más barato y no hay colisiones.
+const LOCAL_CORNERS=new WeakMap();
+const GEO_FIELDS=['id','parentId','position','rotation','scale','geometry'];
+function flatGeo(v,out){if(Array.isArray(v)){out.push(v.length);for(const x of v)flatGeo(x,out);}else if(v&&typeof v==='object'){const k=Object.keys(v);out.push(k.length);for(const n of k){out.push(n);flatGeo(v[n],out);}}else out.push(v);return out;}
+function sameGeo(v,flat,c){if(Array.isArray(v)){if(flat[c.i++]!==v.length)return false;for(const x of v)if(!sameGeo(x,flat,c))return false;return true;}
+ if(v&&typeof v==='object'){const k=Object.keys(v);if(flat[c.i++]!==k.length)return false;for(const n of k){if(flat[c.i++]!==n||!sameGeo(v[n],flat,c))return false;}return true;}
+ return Object.is(flat[c.i++],v);}
+function geoSnapshot(parts){const out=[parts.length];for(const p of parts)for(const f of GEO_FIELDS)flatGeo(p?.[f],out);return out;}
+function geoUnchanged(parts,flat){const c={i:1};if(flat[0]!==parts.length)return false;for(const p of parts)for(const f of GEO_FIELDS)if(!sameGeo(p?.[f],flat,c))return false;return true;}
+function partCorners(comp){const parts=comp.parts;let hit=LOCAL_CORNERS.get(parts);
+ if(!hit||!geoUnchanged(parts,hit.flat)){const byId=new Map(parts.map(p=>[p.id,p]));hit={flat:geoSnapshot(parts),corners:parts.map(q=>[q.id,corners(localBox(q,byId))])};LOCAL_CORNERS.set(parts,hit);}
+ return new Map(hit.corners);}
 function componentWorldPoints(e,raw={},catalog=[],{time=null}={}){const comp=componentOf(e,raw,catalog);if(!comp?.parts?.length)return null;
  const per=partCorners(comp);
  // Vista en corte (MechanismRig): las piezas de carcasa se recortan por el plano; los puntos más allá se proyectan sobre él.

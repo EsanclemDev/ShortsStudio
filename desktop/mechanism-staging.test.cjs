@@ -95,3 +95,13 @@ test('un aparato hundido en el suelo se apoya en y=0 y sus efectos suben con él
  assert.ok(Math.abs(lo)<1e-3,'base del aparato en el suelo: '+lo);
  assert.ok(Math.abs(flow.props.position[1]-(-.2+.6))<1e-3,'el flujo conserva su altura relativa');
 });
+test('caché de esquinas: se invalida si una pieza se muta en sitio y se reutiliza si no cambia',()=>{
+ const mk=()=>({type:'generated',props:{componentId:'c',version:1,position:[0,0,0],component:{id:'c',version:1,parts:[box('shell-a',[.4,.5,.4],[0,.25,0],'#111'),box('rotor-b',[.1,.1,.1],[0,.5,0],'#222')]}}});
+ const e=mk(),maxY=()=>Math.max(...S.componentWorldPoints(e,{},[]).map(p=>p[1]));
+ const y0=maxY();assert.equal(maxY(),y0);
+ e.props.component.parts[1].position[1]=1.5;assert.ok(maxY()>y0+.9,'mutar position de una pieza recalcula');
+ e.props.component.parts[0].geometry.size[1]=3;assert.ok(maxY()>y0+.9);
+ const y1=maxY();e.props.component.parts[1].material.color='#fff';assert.equal(maxY(),y1);
+ e.props.component.parts.push(box('extra',[.1,.1,.1],[0,4,0],'#333'));assert.ok(maxY()>y1+1);
+ const f=mk();assert.equal(Math.max(...S.componentWorldPoints(f,{},[]).map(p=>p[1])),y0,'mismo contenido en otro array da el mismo resultado');
+});
