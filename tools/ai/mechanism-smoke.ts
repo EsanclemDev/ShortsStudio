@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
 import {entityProps} from '../../src/engine/director/schemas/EntitySchema';
 import {validateVideo} from '../../src/engine/director/VideoValidator';
 import {validateComponent} from '../../src/engine/components/ComponentSchema';
@@ -46,11 +45,15 @@ const cat=JSON.stringify(buildCapabilityCatalog());
 assert.match(cat,/"airflow"/);assert.match(cat,/colorShift/);assert.match(cat,/cutaway/);
 
 // Pixel determinism: two renders of the same frame are byte-identical (skip with --no-render).
-if(!process.argv.includes('--no-render')){
+void (async()=>{if(!process.argv.includes('--no-render')){
  const dir=mkdtempSync(join(tmpdir(),'ss-mechanism-'));
- try{const props=join(dir,'props.json');writeFileSync(props,JSON.stringify({video:mechanismVideo()}));
-  const shot=(n:string)=>{const out=join(dir,n+'.png');execFileSync(process.platform==='win32'?'npx.cmd':'npx',['remotion','still','src/index.ts','ConfigurableVideo',out,'--props='+props,'--frame=75','--image-format=png','--log=error'],{stdio:'inherit',shell:process.platform==='win32',timeout:300000});return createHash('sha256').update(readFileSync(out)).digest('hex');};
-  const h1=shot('a'),h2=shot('b');assert.equal(h1,h2,'two renders of frame 75 must be identical');
+ try{const {bundle}=require('@remotion/bundler'),{selectComposition,renderStill}=require('@remotion/renderer');
+  // @ts-expect-error untyped .mjs helper
+  const {cachedBundle}=await import('./bundle-cache.mjs');const root=resolve(__dirname,'../..');
+  const serveUrl=await cachedBundle({root,bundle}),inputProps={video:mechanismVideo()},chromiumOptions={gl:'angle' as const};
+  const composition=await selectComposition({serveUrl,id:'ConfigurableVideo',inputProps,chromiumOptions});
+  const shot=async(n:string)=>{const output=join(dir,n+'.png');await renderStill({composition,serveUrl,output,frame:75,imageFormat:'png',inputProps,chromiumOptions});return createHash('sha256').update(readFileSync(output)).digest('hex');};
+  const [h1,h2]=await Promise.all([shot('a'),shot('b')]);assert.equal(h1,h2,'two renders of frame 75 must be identical');
  }finally{rmSync(dir,{recursive:true,force:true});}
 }
-console.log('mechanism-smoke ok');
+console.log('mechanism-smoke ok');})().catch(e=>{console.error(e);process.exit(1);});
