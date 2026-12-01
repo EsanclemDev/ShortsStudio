@@ -1,4 +1,4 @@
-import {mkdtemp,rm,stat} from 'node:fs/promises';
+import {mkdtemp,rm,stat,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 export async function captureSession({root,inputProps,frames,dir,save,api,concurrency=Number(process.env.VISUAL_CHECK_CONCURRENCY)||1,serveUrl:cachedServeUrl}){
@@ -9,6 +9,7 @@ export async function captureSession({root,inputProps,frames,dir,save,api,concur
   const serveUrl=cachedServeUrl||await bundle({entryPoint:join(root,'src/index.ts'),outDir:join(work,'bundle')});
   browser=await openBrowser('chrome',{chromiumOptions:{gl:'angle'},forceDeviceScaleFactor:1/3});
   const composition=await selectComposition({serveUrl,id:'ConfigurableVideo',inputProps,puppeteerInstance:browser,timeoutInMilliseconds:60000});
+  if(api.renderFrames)return await shootAll({frames,composition,serveUrl,inputProps,browser,dir,save,concurrency,renderFrames:api.renderFrames});
   const shoot=async(f,i)=>{
    console.log(`[${i+1}/${frames.length}] ${f.scene} @ ${f.time.toFixed(2)}s`);
    try {
@@ -25,4 +26,20 @@ export async function captureSession({root,inputProps,frames,dir,save,api,concur
  } finally {
   try {if(browser)await browser.close({silent:true});}finally{await rm(work,{recursive:true,force:true}).catch(()=>{});}
  }
+}
+// Una sola página para todos los frames (renderFrames con lista `frames`) en vez de una página por renderStill.
+export async function shootAll({frames,composition,serveUrl,inputProps,browser,dir,save,concurrency,renderFrames}){
+ const out=frames.find(f=>f.frame>=composition.durationInFrames);
+ if(out){out.status='failed';out.error='Frame fuera de composición';save();throw Error(out.error);}
+ const byFrame=new Map();for(const f of frames){if(!byFrame.has(f.frame))byFrame.set(f.frame,[]);byFrame.get(f.frame).push(f);}
+ let done=0;
+ try {
+  await renderFrames({composition,serveUrl,inputProps,puppeteerInstance:browser,frames:[...byFrame.keys()],imageFormat:'png',scale:1/3,concurrency,muted:true,outputDir:null,timeoutInMilliseconds:60000,onStart:()=>{},
+   onFrameUpdate:()=>{},
+   onFrameBuffer:async(buffer,frame)=>{
+    if(!buffer?.length)throw Error('Captura vacía');
+    for(const f of byFrame.get(frame)){console.log(`[${++done}/${frames.length}] ${f.scene} @ ${f.time.toFixed(2)}s`);await writeFile(join(dir,f.file),buffer);f.status='ok';}
+    save();
+   }});
+ }catch(e){for(const f of frames)if(f.status!=='ok'){f.status='failed';f.error=String(e.message||e);}save();throw e;}
 }
