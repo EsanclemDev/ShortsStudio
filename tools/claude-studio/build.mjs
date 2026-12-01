@@ -105,22 +105,44 @@ export function organPush(wide, wideLook, center, h, at, d, topFrac = 0.12, { to
 // no crece sin tapar la cara (bitácora, iteración 18). Plano a dos columnas: la cámara se acerca y se desplaza, la cara queda en un lado y el
 // órgano (o el grupo de órganos) sale del pecho y se amplía en el otro, entre la franja superior y los subtítulos. Coordenadas de organPush.
 export const FACE_2D = { half: 160 * SIZE / 1100, hair: 210 * SIZE / 1100, top: flatY(110), chin: flatY(365) };   // elipse de la cabeza (rx 160) y puntas del pelo (x≈90..510) del SVG
+// Brazos del muñeco 2D por acción: [izquierdo, derecho] = [alcance horizontal desde el eje, y más alta del brazo] en unidades del SVG (Character.tsx),
+// con mano (y botella) incluidas, máximos sobre el ciclo de getCharacterPose (src/engine/animations/characterAnimations.ts).
+// shortcut: tabla calculada desde las poses (hombro (300±120, 390), brazo (±65, 80), antebrazo (∓30, 70), mano +45); si cambian las poses 2D, recalcular.
+export const ARM_2D = { idle: [[192, 457], [210, 445]], talk: [[192, 457], [302, 367]], thumbsUp: [[192, 457], [326, 291]], wave: [[192, 457], [309, 212]], point: [[192, 457], [325, 305]],
+  drink: [[192, 457], [235, 195]], surprised: [[316, 340], [316, 340]], flex: [[261, 194], [261, 194]], bicepsCurl: [[198, 364], [198, 364]], exhausted: [[198, 453], [198, 453]],
+  celebrate: [[246, 214], [246, 214]], run: [[251, 367], [251, 367]], walk: [[260, 410], [260, 410]], climb: [[241, 402], [241, 402]], dance: [[326, 233], [316, 282]] };
+// Brazos de una escena (todas las acciones de su pista) → lado del órgano: el del brazo más bajo (la mano que gesticula no lo pisa); si van parejos, `fallback`.
+// Devuelve también lo que sale el muñeco por el lado de la cara (pelo o brazo) y el brazo del lado del órgano, en coordenadas de organPush.
+export function asideArms(actions, fallback) {
+  const arms = [0, 1].map(j => actions.map(a => ARM_2D[a] ?? ARM_2D.idle).reduce((r, a) => [Math.max(r[0], a[j][0]), Math.min(r[1], a[j][1])], [0, Infinity]));
+  const side = Math.abs(arms[0][1] - arms[1][1]) < 30 ? fallback : arms[0][1] > arms[1][1] ? -1 : 1, unit = SIZE / 1100;
+  const face = arms[side > 0 ? 0 : 1], organ = arms[side > 0 ? 1 : 0];
+  return { side, reach: Math.max(FACE_2D.hair, face[0] * unit), arm: { reach: organ[0] * unit, top: flatY(organ[1]) } };
+}
+export const pushStart = (at, d) => T(Math.min(Math.max(0.3, at), Math.max(0.3, d - 1.2)));   // el acercamiento empieza con la palabra del órgano, con al menos 1,2 s de plano cerrado
 // box: caja [mn, mx] del grupo de órganos en el pecho; side: +1 órgano a la derecha, −1 a la izquierda; f: alto del órgano buscado (fracción del plano).
-export function organAside(wide, wideLook, box, at, d, topFrac = 0.12, side = 1, f = 0.2) {
-  const tan = Math.tan(20 * Math.PI / 180), A = 9 / 16, m = 0.04, gap = 0.04, low = 0.62, t0 = T(Math.min(Math.max(0.3, at), Math.max(0.3, d - 1.2))), t1 = T(Math.min(d, t0 + 0.9));
+// reach: lo que sale el muñeco por el lado de la cara (pelo o brazo; queda dentro con margen); arm: brazo del lado del órgano {reach, top} (el órgano no lo pisa).
+export function organAside(wide, wideLook, box, at, d, topFrac = 0.12, side = 1, f = 0.2, { reach = FACE_2D.hair, arm = null } = {}) {
+  const tan = Math.tan(20 * Math.PI / 180), A = 9 / 16, m = 0.04, gap = 0.04, low = 0.62, t0 = pushStart(at, d), t1 = T(Math.min(d, t0 + 0.9));
   const [mn, mx] = box, w = mx[0] - mn[0], h = mx[1] - mn[1], depth = mx[2] - mn[2], c0 = mn.map((n, i) => (n + mx[i]) / 2), Hwide = 2 * tan * wide[2];
   const layout = H => {
     const Z = H / (2 * tan), hz = z => tan * (Z - z), W = z => 2 * A * hz(z);   // medio alto y ancho del plano a la profundidad z
-    const lookY = Math.max(HEAD_2D.top - hz(HEAD_2D.z), FACE_2D.top + topFrac * H - H / 2), xs = A * H / 2 - FACE_2D.hair;   // coronilla dentro y cara bajo la franja; pelo pegado al borde del lado de la cara
+    const lookY = Math.max(HEAD_2D.top - hz(HEAD_2D.z), FACE_2D.top + topFrac * H - H / 2), xs = A * H * (0.5 - m) - reach;   // coronilla dentro y cara bajo la franja; contorno del lado de la cara a un margen del borde
     const u = (x, z) => 0.5 + (x - xs) / W(z), v = (y, z) => 0.5 - (y - lookY) / (2 * hz(z));   // x medido hacia el lado del órgano
-    const uFace = u(FACE_2D.half + gap, 0);
-    let k = 0, zf = 0.05;
-    for (let n = 0; n < 6; n++) {   // la cara delantera del órgano está más cerca y proyecta más grande (punto fijo: converge en pocas vueltas)
-      k = Math.max(0, Math.min((1 - m - uFace) * W(zf) / w, (low - topFrac - 1.5 * gap) * 2 * hz(zf) / h));
-      zf = 0.05 + depth * k;
-    }
+    // el órgano empieza tras la cara y queda por encima del brazo de su lado, o empieza tras ese brazo con toda la banda libre: la opción que más lo amplía
+    const fit = (x0, lo) => {
+      const uFace = u(x0 + gap, 0);
+      let k = 0, zf = 0.05;
+      for (let n = 0; n < 6; n++) {   // la cara delantera del órgano está más cerca y proyecta más grande (punto fijo: converge en pocas vueltas)
+        k = Math.max(0, Math.min((1 - m - uFace) * W(zf) / w, (lo - topFrac - 1.5 * gap) * 2 * hz(zf) / h));
+        zf = 0.05 + depth * k;
+      }
+      return { k, zf, uFace, lo };
+    };
+    const opts = [fit(FACE_2D.half, arm && arm.reach > FACE_2D.half ? Math.min(low, v(arm.top, 0) - gap) : low), ...(arm ? [fit(Math.max(FACE_2D.half, arm.reach), low)] : [])];
+    const { k, zf, uFace, lo } = opts.reduce((a, b) => b.k > a.k ? b : a);
     const zc = 0.05 + depth * k / 2, half = h * k / (4 * hz(zf));
-    const vc = Math.min(Math.max((v(FACE_2D.top, 0) + v(FACE_2D.chin, 0)) / 2, topFrac + 1.5 * gap + half), low - half);   // a la altura de la cara, dentro de la banda libre
+    const vc = Math.min(Math.max((v(FACE_2D.top, 0) + v(FACE_2D.chin, 0)) / 2, topFrac + 1.5 * gap + half), lo - half);   // a la altura de la cara, dentro de la banda libre
     const c = [side * (xs + ((uFace + 1 - m) / 2 - 0.5) * W(zf)), lookY - (vc - 0.5) * 2 * hz(zf), zc];   // colocado en el plano delantero: ahí está su contorno más grande
     return { Z, xc: side * xs, lookY, k, c, frac: h * k / (2 * hz(zc)) };
   };
@@ -131,7 +153,7 @@ export function organAside(wide, wideLook, box, at, d, topFrac = 0.12, side = 1,
     { property: 'position', keyframes: [{ time: 0, value: wide }, { time: t0, value: wide, easing: 'linear' }, { time: t1, value: close, easing: 'easeInOut' }, ...(t1 < d ? [{ time: T(d), value: end, easing: 'linear' }] : [])] },
     { property: 'lookAt', keyframes: [{ time: 0, value: wideLook }, { time: t0, value: wideLook, easing: 'linear' }, { time: t1, value: look, easing: 'easeInOut' }] }] };
   // cada órgano del grupo escala k alrededor del centro del grupo y va al centro de la columna
-  return { camera, t0, t1, k: L.k, move: p => L.c.map((n, i) => n + (p[i] - c0[i]) * L.k) };
+  return { camera, t0, t1, k: L.k, frac: L.frac, move: p => L.c.map((n, i) => n + (p[i] - c0[i]) * L.k) };
 }
 // Plano con acercamiento; si dura más de 4,5 s, corte seco a mitad a un contraplano más cerrado del otro lado (ritmo ~4 s por plano).
 // El cerebro dentro de la cabeza asoma por el cráneo; como los órganos del torso, se muestra flotando junto a la sien, como un inserto.
@@ -212,7 +234,9 @@ export function compose(script, words, audioBase) {
         const parts = entities.filter(e => e.type === 'anatomy'), lift = p => p.map((v, k) => k === 1 ? v - FLAT_DY : v);
         const corners = parts.flatMap(e => BOUNDS[e.props.type].map(b => lift(b.map((n, k) => e.props.position[k] + n * e.props.scale))));
         const box = [0, 1].map(j => [0, 1, 2].map(k => (j ? Math.max : Math.min)(...corners.map(p => p[k]))));
-        const aside = organAside(wide, wideLook, box, at, d, topFrac, i % 2 ? -1 : 1);
+        const kf0 = presenter.tracks[0].keyframes, t0 = pushStart(at, d), acts = kf0.filter((f, n) => f.time >= t0 || !(kf0[n + 1]?.time <= t0)).map(f => f.value);   // gestos durante el acercamiento y el plano cerrado
+        const arms = asideArms([...new Set(acts)], i % 2 ? -1 : 1);   // lado opuesto a la mano que gesticula (medido: con la mano baja de talk también sale mayor que encima de ella)
+        const aside = organAside(wide, wideLook, box, at, d, topFrac, arms.side, 0.2, arms);
         camera = aside.camera;
         for (const e of parts) {
           const a = T(aside.t0 - e.start), z = T(aside.t1 - e.start), p0 = e.props.position, sc = e.props.scale;   // tiempos de pista relativos a la entidad

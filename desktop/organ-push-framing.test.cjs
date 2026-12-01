@@ -57,3 +57,47 @@ test('organAside en 2D: órgano ≥ 15 % del alto junto a la cara, sin tapar car
     assert.ok(cam[2] <= 5.4 + 1e-9, `${tag}: no es un acercamiento`);
   }
 });
+
+// Plano a dos columnas con brazos: la mano que gesticula no pisa el órgano y el brazo del lado de la cara no se corta.
+const asideFinal = (camera, move, box) => {
+  const cam = camera.tracks[0].keyframes.at(-1).value, hz = z => tan * (cam[2] - z), A = 9 / 16;
+  const u = (x, z) => 0.5 + (x - cam[0]) / (2 * A * hz(z)), v = (y, z) => 0.5 - (y - cam[1]) / (2 * hz(z));
+  const [mn, mx] = [move(box[0]), move(box[1])];
+  return { u, v, l: Math.min(u(mn[0], mx[2]), u(mx[0], mx[2])), r: Math.max(u(mn[0], mx[2]), u(mx[0], mx[2])), t: v(mx[1], mx[2]), b: v(mn[1], mx[2]) };
+};
+
+test('asideArms: el órgano va al lado contrario de la mano que gesticula; brazos parejos, alterna', async () => {
+  const { asideArms } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+  for (const acts of [['wave', 'idle'], ['talk', 'idle'], ['idle', 'thumbsUp'], ['drink']]) assert.strictEqual(asideArms(acts, 1).side, -1, acts.join('+'));
+  for (const acts of [['surprised', 'idle'], ['walk'], ['exhausted', 'idle'], ['celebrate']]) for (const fb of [1, -1]) assert.strictEqual(asideArms(acts, fb).side, fb, acts.join('+'));
+});
+
+test('organAside con brazos: contorno del lado de la cara (pelo o brazo) dentro de cuadro y el órgano no pisa el brazo de su lado', async () => {
+  const { organAside, asideArms, FACE_2D, HEAD_2D } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+  const boxes = { estomago: [[0.05, 1.55, 0.05], [0.45, 1.95, 0.3]], corazon: [[-0.1, 1.85, 0.05], [0.12, 2.12, 0.25]], pulmon: [[-0.35, 1.7, 0.05], [0.35, 2.38, 0.38]] };
+  for (const acts of [['talk', 'idle'], ['wave', 'idle'], ['surprised', 'idle'], ['walk'], ['exhausted', 'idle'], ['idle', 'thumbsUp']]) for (const fb of [1, -1])
+    for (const [name, box] of Object.entries(boxes)) for (const topFrac of [0.12, 0.27]) {
+      const arms = asideArms(acts, fb), { camera, move } = organAside([0.2, 2.5, 5.4], [0, 2.2, 0], box, 1, 4, topFrac, arms.side, 0.2, arms);
+      const o = asideFinal(camera, move, box), s = arms.side, tag = `${acts.join('+')} ${name} lado ${s} franja ${topFrac}`;
+      const edge = o.u(-s * arms.reach, 0);   // contorno del muñeco del lado de la cara
+      assert.ok(s > 0 ? edge >= 0.04 - 1e-9 : edge <= 0.96 + 1e-9, `${tag}: brazo o pelo cortado (${edge.toFixed(3)})`);
+      assert.ok(arms.reach >= FACE_2D.hair, `${tag}: el contorno no incluye el pelo`);
+      const armIn = s > 0 ? o.l < o.u(arms.arm.reach, 0) : o.r > o.u(-arms.arm.reach, 0);   // el órgano entra en la columna del brazo
+      assert.ok(!armIn || o.b <= o.v(arms.arm.top, 0) + 1e-9, `${tag}: el órgano pisa el brazo de su lado`);
+      const fl = o.u(-FACE_2D.half, 0), fr = o.u(FACE_2D.half, 0);
+      assert.ok(s > 0 ? o.l >= fr - 1e-9 : o.r <= fl + 1e-9, `${tag}: el órgano tapa la cara`);
+      assert.ok(o.l >= 0 && o.r <= 1 && o.t >= topFrac - 1e-9 && o.b <= 0.62 + 1e-9, `${tag}: órgano fuera de su banda`);
+      assert.ok(o.v(HEAD_2D.top, HEAD_2D.z) >= -1e-9, `${tag}: coronilla cortada`);
+    }
+});
+
+test('compose 2D aside: saludo con la mano derecha → el órgano sale a la izquierda en la primera escena', async () => {
+  const { compose } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+  const beats = [{ text: 'hola mira tu estomago ahora', action: 'wave', organ: 'stomach' }, { text: 'y ahora el corazon late', action: 'talk', organ: 'heart' }];
+  const words = beats.flatMap(b => b.text.split(' ')).map((text, n) => ({ text, startMs: n * 600, endMs: n * 600 + 500 }));
+  const video = compose({ slug: 't', title: 't', hook: 'h', estilo: '2d', organLayout: 'aside', beats }, words, 'audio/t');
+  for (const s of video.scenes) {
+    const org = s.entities.find(e => e.type === 'anatomy'), end = org.tracks.find(t => t.property === 'position').keyframes.at(-1).value;
+    assert.ok(end[0] < 0, `${s.id}: órgano en el lado de la mano que gesticula (x=${end[0].toFixed(2)})`);
+  }
+});
