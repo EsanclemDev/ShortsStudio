@@ -41,7 +41,7 @@ const lerp=(a:number,b:number,k:number)=>a+(b-a)*k;
 type LegSpec={hipX:number,ik?:{ankle:V3,pole:V3},fk?:{thigh:V3,shin:V3},toe:V3};
 type PostureSpec={offset:V3,lean:number,legs:[LegSpec,LegSpec],seat:boolean};
 export type Leg={hip:V3,knee:V3,ankle:V3,toe:V3};
-export type BodyPose={offset:V3,lean:number,legs:[Leg,Leg],seat:boolean};
+export type BodyPose={offset:V3,lean:number,legs:[Leg,Leg],seat:boolean,stairs?:{ground:number,u:number}};
 
 const FOOT_FLAT:V3=[0,-.12,.10];
 const sitLeg=(sign:number):LegSpec=>({hipX:sign*.22,ik:{ankle:[sign*.24,ANKLE_Y,.40+SEAT_BACK],pole:[0,1,1]},toe:FOOT_FLAT});
@@ -257,6 +257,26 @@ export function stretchHands(posture:Posture,pose:BodyPose):[{point:V3,space:'up
  }
 }
 
+/** Stair geometry of stairStep in rig units: rise, tread and how far behind the ankle's rest position a foot leaves its step
+ *  (the leg is straight at rest, so the foot path sits mostly ahead of the hip). */
+export const STAIR={rise:.2,tread:.32,back:.25};
+/** Climbing a staircase that scrolls down and back under the body (stays in place, like a stair machine).
+ *  The stance foot rides its step from one rise up to the floor while that leg extends; the swing foot arcs onto the
+ *  next step. Knees by planar 2-bone IK, so hip and knee really flex. `stairs` tells the renderer where to draw the steps. */
+export function stairStep(p:BodyPose,t:number,period=1.1):BodyPose{
+ const c=2*t/period,n=Math.floor(c),u=c-n,{rise:R,tread:T,back:B}=STAIR;
+ const e=(x:number)=>{const k=Math.min(1,Math.max(0,x));return k*k*(3-2*k);};
+ const legs=p.legs.map((leg,i)=>{
+  const G=leg.ankle[1],z0=leg.ankle[2],stance=(n+i)%2===0;
+  const ankle:V3=stance?[leg.ankle[0],G+R*(1-u),z0+T*(1-u-B)]:[leg.ankle[0],G+R*e(u/.7)+.10*Math.sin(Math.PI*u),z0+T*(e(u)-B)];
+  const dy=ankle[1]-leg.hip[1],dz=ankle[2]-leg.hip[2],L=Math.min(THIGH+SHIN-1e-3,Math.hypot(dy,dz));
+  const a=(THIGH*THIGH-SHIN*SHIN+L*L)/(2*L),h=Math.sqrt(Math.max(0,THIGH*THIGH-a*a)),uy=dy/L,uz=dz/L;
+  // knee bends forward (+z): perpendicular of the hip→ankle direction in the sagittal plane
+  const knee:V3=[(leg.hip[0]+ankle[0])/2,leg.hip[1]+uy*a+uz*h,leg.hip[2]+uz*a-uy*h];
+  return {hip:leg.hip,knee,ankle,toe:add(ankle,FOOT_FLAT)};
+ }) as [Leg,Leg];
+ return {...p,lean:p.lean+.2,legs,stairs:{ground:p.legs[0].ankle[1],u}};
+}
 /** Climbing in place: alternating step-ups (hip ~70° and knee bent, shin vertical) with a forward lean.
  *  Stairs are not drawn; the motion alone reads as climbing. Pure function of time (deterministic). */
 export function climbStep(p:BodyPose,t:number,period=1.1):BodyPose{

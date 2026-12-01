@@ -4,7 +4,7 @@ import {useCurrentFrame,useVideoConfig} from 'remotion';
 import {Quaternion,Vector3} from 'three';
 import type {entityProps} from '../director/schemas/EntitySchema';
 import {armTarget,solveArm,type V3} from './ArticulatedPose';
-import {PIVOT,SEAT_TOP,LIE_HEIGHT,STRETCH_POSTURES,CALF_WALL_Z,stretchHands,type Posture,type BodyPose,headCenterY,landmark,lerp3,localToUpper,resolvePosture,climbStep,seatPose,touchPlan,defaultPostureDuration,applyStartle,startleEnvelope} from './BodyPosture';
+import {PIVOT,SEAT_TOP,LIE_HEIGHT,STRETCH_POSTURES,CALF_WALL_Z,stretchHands,type Posture,type BodyPose,headCenterY,landmark,lerp3,localToUpper,resolvePosture,climbStep,stairStep,STAIR,seatPose,touchPlan,defaultPostureDuration,applyStartle,startleEnvelope} from './BodyPosture';
 import {locomotionState,type LocomotionState} from './Locomotion';
 import {liftFrame,BAR_HALF,PLATE_X,PLATE_RADIUS,BENCH,type LiftFrame} from './LiftExercise';
 import {bodyLook,shadeColor as shade,REALISTIC_LEG_SCALE} from './Appearance';
@@ -77,11 +77,12 @@ function rigAt(p:RigInput,{t,ts,sceneT}:CharacterClock){
  // Breathing: visible chest rise when lying at rest, subtle otherwise (≈15 breaths/min).
  const breath=Math.sin(sceneT*Math.PI*2/4)*(lying?1:.3)*(1-Math.min(1,startleK));
  const grounded=posture==='stand'&&settle>=1&&!(plan&&plan.crouch>0&&touchK>0),walk=['walk','run'].includes(action)&&grounded;
- const pose=action==='climb'&&grounded?climbStep(pose0,t):pose0;
+ const look=bodyLook(p.appearance);
+ // Realistic climbing walks up procedural stairs (drawn by the renderer); the cartoon keeps the in-place step-ups.
+ const pose=action==='climb'&&grounded?(look.realistic?stairStep(pose0,t):climbStep(pose0,t)):pose0;
  // Continuous ground weight: 1 when standing still on both feet, fading during posture changes and crouched contacts.
  const groundK=(posture==='stand'?smooth(settle):0)*(1-(crouching?plan!.crouch*touchK:0));
  const extraLean=plan?plan.lean*touchK:0;
- const look=bodyLook(p.appearance);
  const mood=startleK>.12?'surprised':p.expression??(action==='laugh'?'laugh':action==='surprised'?'surprised':['selfTickle','think'].includes(action)?'focused':['wave','talk','celebrate','dance','explain','thumbsUp'].includes(action)?'happy':'neutral');
  const headRoll=mood==='confused'?.14+Math.sin(t*1.6)*.03:action==='think'?.12:mood==='laugh'?Math.sin(t*8)*.035:Math.sin(t*2)*.025;
  const headRotation:V3=[(mood==='laugh'?-.09+Math.sin(t*8)*.035:action==='think'?.09:-extraLean*.5)+look.headForward,0,headRoll];
@@ -184,7 +185,8 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  // Realistic proportions (Vitruvian canon): legs longer than the shared rig by REALISTIC_LEG_SCALE, same joint angles; the whole body is lifted so the feet stay on the ground.
  const K=look.realistic?REALISTIC_LEG_SCALE:1,pose:typeof rigPose=K===1?rigPose:{...rigPose,legs:rigPose.legs.map(l=>{const knee=lerp3(l.hip,l.knee,K),ankle:V3=[knee[0]+(l.ankle[0]-l.knee[0])*K,knee[1]+(l.ankle[1]-l.knee[1])*K,knee[2]+(l.ankle[2]-l.knee[2])*K];return {...l,knee,ankle,toe:[ankle[0]+l.toe[0]-l.ankle[0],ankle[1]+l.toe[1]-l.ankle[1],ankle[2]+l.toe[2]-l.ankle[2]] as V3};}) as typeof rigPose.legs};
  // Standing realistic body also drops by SOLE_DROP so the sneaker sole rests on the floor (weighted by groundK: continuous across posture changes).
- const legLift=K===1?0:Math.max(0,Math.min(...rigPose.legs.map(l=>l.toe[1]))-Math.min(...pose.legs.map(l=>l.toe[1])))-SOLE_DROP*groundK;
+ // On stairs both feet leave the floor in turn: lift from the floor-level ankle so the body does not bob with the steps.
+ const stairs=rigPose.stairs,legLift=K===1?0:(stairs?(K-1)*(rigPose.legs[0].hip[1]-stairs.ground):Math.max(0,Math.min(...rigPose.legs.map(l=>l.toe[1]))-Math.min(...pose.legs.map(l=>l.toe[1]))))-SOLE_DROP*groundK;
  const laugh=mood==='laugh',smile=mood==='happy'||laugh,wide=mood==='surprised',confused=mood==='confused';
  // Lying at rest before a startle the eyes stay closed (asleep); the startle opens them.
  const asleep=lying&&startleK<.05&&(startleAt===undefined||clock.sceneT<startleAt)&&!expression;
@@ -225,6 +227,10 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
   {loco&&locomotion?.ground!==false&&locomotion?.travel!=='forward'&&<GaitGround shift={loco.groundShift} opacity={opacity}/>}
   <group position={[0,bounce+legLift,loco?.travel??0]}>
   {loco&&<GaitGuides loco={loco} hipLine={!!locomotion?.guides?.hipLine} contact={!!locomotion?.guides?.contact} opacity={opacity}/>}
+  {stairs&&K!==1&&(()=>{const hip=rigPose.legs[0].hip,z0=rigPose.legs[0].ankle[2],rise=K*STAIR.rise,floor=-(bounce+legLift);
+   // step j: top at floor+rise·(j−u); its tread is centred under the foot that stands on it (a little ahead, toward the toe)
+   return [-1,0,1,2,3].map(j=>{const zc=hip[2]+K*(z0+STAIR.tread*(j-stairs.u-STAIR.back)-hip[2])+.1;
+    return <mesh key={j} position={[0,floor+rise*(j-stairs.u)-rise/2,zc]} receiveShadow castShadow><boxGeometry args={[1.25,rise,K*STAIR.tread]}/>{mat('#9aa3ad')}</mesh>;});})()}
   {stool&&<group position={[(stool.legs[0].hip[0]+stool.legs[1].hip[0])/2,0,stool.offset[2]]}>
    <mesh position={[0,SEAT_TOP-.05,0]}><cylinderGeometry args={[.36,.34,.10,32]}/>{mat(seatColor)}</mesh>
    <mesh position={[0,(SEAT_TOP-.10)/2,0]}><cylinderGeometry args={[.06,.07,SEAT_TOP-.10,16]}/>{mat('#3f4756')}</mesh>

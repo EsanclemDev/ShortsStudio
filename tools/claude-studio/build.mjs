@@ -99,7 +99,8 @@ export function compose(script, words, audioBase) {
     const action = off ? (OFF[ACTION[b.action] ?? 'talk'] ?? ACTION[b.action]) : ACTION[b.action] ?? 'talk';
     const moving = ['climb', 'run', 'walk'].includes(action);
     // de frente, el paso alto se acorta y no se lee: tres cuartos de perfil, salvo con órganos (se colocan de frente)
-    const facing = moving && !b.organ ? 0.7 * (i % 2 ? -1 : 1) : 0;
+    // al subir, el personaje realista sube escalones que ascienden hacia donde mira: casi de perfil para que no le tapen los pies
+    const facing = moving && !b.organ ? (action === 'climb' ? 1.3 : 0.7) * (i % 2 ? -1 : 1) : 0;
     const presenter = {
       id: 'presenter', type: 'character', start: 0,
       props: { visualStyle: 'cartoon3d', action, ...(b.posture ? { posture: b.posture } : {}), ...(b.reps ? { postureCycle: { from: 'stand', to: b.posture ?? 'squat', period: b.reps } } : {}), expression: EXPRESSION[b.expression] ?? 'neutral', facing, size: SIZE, position: [0, 0, 0],

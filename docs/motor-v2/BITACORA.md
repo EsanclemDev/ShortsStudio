@@ -279,3 +279,21 @@
 1. Mejoró: el personaje realista tiene boca visible que habla, ojos legibles con parpadeo irregular, mirada dirigida por la acción y cejas/párpados distintos por expresión.
 2. QA objetiva 40/40, sin frames oscuros; métricas de píxel estables.
 3. Siguiente paso: cámara con inercia y profundidad de campo determinista en planos cerrados.
+
+## 2026-12-01 09:10, iteración 13: subir escaleras de verdad (prioridad del usuario)
+- **Qué:**
+  - `src/engine/characters/BodyPosture.ts`: nueva `stairStep` (pura y determinista) y constantes `STAIR` (contrahuella 0,2, huella 0,32 en unidades del rig). Es una escalera que baja y retrocede bajo el cuerpo (como una StairMaster, el personaje no se desplaza): el pie de apoyo viaja con su peldaño desde una contrahuella de altura hasta el suelo mientras la pierna se extiende, y el otro pie hace un arco hasta el peldaño siguiente. Rodillas por IK plana de dos huesos (longitudes de hueso conservadas), así que cadera y rodilla se flexionan de verdad (≈ 110° en el peldaño alto) y la inclinación sube a +0,2. Devuelve `stairs:{ground,u}` en la pose;
+  - `CartoonCharacter3D.tsx`: con `realism: 'realistic'` la acción `climb` usa `stairStep` y dibuja 5 peldaños procedurales que avanzan con el pie de apoyo; la elevación del cuerpo se calcula desde el tobillo a nivel de suelo (sin rebote al subir). El cartoon por defecto sigue con `climbStep` sin escalones;
+  - `tools/claude-studio/build.mjs`: `climb` se encuadra casi de perfil (facing ±1,3); a tres cuartos (0,7) los peldaños, que suben hacia la cámara, tapaban los pies (`descartado-tres-cuartos.png`).
+- **Por qué:** prioridad del usuario en PLAN.md: subir escaleras parecía correr en el sitio con las piernas rectas.
+- **Medida** (props.json de escaleras-reto-25-7-2 copiado a scratch, escena 1 con `climb`; no se ejecutó `build.mjs` sobre la carpeta con ledgers):
+  - antes: sin escalones, la pierna de apoyo siempre recta; después: cada pie apoya en un peldaño, rodilla y cadera flexionadas, se lee como subir;
+  - guion completo (35 capturas): QA objetiva 40/40; pixel-metrics motion mediana 8,06, peor 4,95, sin avisos; escena 1 motion 10,88 → 11,74.
+- **Capturas:** `docs/motor-v2/capturas/13-escaleras/` (`antes-contact-sheet.png`, `despues-contact-sheet.png`, `despues-perfil-ciclo.png`: perfil puro durante un ciclo, `descartado-tres-cuartos.png`, `despues-guion-contact-sheet.png`).
+- **Pruebas:** `tools/ai/climb-smoke.ts` ampliado: el pie de apoyo va exactamente sobre su peldaño, ningún pie bajo el suelo, huesos de longitud constante, rodilla hacia delante, continuidad entre pasos, rodilla doblada < 115°, determinismo. tsc OK, check-desktop sin fallos, tools/check.mjs 54/54.
+- **Riesgos:** el guion `escaleras-reto-25-7-2.json` usa `run` en el beat 1 (no `climb`): el vídeo publicado no cambia y para ver escalones el guion debe pedir `climb`; al fundir de `climb` a otra acción los peldaños desaparecen de golpe (las piernas sí se funden); los peldaños que bajan por debajo del suelo se ven como una placa fina; el catálogo de capacidades de la app sigue diciendo que `climb` no dibuja escalones (cierto para el cartoon por defecto).
+
+**Resumen:**
+1. Mejoró: el personaje realista sube escalones procedurales con flexión real de cadera y rodilla; ya no parece correr en el sitio.
+2. QA objetiva 40/40, sin frames oscuros; métricas de píxel estables.
+3. Siguiente paso: cámara con inercia y profundidad de campo determinista en planos cerrados (pendiente 5).
