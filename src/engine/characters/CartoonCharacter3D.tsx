@@ -23,7 +23,7 @@ const clamp01=(x:number)=>Math.max(0,Math.min(1,x));
 export const LIMB_R=.13;
 const SHIN_LEN=.40;
 const SEATED_POSTURES:readonly string[]=['sit','sitCrossLegs','kneel'];
-type RigInput=Pick<Props,'expression'|'action'|'gestureHand'|'handTarget'|'posture'|'postureFrom'|'postureDuration'|'postureCycle'|'bodyTouch'|'seat'|'muscles'|'lieHeight'|'startleAt'|'startleIntensity'|'locomotion'|'workout'|'appearance'>;
+type RigInput=Pick<Props,'expression'|'action'|'actionFrom'|'actionBlend'|'gestureHand'|'handTarget'|'posture'|'postureFrom'|'postureDuration'|'postureCycle'|'bodyTouch'|'seat'|'muscles'|'lieHeight'|'startleAt'|'startleIntensity'|'locomotion'|'workout'|'appearance'>;
 export type CharacterClock={t:number,ts:number,sceneT:number};
 /** Character clocks: `t` acting time, `ts` posture time since entering the scene (scaled), `sceneT` scene seconds (unscaled). */
 export function characterClock(frame:number,fps:number,appear:number,{startFrame=0,animationSpeed=1,animationOffset=0}:{startFrame?:number,animationSpeed?:number,animationOffset?:number}):CharacterClock{
@@ -96,9 +96,9 @@ export function cartoonRig(p:RigInput,{t,ts,sceneT}:CharacterClock){
  const legK=smooth(Math.max(0,...(p.muscles??[]).filter(m=>LEG_MUSCLE_GROUPS.includes(m.group)).map(armWindow)));
  const restOnThigh=(sign:number):V3=>{const l=landmark(pose,'thigh',sign).point;return lerp3(toUpper([l[0]+sign*.04,l[1]+.02,l[2]]),[sign*.62,1.36,.14],legK);};
  const squatArms=(sign:number):V3=>lerp3([sign*.26,1.78,.58],[sign*.30,2.02,.80],legK);
- const target=(sign:number,selected:boolean):V3=>{
-  const base=armTarget(action,sign,t,selected,p.handTarget?toUpper(p.handTarget):undefined);
-  const idleArm=action==='idle'||(!selected&&!['explain','laugh','surprised','celebrate','dance','flex','exhausted','bicepsCurl','bicepsCurlFatigue','walk','run'].includes(action));
+ const target=(sign:number,selected:boolean,act:string=action):V3=>{
+  const base=armTarget(act,sign,t,selected,p.handTarget?toUpper(p.handTarget):undefined);
+  const idleArm=act==='idle'||(!selected&&!['explain','laugh','surprised','celebrate','dance','flex','exhausted','bicepsCurl','bicepsCurlFatigue','walk','run'].includes(act));
   let out=base;
   if(idleArm){if(squatK>0)out=lerp3(out,squatArms(sign),squatK);if(seatK>0)out=lerp3(out,restOnThigh(sign),seatK);}
   // Startle: both arms fly out and up (Moro-like spread), then return.
@@ -110,7 +110,10 @@ export function cartoonRig(p:RigInput,{t,ts,sceneT}:CharacterClock){
   if(selected&&touch){const q=touch.space==='upper'?touch.point:toUpper(touch.point);const rub:V3=[q[0]+Math.sin(t*6)*.03,q[1]+Math.sin(t*5)*.02,q[2]];out=lerp3(out,rub,touchK);}
   return out;
  };
- const arms=[-1,1].map(sign=>solveArm([sign*.42,1.99,0],target(sign,sign===selSign),[sign*.7,-.8,.25])) as [ReturnType<typeof solveArm>,ReturnType<typeof solveArm>];
+ // Realistic: when the action track switches, each hand travels from the previous action's target to the new one (IK keeps the arm natural).
+ const actionK=look.realistic&&p.actionFrom&&p.actionBlend!==undefined?p.actionBlend:1;
+ const goal=(sign:number,sel:boolean):V3=>actionK<1?lerp3(target(sign,sel,p.actionFrom!),target(sign,sel),actionK):target(sign,sel);
+ const arms=[-1,1].map(sign=>solveArm([sign*.42,1.99,0],goal(sign,sign===selSign),[sign*.7,-.8,.25])) as [ReturnType<typeof solveArm>,ReturnType<typeof solveArm>];
  // Knee cap grows continuously with flexion (hip–ankle distance 0.79 → 0.75; a straight leg measures 0.80), invisible on a straight leg.
  const capOf=(legs:typeof pose.legs)=>legs.map(l=>clamp01((.79-Math.hypot(l.ankle[0]-l.hip[0],l.ankle[1]-l.hip[1],l.ankle[2]-l.hip[2]))/.04)) as [number,number];
  const kneeCap=capOf(pose.legs);
@@ -157,11 +160,11 @@ const Barbell:React.FC<{a:V3,b:V3,mat:(c:string,alpha?:number)=>React.ReactNode}
  </group>;
 };
 // No wall-clock animations: all geometry and acting depend on the exact render frame.
-export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,locomotion,skeleton,impactWave,painHighlight,workout})=>{
+export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,locomotion,skeleton,impactWave,painHighlight,workout})=>{
  const frame=useCurrentFrame(),{fps}=useVideoConfig(),appear=useEntityAppearFrame();
  const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset});
  const {t,sceneT}=clock;
- const {pose:rigPose,upper,arms,bounce,walk,w,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
+ const {pose:rigPose,upper,arms,bounce,walk,w,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
  // Realistic proportions (Vitruvian canon): legs longer than the shared rig by REALISTIC_LEG_SCALE, same joint angles; the whole body is lifted so the feet stay on the ground.
  const K=look.realistic?REALISTIC_LEG_SCALE:1,pose:typeof rigPose=K===1?rigPose:{...rigPose,legs:rigPose.legs.map(l=>{const knee=lerp3(l.hip,l.knee,K),ankle:V3=[knee[0]+(l.ankle[0]-l.knee[0])*K,knee[1]+(l.ankle[1]-l.knee[1])*K,knee[2]+(l.ankle[2]-l.knee[2])*K];return {...l,knee,ankle,toe:[ankle[0]+l.toe[0]-l.ankle[0],ankle[1]+l.toe[1]-l.ankle[1],ankle[2]+l.toe[2]-l.ankle[2]] as V3};}) as typeof rigPose.legs};
  const legLift=K===1?0:Math.max(0,Math.min(...rigPose.legs.map(l=>l.toe[1]))-Math.min(...pose.legs.map(l=>l.toe[1])));
@@ -181,7 +184,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const limb=(a:V3,b:V3,r:number,color:string,alpha=opacity)=>{const delta=new Vector3(...b).sub(new Vector3(...a)),distance=delta.length();const q=new Quaternion().setFromUnitVectors(new Vector3(0,1,0),delta.normalize());return <mesh position={a.map((v,i)=>(v+b[i])/2) as V3} quaternion={q} renderOrder={ro(alpha)}><capsuleGeometry args={[r,Math.max(.001,distance),8,16]}/>{mat(color,alpha)}</mesh>;};
  // Realistic limb: a tapered cylinder whose end spheres match each end radius, so consecutive segments blend with no visible joint.
  // Realistic hand: palm + jointed fingers and thumb along the forearm (RealisticHand.ts).
- const hand=(elbow:V3,wrist:V3,sign:number,selected:boolean,color:string,alpha=opacity)=>{const h=handShape(elbow,wrist,sign,gripFor(action,selected));return <><mesh position={h.palm.center} quaternion={h.palm.quaternion} scale={h.palm.radii} renderOrder={ro(alpha)}><sphereGeometry args={[1,24,16]}/>{mat(color,alpha)}</mesh>{h.bones.map((b,i)=><React.Fragment key={i}>{segment(b.a,b.b,b.r,color,alpha)}</React.Fragment>)}</>;};
+ const hand=(elbow:V3,wrist:V3,sign:number,selected:boolean,color:string,alpha=opacity)=>{const h=handShape(elbow,wrist,sign,gripFor(action,selected),actionFrom?gripFor(actionFrom,selected):undefined,actionBlend??1);return <><mesh position={h.palm.center} quaternion={h.palm.quaternion} scale={h.palm.radii} renderOrder={ro(alpha)}><sphereGeometry args={[1,24,16]}/>{mat(color,alpha)}</mesh>{h.bones.map((b,i)=><React.Fragment key={i}>{segment(b.a,b.b,b.r,color,alpha)}</React.Fragment>)}</>;};
  const taper=(a:V3,b:V3,ra:number,rb:number,color:string,alpha=opacity)=>{const delta=new Vector3(...b).sub(new Vector3(...a)),distance=delta.length();const q=new Quaternion().setFromUnitVectors(new Vector3(0,1,0),delta.normalize());return <>{ball(a,[ra,ra,ra],color,alpha)}<mesh position={a.map((v,i)=>(v+b[i])/2) as V3} quaternion={q} renderOrder={ro(alpha)}><cylinderGeometry args={[rb,ra,Math.max(.001,distance),20,1,true]}/>{mat(color,alpha)}</mesh>{ball(b,[rb,rb,rb],color,alpha)}</>;};
  const mouth= Math.max(mouthOpen,laugh?.85+Math.sin(t*12)*.1:wide?.65:action==='talk'||action==='explain'?.12+Math.abs(Math.sin(t*10))*.35:0);
  const browTilt=(sign:number)=>confused?(sign>0?.30:-.12):sign*(mood==='focused'?-.23:wide?.16:.06);

@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {Vector3} from 'three';
+import {ACTION_BLEND_SECONDS,actionBlend,resolveProps} from '../../src/engine/director/timeline/PropertyResolver';
+import {entityProps} from '../../src/engine/director/schemas/EntitySchema';
+import {handShape} from '../../src/engine/characters/RealisticHand';
+import type {EntityConfig} from '../../src/engine/director/VideoTypes';
+
+// Pista de acción con cambio en step: point → talk a 1,98 s.
+const track={property:'action',keyframes:[{time:0,value:'point'},{time:1.98,value:'talk',easing:'step'}]};
+const entity={id:'p',type:'character',props:{visualStyle:'cartoon3d',action:'point'},tracks:[track]} as unknown as EntityConfig;
+// Antes del cambio y pasado el fundido: sin acción previa.
+assert.deepEqual(actionBlend(track,1),{});
+assert.deepEqual(actionBlend(track,1.98+ACTION_BLEND_SECONDS+.01),{});
+// Justo en el cambio: acción nueva, progreso 0 desde la anterior; a mitad, progreso intermedio y monótono.
+const at=(t:number)=>resolveProps(entity,t) as {action:string;actionFrom?:string;actionBlend?:number};
+assert.equal(at(1.98).action,'talk');assert.equal(at(1.98).actionFrom,'point');assert.equal(at(1.98).actionBlend,0);
+let prev=-1;for(let t=1.98;t<1.98+ACTION_BLEND_SECONDS;t+=1/30){const b=at(t).actionBlend!;assert.ok(b>=prev&&b<=1,'progreso monótono en 0..1');prev=b;}
+assert.ok(Math.abs(at(1.98+ACTION_BLEND_SECONDS/2).actionBlend!-.5)<1e-9,'mitad del fundido = 0,5 (smoothstep)');
+assert.equal(at(3).actionFrom,undefined);
+// Repetir el mismo valor no crea fundido; las props resueltas siguen pasando el esquema estricto.
+assert.deepEqual(actionBlend({keyframes:[{time:0,value:'talk'},{time:1,value:'talk'}]},1.1),{});
+for(const t of [0,1.98,2.1,3])assert.ok(entityProps.character.safeParse(at(t)).success,'props válidas a '+t+' s');
+// Otras entidades no reciben campos de fundido.
+assert.deepEqual(Object.keys(resolveProps({...entity,type:'text'} as unknown as EntityConfig,2)).sort(),['action','visualStyle']);
+
+// Mano: el agarre interpola sin saltos entre señalar y mano abierta.
+const elbow:[number,number,number]=[.5,1.6,0],wrist:[number,number,number]=[.55,1,.05];
+const tip=(k:number)=>new Vector3(...handShape(elbow,wrist,1,'open','point',k).bones[3].b);
+assert.deepEqual(handShape(elbow,wrist,1,'open','point',0).bones,handShape(elbow,wrist,1,'point').bones,'k=0 es el agarre de origen');
+assert.deepEqual(handShape(elbow,wrist,1,'open','point',1).bones,handShape(elbow,wrist,1,'open').bones,'k=1 es el agarre de destino');
+const L=tip(1).distanceTo(tip(0));
+for(let k=0;k<1;k+=.1)assert.ok(tip(k+.1).distanceTo(tip(k))<L*.35,'el dedo corazón avanza poco a poco');
+console.log('action-blend-smoke OK');

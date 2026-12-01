@@ -169,3 +169,28 @@
 1. Mejoró: hombro continuo (deltoides que fluye en el brazo) en lugar de la esfera-hombrera (sólo modo realista).
 2. QA objetiva 40/40, sin frames oscuros; métricas de píxel sin cambios relevantes.
 3. Siguiente paso: encuadre que no corte la mano activa en `point` (escena 5) y transición suave entre agarres de mano; después, pies con zapatilla modelada.
+
+## 2026-12-01 06:20, iteración 8: fundido entre acciones (brazo y agarre) del personaje realista
+- **Qué:** cuando la pista `action` de un personaje cambia de valor dentro de una escena (p. ej. `point` → `talk` con `easing: step`), el brazo y la mano ya no saltan en un frame:
+  - `src/engine/director/timeline/PropertyResolver.ts`: `actionBlend(track, t)` (pura) deriva `actionFrom` (acción anterior) y `actionBlend` (0→1, smoothstep) durante `ACTION_BLEND_SECONDS = 0,35 s` tras el cambio; sólo para entidades `character` y sólo si el valor cambia;
+  - `EntitySchema.ts`: `actionFrom` (texto corto) y `actionBlend` (0..1) opcionales en `character`; son derivados, no se documentan para la IA;
+  - `CartoonCharacter3D.tsx`: con `appearance.realism: 'realistic'`, el objetivo de cada mano se interpola entre el de la acción anterior y el de la nueva y el IK resuelve el brazo, así que recorre un arco natural; el agarre se interpola igual;
+  - `RealisticHand.ts`: `handShape(..., grip, from, k)` interpola flexiones, separación y pulgar entre dos agarres (exacto en k=0 y k=1).
+  - El cartoon por defecto no cambia (el brazo sólo se funde en modo realista).
+- **Por qué:** en escaleras-reto-25-7-2, 5 de 7 escenas cambian de acción a mitad de plano y el brazo se teletransportaba; es el defecto de animación más visible en movimiento (PLAN, punto 6, «transiciones suaves entre acciones»), y era el «siguiente paso» de la iteración 5 (transición entre agarres).
+- **Medida** (35 capturas en `scratchpad/antes-8` y `despues-8`, más stills 2, 5 y 8 frames después del cambio en las escenas 3 y 5, con `ACTION_BLEND_SECONDS = 0` como «antes»):
+  - visual: antes, el frame siguiente al cambio ya muestra la pose final (salto); después, el brazo pasa por poses intermedias (escena 5: de señalar arriba a mano abierta a la altura del pecho; escena 3: de manos en las rodillas a hablar);
+  - contact sheet y pixel-metrics idénticos (motion mediana 9,01, peor 4,88, sin avisos): las capturas al 0/25/50/75/100 % no caen en las ventanas de 0,35 s, por eso hacen falta los stills;
+  - QA objetiva (`tools/studio/qa.cjs`): 40/40 antes y después.
+- **Capturas:** `docs/motor-v2/capturas/08-fundido-acciones/` (`antes-`/`despues-contact-sheet.png`; `comparativa-escena5.png` y `comparativa-escena3.png`: fila superior antes, inferior después, frames +2, +5 y +8 tras el cambio).
+- **Pruebas:** `tools/ai/action-blend-smoke.ts` (nuevo, registrado en `tools/check.mjs`): ventana del fundido, progreso monótono en 0..1, mitad = 0,5, sin fundido si el valor se repite o la entidad no es personaje, props resueltas válidas para el esquema estricto, mano exacta en los extremos y sin saltos entre medias. Resultados: tsc OK, check-desktop PASSED, tools/check.mjs 52/52.
+- **Riesgos:**
+  - a mitad del fundido `point`→`open` los dedos quedan semiflexionados y separados (≈3 frames; se lee como mano que se abre);
+  - la mano interpola en línea recta y el IK la convierte en arco; si ambas poses están a lados opuestos del cuerpo podría cruzar el tronco (no visto en este guion);
+  - cambios de acción que también cambian piernas o tronco (p. ej. `run` → `talk`) siguen saltando en las piernas: sólo se funden brazos y manos.
+- **Notas:** no se volvió a ejecutar `build.mjs` (script sin cambios desde que se generó `props.json`), para no reescribir la carpeta con ledgers. El clon de C: sigue sin `docs/motor-v2`; se trabaja en E:. El test `studio-capabilities-sync` lee el enum de acciones del texto de `EntitySchema.ts`, así que `actionFrom` se valida como texto corto en vez de reutilizar el enum.
+
+**Resumen:**
+1. Mejoró: al cambiar de acción dentro de un plano (5 de 7 escenas del guion de referencia), el brazo y la mano del personaje realista se funden en 0,35 s siguiendo un arco por IK, en lugar de saltar en un frame.
+2. QA objetiva 40/40, sin frames oscuros; métricas de píxel sin cambios (los muestreos no caen en las ventanas del fundido).
+3. Siguiente paso: fundir también piernas y tronco al cambiar de acción (p. ej. `run` → `talk`), y encuadre que no corte la mano activa en `point` (escena 5); después, pies con zapatilla modelada.

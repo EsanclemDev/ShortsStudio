@@ -27,13 +27,18 @@ export const gripFor=(action:string,selected:boolean):HandGrip=>{
  return 'relaxed';
 };
 
+// Per-finger flexion for a grip (pointing keeps the index straight and curls the rest into a fist).
+const fingerCurl=(g:HandGrip,f:number)=>g==='point'?(f===0?[0,.04]:CURL.fist):CURL[g];
+const mix=(a:number,b:number,k:number)=>a*(1-k)+b*k;
+
 const rotX=(v:Vector3,a:number)=>new Vector3(v.x,v.y*Math.cos(a)-v.z*Math.sin(a),v.y*Math.sin(a)+v.z*Math.cos(a));
 
 /**
  * Procedural realistic hand: palm + four two-segment fingers + thumb, oriented along the forearm.
  * `sign` is the body side (±1); the thumb sits on the medial side (−sign·X), as in a relaxed hanging hand.
+ * With `from` and `k` < 1 the hand is part-way from grip `from` to `grip` (curls and spread interpolate), so it never snaps.
  */
-export const handShape=(elbow:V3,wrist:V3,sign:number,grip:HandGrip='relaxed'):HandShape=>{
+export const handShape=(elbow:V3,wrist:V3,sign:number,grip:HandGrip='relaxed',from:HandGrip=grip,k=1):HandShape=>{
  const d=new Vector3(...wrist).sub(new Vector3(...elbow));
  const H=d.length()*HAND_TO_FOREARM;
  const q=new Quaternion().setFromUnitVectors(new Vector3(0,-1,0),d.normalize());
@@ -44,7 +49,7 @@ export const handShape=(elbow:V3,wrist:V3,sign:number,grip:HandGrip='relaxed'):H
   let p=base,ang=0;
   curls.forEach((c,i)=>{ang+=c;const seg=len*(i?.45:.55),next=p.clone().add(rotX(dir,ang).multiplyScalar(seg));bones.push({a:toWorld(p),b:toWorld(next),r:r*H*(i?.82:1)});p=next;});
  };
- FINGERS.forEach(([x,len,r],f)=>chain(new Vector3(sign*x*SPREAD[grip],-.46,0),new Vector3(0,-1,0),len,r,grip==='point'?(f===0?[0,.04]:CURL.fist):CURL[grip]));
- chain(new Vector3(-sign*.2,-.1,-.04),new Vector3(-sign*.55,-.78,-.3).normalize(),.4,.08,THUMB[grip]);
+ FINGERS.forEach(([x,len,r],f)=>chain(new Vector3(sign*x*mix(SPREAD[from],SPREAD[grip],k),-.46,0),new Vector3(0,-1,0),len,r,fingerCurl(grip,f).map((c,i)=>mix(fingerCurl(from,f)[i],c,k))));
+ chain(new Vector3(-sign*.2,-.1,-.04),new Vector3(-sign*.55,-.78,-.3).normalize(),.4,.08,THUMB[grip].map((c,i)=>mix(THUMB[from][i],c,k)));
  return {palm:{center:toWorld(new Vector3(0,-.24,0)),radii:[.24*H,.27*H,.12*H],quaternion:q},bones};
 };
