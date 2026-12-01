@@ -1,0 +1,299 @@
+{
+ "video": {
+  "schemaVersion": 1,
+  "id": "pose-check-2",
+  "title": "Pose check 2",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "duration": 10,
+  "scenes": [
+   {
+    "id": "kneel-real",
+    "start": 0,
+    "end": 2,
+    "presentation": "clean",
+    "look": "cinematic",
+    "accent": "#FBBF24",
+    "environment": "studio",
+    "camera": {
+     "mode": "static",
+     "position": [
+      0,
+      0.7,
+      4.2
+     ],
+     "lookAt": [
+      0,
+      0.6,
+      0
+     ]
+    },
+    "transition": {
+     "type": "cut",
+     "durationInFrames": 1
+    },
+    "entities": [
+     {
+      "id": "presenter",
+      "type": "character",
+      "start": 0,
+      "props": {
+       "visualStyle": "cartoon3d",
+       "action": "idle",
+       "expression": "neutral",
+       "facing": 1.57,
+       "size": 3.4,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "posture": "kneel",
+       "appearance": {
+        "realism": "realistic",
+        "age": "adult",
+        "build": "average",
+        "hairStyle": "short",
+        "facialHair": "none",
+        "legwear": "pants",
+        "shirtColor": "#DC2626",
+        "outfitColor": "#DC2626"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "flexor-real",
+    "start": 2,
+    "end": 4,
+    "presentation": "clean",
+    "look": "cinematic",
+    "accent": "#FBBF24",
+    "environment": "studio",
+    "camera": {
+     "mode": "static",
+     "position": [
+      0,
+      0.7,
+      4.2
+     ],
+     "lookAt": [
+      0,
+      0.6,
+      0
+     ]
+    },
+    "transition": {
+     "type": "cut",
+     "durationInFrames": 1
+    },
+    "entities": [
+     {
+      "id": "presenter",
+      "type": "character",
+      "start": 0,
+      "props": {
+       "visualStyle": "cartoon3d",
+       "action": "idle",
+       "expression": "neutral",
+       "facing": 1.57,
+       "size": 3.4,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "posture": "hipFlexorStretch",
+       "appearance": {
+        "realism": "realistic",
+        "age": "adult",
+        "build": "average",
+        "hairStyle": "short",
+        "facialHair": "none",
+        "legwear": "pants",
+        "shirtColor": "#DC2626",
+        "outfitColor": "#DC2626"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "bench-real",
+    "start": 4,
+    "end": 6,
+    "presentation": "clean",
+    "look": "cinematic",
+    "accent": "#FBBF24",
+    "environment": "studio",
+    "camera": {
+     "mode": "static",
+     "position": [
+      0,
+      0.7,
+      4.2
+     ],
+     "lookAt": [
+      0,
+      0.6,
+      0
+     ]
+    },
+    "transition": {
+     "type": "cut",
+     "durationInFrames": 1
+    },
+    "entities": [
+     {
+      "id": "presenter",
+      "type": "character",
+      "start": 0,
+      "props": {
+       "visualStyle": "cartoon3d",
+       "action": "idle",
+       "expression": "neutral",
+       "facing": 1.57,
+       "size": 3.4,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "workout": {
+        "reps": 3,
+        "period": 2,
+        "exercise": "benchPress"
+       },
+       "appearance": {
+        "realism": "realistic",
+        "age": "adult",
+        "build": "average",
+        "hairStyle": "short",
+        "facialHair": "none",
+        "legwear": "pants",
+        "shirtColor": "#DC2626",
+        "outfitColor": "#DC2626"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "kneel-cartoon",
+    "start": 6,
+    "end": 8,
+    "presentation": "clean",
+    "look": "cinematic",
+    "accent": "#FBBF24",
+    "environment": "studio",
+    "camera": {
+     "mode": "static",
+     "position": [
+      0,
+      0.7,
+      4.2
+     ],
+     "lookAt": [
+      0,
+      0.6,
+      0
+     ]
+    },
+    "transition": {
+     "type": "cut",
+     "durationInFrames": 1
+    },
+    "entities": [
+     {
+      "id": "presenter",
+      "type": "character",
+      "start": 0,
+      "props": {
+       "visualStyle": "cartoon3d",
+       "action": "idle",
+       "expression": "neutral",
+       "facing": 1.57,
+       "size": 3.4,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "posture": "kneel",
+       "appearance": {
+        "age": "adult",
+        "build": "average",
+        "hairStyle": "short",
+        "facialHair": "none",
+        "legwear": "pants",
+        "shirtColor": "#DC2626",
+        "outfitColor": "#DC2626"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "bench-cartoon",
+    "start": 8,
+    "end": 10,
+    "presentation": "clean",
+    "look": "cinematic",
+    "accent": "#FBBF24",
+    "environment": "studio",
+    "camera": {
+     "mode": "static",
+     "position": [
+      0,
+      0.7,
+      4.2
+     ],
+     "lookAt": [
+      0,
+      0.6,
+      0
+     ]
+    },
+    "transition": {
+     "type": "cut",
+     "durationInFrames": 1
+    },
+    "entities": [
+     {
+      "id": "presenter",
+      "type": "character",
+      "start": 0,
+      "props": {
+       "visualStyle": "cartoon3d",
+       "action": "idle",
+       "expression": "neutral",
+       "facing": 1.57,
+       "size": 3.4,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "workout": {
+        "reps": 3,
+        "period": 2,
+        "exercise": "benchPress"
+       },
+       "appearance": {
+        "age": "adult",
+        "build": "average",
+        "hairStyle": "short",
+        "facialHair": "none",
+        "legwear": "pants",
+        "shirtColor": "#DC2626",
+        "outfitColor": "#DC2626"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -9,7 +9,7 @@ import {locomotionState,type LocomotionState} from './Locomotion';
 import {liftFrame,BAR_HALF,PLATE_X,PLATE_RADIUS,BENCH,type LiftFrame} from './LiftExercise';
 import {bodyLook,shadeColor as shade,REALISTIC_LEG_SCALE} from './Appearance';
 import {RealisticMaterial,surfaceKind} from './RealisticMaterial';
-import {TORSO_BASE,torsoPoints,deltoidCap,UPPER_ARM_RADII} from './SculptedTorso';
+import {TORSO_BASE,TORSO_PROFILE,torsoPoints,deltoidCap,UPPER_ARM_RADII} from './SculptedTorso';
 import {gripFor,handShape} from './RealisticHand';
 import {faceAct,type Mood} from './RealisticFace';
 import {SHOE_PARTS,SOLE_DROP,shoeQuaternion,soleBottom,type ShoeTone} from './RealisticShoe';
@@ -178,23 +178,55 @@ const Barbell:React.FC<{a:V3,b:V3,mat:(c:string,alpha?:number)=>React.ReactNode}
 };
 /** Cartoon toe landmark height of a foot resting on the floor (standing rig). */
 const RIG_TOE_FLOOR=.211;
+/** Cartoon knee joint height when kneeling (knee resting on the floor). */
+const RIG_KNEE_FLOOR=.18;
+const vsub=(a:V3,b:V3):V3=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vadd=(a:V3,b:V3):V3=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+/** Rodrigues rotation of v about the unit axis u by angle a. */
+const rotate=(v:V3,u:V3,a:number):V3=>{const c=Math.cos(a),s=Math.sin(a),d=(u[0]*v[0]+u[1]*v[1]+u[2]*v[2])*(1-c);return [v[0]*c+(u[1]*v[2]-u[2]*v[1])*s+u[0]*d,v[1]*c+(u[2]*v[0]-u[0]*v[2])*s+u[1]*d,v[2]*c+(u[0]*v[1]-u[1]*v[0])*s+u[2]*d];};
+const soleY=(l:{ankle:V3,toe:V3})=>l.toe[1]+soleBottom(l.ankle,l.toe);
 /**
  * Realistic proportions (Vitruvian canon): legs REALISTIC_LEG_SCALE longer than the shared rig with the same joint angles.
- * legLift raises the whole body so the lowest sneaker sole stays as high above the floor as the cartoon toe (on the floor
- * when standing, sitting, squatting or kneeling); a lying body keeps its trunk on the support (lieK). Pure, so it is testable.
+ * Support contacts decide legLift: the lowest sneaker sole stays as high above the floor as the cartoon toe (standing,
+ * sitting, squatting), a kneeling knee (rig knee at the floor) rests its kneecap (kneeR) on the floor and the shin pivots
+ * on it so the shoe tip touches without crossing the floor, and a trunk resting on a support (supportK: lying, bench)
+ * sinks by backGap so the realistic back rests on it, while planted feet are re-solved by two-bone IK onto the floor. Bone lengths are exact. Pure, so testable.
  */
-export function realisticLegs(rig:BodyPose,K:number,groundK:number,lieK:number):{pose:BodyPose,legLift:number}{
+export function realisticLegs(rig:BodyPose,K:number,groundK:number,supportK:number,kneeR:number,backGap=0):{pose:BodyPose,legLift:number}{
  if(K===1)return {pose:rig,legLift:0};
- const pose:BodyPose={...rig,legs:rig.legs.map(l=>{const knee=lerp3(l.hip,l.knee,K),ankle:V3=[knee[0]+(l.ankle[0]-l.knee[0])*K,knee[1]+(l.ankle[1]-l.knee[1])*K,knee[2]+(l.ankle[2]-l.knee[2])*K];return {...l,knee,ankle,toe:[ankle[0]+l.toe[0]-l.ankle[0],ankle[1]+l.toe[1]-l.ankle[1],ankle[2]+l.toe[2]-l.ankle[2]] as V3};}) as BodyPose['legs']};
+ const scaled=rig.legs.map(l=>{const knee=lerp3(l.hip,l.knee,K),ankle:V3=[knee[0]+(l.ankle[0]-l.knee[0])*K,knee[1]+(l.ankle[1]-l.knee[1])*K,knee[2]+(l.ankle[2]-l.knee[2])*K];return {...l,knee,ankle,toe:vadd(ankle,vsub(l.toe,l.ankle))};}) as BodyPose['legs'];
  // On stairs both feet leave the floor in turn: lift from the floor-level ankle so the body does not bob with the steps.
- if(rig.stairs)return {pose,legLift:(K-1)*(rig.legs[0].hip[1]-rig.stairs.ground)-SOLE_DROP*groundK};
- const air=Math.max(0,Math.min(...rig.legs.map(l=>l.toe[1]))-RIG_TOE_FLOOR),sole=Math.min(...pose.legs.map(l=>l.toe[1]+soleBottom(l.ankle,l.toe)));
- return {pose,legLift:(air-sole)*(1-lieK)};
+ if(rig.stairs)return {pose:{...rig,legs:scaled},legLift:(K-1)*(rig.legs[0].hip[1]-rig.stairs.ground)-SOLE_DROP*groundK};
+ const air=Math.max(0,Math.min(...rig.legs.map(l=>l.toe[1]))-RIG_TOE_FLOOR),soleLift=air-Math.min(...scaled.map(soleY));
+ // Knee support weight per leg: rig knee on the floor (0 from 0.3 above it, so the body settles smoothly) under a descending thigh (not a seated, extended leg).
+ const kneeW=rig.legs.map(l=>smooth(1-(l.knee[1]-RIG_KNEE_FLOOR)/.3)*smooth(((l.hip[1]-l.knee[1])/Math.hypot(...vsub(l.knee,l.hip))-.5)/.3)),w=Math.max(...kneeW);
+ const kneeBottom=Math.min(...scaled.map((l,i)=>kneeW[i]>0?l.knee[1]-kneeR:Infinity));
+ const kneeLift=w>0?Math.max(0,Math.min(...rig.legs.map(l=>l.knee[1]))-RIG_KNEE_FLOOR)-kneeBottom:soleLift;
+ // A supported trunk sinks by backGap (the realistic back is shallower than the cartoon one) so it rests on the support.
+ const legLift=(soleLift+(kneeLift-soleLift)*w)*(1-supportK)-backGap*supportK;
+ const legs=scaled.map((l,i)=>{const o=rig.legs[i];
+  if(kneeW[i]>0&&soleY(l)+legLift<-1e-4){
+   // Kneeling: the shin (with the foot, ankle angle kept) pivots up on the knee until the shoe clears the floor.
+   const shin=vsub(l.ankle,l.knee),c:V3=[shin[2],0,-shin[0]],n=Math.hypot(c[0],c[2]);if(n<1e-6)return l;
+   const u:V3=[-c[0]/n,0,-c[2]/n],at=(a:number)=>{const ankle=vadd(l.knee,rotate(shin,u,a));return {...l,ankle,toe:vadd(ankle,rotate(vsub(l.toe,l.ankle),u,a))};};
+   let lo=0,hi=.8;for(let k=0;k<24;k++){const m=(lo+hi)/2;if(soleY(at(m))+legLift<0)lo=m;else hi=m;}
+   return at(hi);
+  }
+  const ik=kneeW[i]>0||o.toe[1]>RIG_TOE_FLOOR+.02?0:Math.max(supportK,w);
+  if(ik<=0||Math.abs(soleY(l)+legLift)<.003)return l;
+  // Planted foot of a supported body: two-bone IK (lengths ×K) puts the sole on the floor with the same foot angle.
+  const foot=vsub(l.toe,l.ankle),y=-legLift-soleBottom(l.ankle,l.toe)-foot[1];
+  // Blend the target (not the joints) so partial weights keep exact bone lengths.
+  const s=solveArm(l.hip,[l.ankle[0],l.ankle[1]+(y-l.ankle[1])*ik,l.ankle[2]],vsub(l.knee,l.hip),K*Math.hypot(...vsub(o.knee,o.hip)),K*Math.hypot(...vsub(o.ankle,o.knee)));
+  return {...l,knee:s.elbow,ankle:s.hand,toe:vadd(s.hand,foot)};
+ }) as BodyPose['legs'];
+ return {pose:{...rig,legs},legLift};
 }
+/** Depth the realistic trunk back lacks versus the cartoon one that defines the support contact (trunk half-depth .27·torso depth; the lathe trunk is squashed to 0.8 of its profile). */
+export const realisticBackGap=(cartoonDepth:number,realDepth:number)=>.27*(cartoonDepth-.8*realDepth*Math.max(...TORSO_PROFILE.map(p=>p[0])));
 /** Realistic seat top above the floor (the seated body is lifted by its own legLift): under the realistic pelvis shell or the thigh roots, whichever is lower, so the glutes rest on it. */
 export function realisticSeatTop(seated:BodyPose,K:number,limbR:number,thigh:number):number{
  const pelvis=1.11+seated.offset[1]-.03-.34*.22,thighs=seated.legs[0].hip[1]-.05+limbR-limbR*thigh*1.15;
- return Math.min(pelvis,thighs)+realisticLegs(seated,K,0,0).legLift;
+ return Math.min(pelvis,thighs)+realisticLegs(seated,K,0,0,limbR*thigh*.78).legLift;
 }
 // No wall-clock animations: all geometry and acting depend on the exact render frame.
 export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,locomotion,skeleton,impactWave,painHighlight,workout})=>{
@@ -202,8 +234,8 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset});
  const {t,sceneT}=clock;
  const {pose:rigPose,upper,arms,bounce,legSwing,groundK,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
- const K=look.realistic?REALISTIC_LEG_SCALE:1,lieK=postureWeight(x=>x==='lie',posture,postureFrom,settle);
- const {pose,legLift}=realisticLegs(rigPose,K,groundK,lieK),stairs=rigPose.stairs;
+ const K=look.realistic?REALISTIC_LEG_SCALE:1,supportK=lift?.bench?1:postureWeight(x=>x==='lie',posture,postureFrom,settle);
+ const {pose,legLift}=realisticLegs(rigPose,K,groundK,supportK,LIMB_R*look.limb*look.thigh*.78,realisticBackGap(bodyLook({...appearance,realism:undefined}).torso[1],look.torso[1])),stairs=rigPose.stairs;
  const laugh=mood==='laugh',smile=mood==='happy'||laugh,wide=mood==='surprised',confused=mood==='confused';
  // Lying at rest before a startle the eyes stay closed (asleep); the startle opens them.
  const asleep=lying&&startleK<.05&&(startleAt===undefined||clock.sceneT<startleAt)&&!expression;
@@ -265,7 +297,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
      const shinEnd=look.realistic?ankle:lerp3(ankle,knee,LR/SHIN_LEN);
      const quadStart=lerp3(hip,knee,.3),quadEnd=lerp3(hip,knee,.85);
      const calfStart=lerp3(knee,ankle,.12),calfEnd=lerp3(knee,ankle,.5);
-     const support=(lieHeight??LIE_HEIGHT)-leg.hip[1]-bounce;
+     const support=(lieHeight??LIE_HEIGHT)-leg.hip[1]-bounce-legLift;
      // A capsule stays above the support if its radius fits below both ends of its axis.
      const supportedRadius=(a:V3,b:V3,r:number)=>lying&&settle>=1
       ?Math.max(0,Math.min(r,Math.min(a[1],b[1])-support-.0005))
@@ -349,7 +381,8 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    </group>})}
    {lift&&<Barbell a={arms[0].hand} b={arms[1].hand} mat={mat}/>}
   </group></group>
-  {lift?.bench&&<group position={[0,0,(BENCH.zFront+BENCH.zBack)/2+pose.offset[2]]}>
+  {/* The bench stands on the floor: undo the realistic body lift (0 for the cartoon). */}
+  {lift?.bench&&<group position={[0,-legLift,(BENCH.zFront+BENCH.zBack)/2+pose.offset[2]]}>
    <mesh position={[0,BENCH.top-.06,0]}><boxGeometry args={[BENCH.width,.12,BENCH.zFront-BENCH.zBack]}/>{mat(seatColor)}</mesh>
    {[-1,1].map(e=><mesh key={e} position={[0,(BENCH.top-.12)/2,e*(BENCH.zFront-BENCH.zBack)*.38]}><boxGeometry args={[.12,BENCH.top-.12,.12]}/>{mat('#3f4756')}</mesh>)}
   </group>}
