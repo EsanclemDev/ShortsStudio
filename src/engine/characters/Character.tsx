@@ -51,6 +51,17 @@ objectRotation?: number;
 objectOffsetX?: number;
 objectOffsetY?: number;
 bottleOpen?: boolean;
+/** Flexión sagital (grados, + hacia delante = hacia cámara) que la vista frontal ve escorzada: acorta el segmento por cos(ángulo). */
+leftHipFlex?: number;
+rightHipFlex?: number;
+leftKneeFlex?: number;
+rightKneeFlex?: number;
+leftArmSwing?: number;
+rightArmSwing?: number;
+leftElbowFlex?: number;
+rightElbowFlex?: number;
+/** Bajada de la cadera en px del SVG (+ abajo): con la pierna de apoyo escorzada mantiene su pie en el suelo. */
+hipDrop?: number;
 };
 
 const SHADE = "#2b1d5c";   // sombra fría (violeta) mezclada al 30 %: el segundo tono
@@ -79,7 +90,17 @@ objectRotation = 0,
 objectOffsetX = -5,
 objectOffsetY = -30,
 bottleOpen = false,
+leftHipFlex = 0,
+rightHipFlex = 0,
+leftKneeFlex = 0,
+rightKneeFlex = 0,
+leftArmSwing = 0,
+rightArmSwing = 0,
+leftElbowFlex = 0,
+rightElbowFlex = 0,
+hipDrop = 0,
 }) => {
+  const fore = (deg: number) => Math.cos((deg * Math.PI) / 180);
   const muscle = Math.max(0, Math.min(1, appearance.upperBodyMuscularity ?? appearance.muscularity ?? 0));
   const legs = Math.max(0, Math.min(1, appearance.lowerBodyMuscularity ?? appearance.muscularity ?? 0));
   const ink = "#111111";
@@ -156,7 +177,7 @@ bottleOpen = false,
   return (
     <svg
   xmlns="http://www.w3.org/2000/svg"
-  viewBox="0 0 600 1000"
+  viewBox={`0 ${-hipDrop} 600 1000`}
   width={600}
   height={1000}
   style={{ overflow: "visible" }}
@@ -188,6 +209,8 @@ bottleOpen = false,
 {[-1, 1].map((side) => {
   const legAngle = side === -1 ? leftLeg : rightLeg;
   const kneeAngle = side === -1 ? leftKnee : rightKnee;
+  const hip = side === -1 ? leftHipFlex : rightHipFlex;
+  const thighY = 95 * fore(hip), shinY = 95 * fore(hip - (side === -1 ? leftKneeFlex : rightKneeFlex));
 
   return (
     <g
@@ -196,20 +219,20 @@ bottleOpen = false,
         rotate(${legAngle})`}
     >
       {/* Muslo */}
-      {limb(`M 0 0 L ${side * 12} 95`, 16, 42 * legs)}
+      {limb(`M 0 0 L ${side * 12} ${thighY}`, 16, 42 * legs)}
 
-      {legs > 0 && <path d={`M 0 0 L ${side * 12} 95`} stroke={skin} strokeWidth={Math.max(0, 42 * legs - 2)} strokeLinecap="round" fill="none" />}
+      {legs > 0 && <path d={`M 0 0 L ${side * 12} ${thighY}`} stroke={skin} strokeWidth={Math.max(0, 42 * legs - 2)} strokeLinecap="round" fill="none" />}
       {/* Rodilla y pantorrilla */}
       <g
-        transform={`translate(${side * 12} 95)
+        transform={`translate(${side * 12} ${thighY})
           rotate(${kneeAngle})`}
       >
-        {limb(`M 0 0 L ${side * 13} 95`, 16, 30 * legs)}
+        {limb(`M 0 0 L ${side * 13} ${shinY}`, 16, 30 * legs)}
 
-        {legs > 0 && <path d={`M 0 0 L ${side * 13} 95`} stroke={skin} strokeWidth={Math.max(0, 30 * legs - 2)} strokeLinecap="round" fill="none" />}
+        {legs > 0 && <path d={`M 0 0 L ${side * 13} ${shinY}`} stroke={skin} strokeWidth={Math.max(0, 30 * legs - 2)} strokeLinecap="round" fill="none" />}
         {/* Zapatilla */}
         <g
-          transform={`translate(${side * 13} 95)
+          transform={`translate(${side * 13} ${shinY})
             rotate(${-(legAngle + kneeAngle) * 0.5})
             scale(${-side} 1)`}
         >
@@ -392,6 +415,8 @@ bottleOpen = false,
 {[-1, 1].map((side) => {
   const armAngle = side === -1 ? leftArm : rightArm;
   const elbowAngle = side === -1 ? leftElbow : rightElbow;
+  const swing = side === -1 ? leftArmSwing : rightArmSwing;
+  const upperY = 80 * fore(swing), foreY = 70 * fore(swing + (side === -1 ? leftElbowFlex : rightElbowFlex));
   const gesture = side === -1 ? leftHand : rightHand;
 
   return (
@@ -401,21 +426,21 @@ bottleOpen = false,
         rotate(${armAngle})`}
     >
       {/* Brazo superior */}
-      {limb(`M 0 0 L ${side * 65} 80`, 14, 35 * muscle)}
+      {limb(`M 0 0 L ${side * 65} ${upperY}`, 14, 35 * muscle)}
 
-      {muscle > 0 && <path d={`M 0 0 L ${side * 65} 80`} stroke={skin} strokeWidth={Math.max(0, 35 * muscle - 2)} strokeLinecap="round" fill="none" />}
+      {muscle > 0 && <path d={`M 0 0 L ${side * 65} ${upperY}`} stroke={skin} strokeWidth={Math.max(0, 35 * muscle - 2)} strokeLinecap="round" fill="none" />}
       {/* Codo */}
       <g
-        transform={`translate(${side * 65} 80)
+        transform={`translate(${side * 65} ${upperY})
           rotate(${elbowAngle})`}
       >
         {/* Antebrazo */}
-        {limb(`M 0 0 L ${-side * 30} 70`, 14, 35 * muscle)}
+        {limb(`M 0 0 L ${-side * 30} ${foreY}`, 14, 35 * muscle)}
 
-        {muscle > 0 && <path d={`M 0 0 L ${-side * 30} 70`} stroke={skin} strokeWidth={Math.max(0, 26 * muscle - 2)} strokeLinecap="round" fill="none" />}
+        {muscle > 0 && <path d={`M 0 0 L ${-side * 30} ${foreY}`} stroke={skin} strokeWidth={Math.max(0, 26 * muscle - 2)} strokeLinecap="round" fill="none" />}
         {/* Mano */}
         <g
-          transform={`translate(${-side * 30} 70)
+          transform={`translate(${-side * 30} ${foreY})
             rotate(${-armAngle - elbowAngle})`}
         >
           {/* Objeto sujeto */}

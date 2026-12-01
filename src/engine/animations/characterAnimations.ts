@@ -1,3 +1,4 @@
+import { frontalGait, RUN, WALK } from "./frontalGait";
 import { getWorkoutState, type WorkoutConfig } from "./workout";
 import type { CharacterProps } from "../characters/Character";
 import {
@@ -88,18 +89,20 @@ export const getCharacterPose = (
       return { ...pose, leftArm: 105, rightArm: -105, leftElbow: 70, rightElbow: -70, mouthOpen: 1 };
     case "celebrate":
       return { ...pose, leftArm: 135, rightArm: -135, leftHand: "open", rightHand: "open", offsetY: -Math.abs(Math.sin(time * 6)) * 25, mouthOpen: 1 };
-    case "walk": {
-      const cycle = Math.sin(time * 9);
-
+    case "walk":
+    case "run": {
+      // Marcha frontal (frontalGait.ts): flexión sagital escorzada, pie de apoyo fijo, brazos en oposición; al correr, vuelo y codos a 90°.
+      const run = action === "run", g = frontalGait(run ? RUN : WALK, time);
       return {
         ...pose,
-        leftArm: cycle * 25,
-        rightArm: -cycle * 25,
-        leftLeg: -cycle * 25,
-        rightLeg: cycle * 25,
-        leftKnee: Math.max(0, cycle) * 35,
-        rightKnee: Math.max(0, -cycle) * 35,
-        offsetY: -Math.abs(cycle) * 12,
+        ...g,
+        // Braceo leve también en el plano (de frente el sagital casi no se ve): la mano adelantada se abre un poco.
+        leftArm: -4 - g.leftArmSwing * 0.15, rightArm: 4 + g.rightArmSwing * 0.15,
+        leftElbow: run ? -18 : -6, rightElbow: run ? 18 : 6,
+        headTilt: Math.sin((2 * Math.PI * time) / (run ? RUN : WALK).period) * 1.5,
+        mouthOpen: run ? 0.6 : pose.mouthOpen,
+        offsetY: 0,
+        rotation: 0,
       };
     }
 
@@ -119,24 +122,6 @@ export const getCharacterPose = (
         rightKnee: Math.max(0, -cycle) * 80,
         offsetY: -Math.abs(cycle) * 18,
         rotation: 0,
-      };
-    }
-
-    case "run": {
-      const cycle = Math.sin(time * 15);
-
-      return {
-        ...pose,
-        leftArm: cycle * 50,
-        rightArm: -cycle * 50,
-        leftElbow: -40,
-        rightElbow: 40,
-        leftLeg: -cycle * 45,
-        rightLeg: cycle * 45,
-        leftKnee: Math.max(0, cycle) * 65,
-        rightKnee: Math.max(0, -cycle) * 65,
-        offsetY: -Math.abs(cycle) * 35,
-        rotation: 8,
       };
     }
 
@@ -327,3 +312,5 @@ case "drink": {
       return pose;
   }
 };
+// Bote vertical para el squash & stretch: offsetY más la bajada de cadera de la marcha, exagerada ×2,5 (estilo cartoon; el pie de apoyo sigue fijo).
+export const bounce = (p: CharacterPose) => p.offsetY + 2.5 * (p.hipDrop ?? 0);

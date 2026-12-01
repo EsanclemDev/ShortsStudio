@@ -23,6 +23,7 @@ import { Character, type CharacterAppearance } from "./Character";
 
 import {
   getCharacterPose,
+  bounce,
   type CharacterAction,
 } from "../animations/characterAnimations";
 import { squashStretch } from "./SquashStretch";
@@ -73,7 +74,7 @@ export const Character3D: React.FC<Character3DProps> = ({
 
   // Estilo limpio: textura al doble (sin pixelar en primeros planos) y squash & stretch del bote vertical.
   const clean = appearance?.lineStyle === "clean";
-  const squash = clean ? squashStretch((t) => getCharacterPose(action, t, workout).offsetY, time) : { sx: 1, sy: 1 };
+  const squash = clean ? squashStretch((t) => bounce(getCharacterPose(action, t, workout)), time) : { sx: 1, sy: 1 };
   const textureWidth = clean ? 2016 : 1008;
   const textureHeight = clean ? 2640 : 1320;
 

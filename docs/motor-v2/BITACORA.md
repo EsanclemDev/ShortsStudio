@@ -462,3 +462,19 @@
 1. mechanism-smoke 14 → 3,6 s con salida idéntica.
 2. La escena 1 ya no pisa la cabeza con el hook ni tapa los pies con subtítulos; después recupera su plano.
 3. Siguiente: `keepGestures` con pista `lookAt`; empuje de vuelta más suave si el salto de distancia es grande; medir c=6 vs c=4.
+
+## Iteración 22 (2026-12-01 23:05–23:30, ejecución manual pedida por el usuario, G0)
+- **Diagnóstico (antes, 10 frames por ciclo, `capturas/37-marcha-2d-frontal/antes-*`):** el muñeco 2D está de frente pero caminar/correr giraban las piernas en el plano de la imagen: piernas en tijera lateral (los pies patinaban de lado ~±40 px), rodillas que se doblaban hacia fuera, al caminar ningún pie se levantaba y el bote subía con las piernas abiertas (al revés que en la marcha real, donde la cadera está más baja en el doble apoyo); al correr, `rotation: 8` ladeaba todo el cuerpo de lado (no es inclinación hacia delante), sin fase de vuelo real y con los antebrazos cruzados.
+- **Cambio (regla general, todas las escenas 2D con `walk`/`run`):**
+  - `Character.tsx`: props sagitales `left/rightHipFlex`, `left/rightKneeFlex`, `left/rightArmSwing`, `left/rightElbowFlex` que la vista frontal ve escorzadas (segmento·cos ángulo), y `hipDrop` (desplaza el `viewBox`). Con todo a 0 el SVG es idéntico (asertado).
+  - `frontalGait.ts`: curvas de cadera/rodilla por fase (caminar 1,0 s, apoyo 60 %; correr 0,66 s, apoyo 35 %, ~30 % de vuelo), interpolación coseno con bucle exacto; la cadera baja exactamente lo que se acorta la pierna más larga en apoyo (el pie de apoyo no se mueve), vuelo parabólico entre despegue y contacto; brazos en oposición con codo a ~90° al correr.
+  - `characterAnimations.ts`: `walk`/`run` usan la marcha; `offsetY` y `rotation` a 0; `bounce()` (offsetY + 2,5·hipDrop) alimenta el squash & stretch de `Character3D`.
+  - Rodilla de balanceo al caminar exagerada (75° frente a ~60°) para que se lea de frente.
+- **Medida:** pie lateral 0 px de deslizamiento (antes ±40); pie de balanceo sube >35 px al caminar y >70 px al correr; ambos pies en el aire >8 px en vuelo. QA objetiva 40/40 sobre copia de las props de `caminata-japonesa-2d` (40/40 capturas, 53 s). check-desktop OK (14 s), tools/check.mjs 60/60 (29 s), tsc OK.
+- **Pruebas:** `tools/ai/frontal-gait-smoke.ts` (registrado en `tools/check.mjs`); `clean-2d-smoke` usa `bounce()`.
+- **Riesgos:** el braceo al caminar se ve poco de frente; la inclinación del tronco al correr no existe en vista frontal; al final del apoyo el talón se despega unos px (intencionado); `ARM_2D.walk/run` de build.mjs queda conservador. Los vídeos 2D nuevos con walk/run se verán distintos de los publicados.
+
+**Resumen:**
+1. Caminar y correr 2D ya no patinan ni hacen tijera: pie de apoyo fijo, rodilla que sube en el balanceo, bote en la fase correcta y vuelo al correr.
+2. Capacidad general con smoke; sin cambios en 3D ni en la app.
+3. Siguiente: braceo más legible y vista 3/4 del muñeco 2D para la inclinación; luego G1 y G2.
