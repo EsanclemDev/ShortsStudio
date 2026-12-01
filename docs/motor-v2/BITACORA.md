@@ -225,7 +225,7 @@
 2. QA objetiva 40/40, sin frames oscuros; métricas de píxel sin cambios.
 3. Siguiente paso: encuadre que no corte la mano activa en `point` como regla general de cámara.
 
-## 2026-12-01 08:15, iteración 10: el encuadre no corta la mano del gesto (regla general de cámara)
+## 2026-12-01 07:50, iteración 10: el encuadre no corta la mano del gesto (regla general de cámara)
 - **Qué:**
   - `desktop/camera-director.cjs`: nueva regla `keepGestures(scene, aspect)`. Para cada personaje cartoon3d reúne la nube de brazos, manos y cabeza de **todas** las acciones de su pista `action` (p. ej. `point` → `talk`) y comprueba cada parada de cámara (posición base y keyframes). Si algo sale del cuadro (margen 6 % a los lados y arriba; abajo libre para cortar a la cintura), primero hace un travelling lateral (cámara y lookAt juntos, ≤ 0,6 u) y sólo después aleja la cámara desde el lookAt lo mínimo (pasos de 4 %, máx. ×1,8). No toca planos detalle (`closeUp`) ni cámaras con pista de lookAt. Es idempotente;
   - `desktop/spatial.cjs`: `actorShape` aplica el alargamiento de piernas del modo realista (×1,45 entre tobillo y cadera; todo lo que está por encima sube 0,3375 u a tamaño 3,4) cuando el personaje está de pie. Antes el chequeo espacial veía el cuerpo realista 0,34 u más bajo de lo que se dibuja. Otras posturas quedan igual (pendiente 8);
