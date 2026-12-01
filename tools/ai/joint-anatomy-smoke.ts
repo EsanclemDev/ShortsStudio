@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import {POSTURES,resolvePosture} from '../../src/engine/characters/BodyPosture';
 import {armTarget} from '../../src/engine/characters/ArticulatedPose';
-import {LEG_R,MUSCLE_GROUPS,UPPER_ARM_R,armsFor,bulge,muscleActivation,muscleFrames,muscleVisibility,revealOf,rigFor,type MuscleFrame} from '../../src/engine/anatomy/MuscleRig';
+import {LEG_R,MUSCLE_GROUPS,UPPER_ARM_R,armsFor,bulge,muscleActivation,muscleFrames,muscleVisibility,onPelvis,revealOf,rigFor,type MuscleFrame} from '../../src/engine/anatomy/MuscleRig';
+import {cartoonRig} from '../../src/engine/characters/CartoonCharacter3D';
+import {PIVOT} from '../../src/engine/characters/BodyPosture';
 import {compressionAt,fascicleAt,fascicleLayout,nerveRadiusAt,pulseIntensity,pulsesAt,type NerveConfig} from '../../src/engine/anatomy/PeripheralNerve';
 import {fusiformRadius} from '../../src/engine/anatomy/RigMuscle3D';
 import {entityProps} from '../../src/engine/director/schemas/EntitySchema';
@@ -104,4 +106,21 @@ assert.equal(pulsesAt({...nerve,signal:{...nerve.signal,start:2}},1).length,0,'s
 // Late-time average: distal pulses are dimmer than proximal ones once compressed.
 {const late=Array.from({length:40},(_,i)=>pulsesAt(nerve,4+i*.05,i%3)).flat();const before=late.filter(p=>p.u<.35),after=late.filter(p=>p.u>.7);
  const avg=(x:typeof late)=>x.reduce((s,p)=>s+p.intensity,0)/x.length;assert.ok(before.length&&after.length&&avg(after)<avg(before)*.4,'pulses fade past the compression');}
+// Realistic rigid pelvis: pelvic anchors (glute origin, normal) ride the pelvis frame (lean/yaw/rise about PIVOT+offset);
+// the femoral insertion stays on the thigh; without a pelvis frame (cartoon) nothing changes.
+{const near=(a:V,b:V,e=1e-9)=>len(sub(a,b))<e;
+ const rest=(r:ReturnType<typeof cartoonRig>,p:V):V=>{const f=r.pelvis,o=r.pose.offset;let d:V=[p[0]-PIVOT[0]-o[0],p[1]-PIVOT[1]-o[1]-f.rise,p[2]-PIVOT[2]-o[2]];
+  d=[d[0],d[1]*Math.cos(f.lean)+d[2]*Math.sin(f.lean),-d[1]*Math.sin(f.lean)+d[2]*Math.cos(f.lean)];return [d[0]*Math.cos(f.yaw)-d[2]*Math.sin(f.yaw),d[1],d[0]*Math.sin(f.yaw)+d[2]*Math.cos(f.yaw)];};
+ const stand=rigFor(resolvePosture('stand'));
+ for(const [a,b] of muscleFrames(stand,{group:'glutes'}).map((f,i)=>[f,muscleFrames({...stand,pelvis:{lean:0,yaw:0,rise:0}},{group:'glutes'})[i]]))assert.ok(near(a.origin,b.origin,1e-12)&&near(a.normal,b.normal,1e-12),'neutral pelvis frame = no frame');
+ const ref=muscleFrames(stand,{group:'glutes'}).map(f=>sub(f.origin,[PIVOT[0],PIVOT[1],PIVOT[2]]));
+ const at=(p:object,s:number)=>cartoonRig({...p,appearance:{realism:'realistic'}},{t:s,ts:s,sceneT:s});
+ let worst=0;
+ for(const [name,r] of [['lie',at({posture:'lie',postureFrom:'stand'},3)],['fold',at({posture:'seatedForwardFold',postureFrom:'stand'},3)],['squat',at({posture:'squat',postureFrom:'stand'},3)],['sit',at({posture:'sit',postureFrom:'stand',lieHeight:.5},3)],['walk',at({posture:'stand',locomotion:{gait:'walk'}},1.3)],['run',at({posture:'stand',locomotion:{gait:'run'}},.9)]] as const){
+  const plain:any={pose:r.pose,arms:[r.arms[0],r.arms[1]]},withP={...plain,pelvis:r.pelvis};
+  muscleFrames(withP,{group:'glutes'}).forEach((f,i)=>{const old=muscleFrames(plain,{group:'glutes'})[i];
+   assert.ok(near(rest(r,f.origin),ref[i]),`${name}: glute origin fixed in the pelvis frame`);
+   assert.ok(near(f.normal,onPelvis(withP,old.normal,true))&&near(f.insertion,old.insertion),`${name}: normal rotated, femoral insertion unchanged`);
+   worst=Math.max(worst,len(sub(f.origin,old.origin)));});}
+ assert.ok(worst>.2,`the pose-frame glute was off the tilted pelvis (max ${worst.toFixed(3)})`);}
 console.log('joint-anatomy smoke OK');

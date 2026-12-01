@@ -6,7 +6,7 @@
  * upper (torso) frame, leg muscles in character-local space, matching how CartoonCharacter3D draws each part.
  */
 import {solveArm,armTarget,type V3} from '../characters/ArticulatedPose';
-import {resolvePosture,TORSO,type BodyPose,type Leg} from '../characters/BodyPosture';
+import {resolvePosture,TORSO,PIVOT,type BodyPose,type Leg} from '../characters/BodyPosture';
 
 export const MUSCLE_GROUPS=['quadriceps','hamstrings','glutes','calves','tibialis','adductors','biceps','triceps','deltoids','forearms','pectorals','abdominals','lumbar'] as const;
 export type MuscleGroup=typeof MUSCLE_GROUPS[number];
@@ -19,7 +19,22 @@ export type MuscleReveal=typeof MUSCLE_REVEALS[number];
 export type MuscleSpec={group:MuscleGroup,side?:MuscleSide,intensity?:number,color?:string,start?:number,end?:number,pulse?:boolean,reveal?:MuscleReveal};
 export type Arm={shoulder:V3,elbow:V3,hand:V3};
 /** Posed rig: legs in character-local space, arms in the upper frame. Index 0 = left (sign -1). */
-export type MuscleRig={pose:BodyPose,arms:[Arm,Arm]};
+/** Rigid pelvis frame (realistic body): rotation [lean,yaw,0] (Euler XYZ) about PIVOT+offset, raised by rise. */
+export type PelvisFrame={lean:number,yaw:number,rise:number};
+/** `pelvis` absent = pelvis fixed to the pose (cartoon pelvis ball). */
+export type MuscleRig={pose:BodyPose,arms:[Arm,Arm],pelvis?:PelvisFrame};
+/**
+ * Carries a pelvis-anchored point (or direction, `dir`) from the pose frame into the rigid pelvis frame, exactly as
+ * CartoonCharacter3D transforms the realistic pelvis shell. Every muscle origin/insertion on the pelvis goes through it.
+ */
+export function onPelvis(rig:MuscleRig,p:V3,dir=false):V3{
+ const f=rig.pelvis;if(!f)return p;
+ const o=rig.pose.offset,cy=Math.cos(f.yaw),sy=Math.sin(f.yaw),cx=Math.cos(f.lean),sx=Math.sin(f.lean);
+ // Pelvis-frame points ignore offset x (like the cartoon pelvis ball); the shell group pivots at PIVOT+offset.
+ const d:V3=dir?p:[p[0]-PIVOT[0],p[1]-PIVOT[1]-o[1],p[2]-PIVOT[2]-o[2]],a:V3=[d[0]*cy+d[2]*sy,d[1],-d[0]*sy+d[2]*cy];
+ const r:V3=[a[0],a[1]*cx-a[2]*sx,a[1]*sx+a[2]*cx];
+ return dir?r:[PIVOT[0]+o[0]+r[0],PIVOT[1]+o[1]+f.rise+r[1],PIVOT[2]+o[2]+r[2]];
+}
 /** Region of the character body that the muscle belongs to (the region becomes translucent in x-ray reveal). */
 export type BodyRegion='thigh'|'shin'|'upperArm'|'forearm'|'torso'|'pelvis';
 export type MuscleFrame={group:MuscleGroup,sign:number,part:number,reveal:MuscleReveal,space:'local'|'upper',region:BodyRegion,
@@ -117,9 +132,9 @@ function raw(rig:MuscleRig,group:MuscleGroup,sign:number,depth=SURFACE_DEPTH):Ra
  case 'glutes':{
   // Gluteus maximus: posterior pelvis → upper posterolateral femur; drawn on the buttock, visible from 3/4 views.
   const back=unit([sign*.55,.1,-1]);const pelvisC:V3=[sign*.19,1.13+rig.pose.offset[1],rig.pose.offset[2]];
-  const o=add(add(pelvisC,[0,.16,0]),mul(back,.22));const knee=lerp(leg.hip,leg.knee,.32);
+  const o=onPelvis(rig,add(add(pelvisC,[0,.16,0]),mul(back,.22)));const knee=lerp(leg.hip,leg.knee,.32);
   const ins=add(knee,mul(unit(add(mul(thighFront(leg),-1),[sign*.6,0,0])),LEG_R*.8));
-  return [{part:0,space:'local',region:'pelvis',origin:o,insertion:ins,normal:unit(add(back,[0,0,0])),width:.32,thickness:.17,belly:.38,tendon:.04,delta:.065*hipFlex,joint:hipFlex,jointMax:2.1}];}
+  return [{part:0,space:'local',region:'pelvis',origin:o,insertion:ins,normal:onPelvis(rig,unit(add(back,[0,0,0])),true),width:.32,thickness:.17,belly:.38,tendon:.04,delta:.065*hipFlex,joint:hipFlex,jointMax:2.1}];}
  case 'calves':{const n=lateralize(shinBack(leg),sub(leg.ankle,leg.knee),sign,.6);const [o,ins]=surfaceOnLimb(leg.knee,leg.ankle,-.02,.78,n,LEG_R*.95,depth);
   return [{part:0,space:'local',region:'shin',origin:o,insertion:ins,normal:n,width:.22,thickness:.15,belly:.32,tendon:.18,delta:-.03*kneeFlex,joint:kneeFlex,jointMax:2.0}];}
  case 'tibialis':{const n=mul(shinBack(leg),-1);const [o,ins]=surfaceOnLimb(leg.knee,leg.ankle,.10,.92,n,LEG_R*.95,depth);

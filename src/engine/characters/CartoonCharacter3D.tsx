@@ -289,7 +289,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const browTilt=(sign:number)=>confused?(sign>0?.30:-.12):sign*(mood==='focused'?-.23:wide?.16:.06);
  const hipCenter:V3=[0,1.11+pose.offset[1],pose.offset[2]];
  // Joint-linked anatomy: muscles anchored to the posed rig, timed on the scene clock (seconds since the character entered the scene).
- const rig:MuscleRig={pose,arms:[arms[0],arms[1]]};
+ const rig:MuscleRig={pose,arms:[arms[0],arms[1]],pelvis:look.realistic?pelvis:undefined};
  const shown=(muscles??[]).flatMap((spec,k)=>{const visibility=muscleVisibility(spec,sceneT);if(visibility<=0)return [];return muscleFrames(rig,spec).map(f=>({f,k,visibility,activation:muscleActivation(spec,sceneT,f.load),color:spec.color??MUSCLE_COLOR,xray:f.reveal==='xray'}));});
  const xrayed=(region:BodyRegion,sign=0)=>shown.some(m=>m.xray&&m.f.region===region&&(sign===0||m.f.sign===sign));
  // Skeleton x-ray: the whole body (not the face) turns translucent so the bones read through it.
