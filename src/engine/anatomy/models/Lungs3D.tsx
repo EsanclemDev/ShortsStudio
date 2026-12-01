@@ -4,6 +4,12 @@ import * as THREE from "three";
 import type { OrganModelProps } from "../AnatomyTypes";
 import { AnatomyMaterial } from "../AnatomyMaterial";
 
+// Trachea top in model units: it must not pass the lungs' declared bounds (max y 2.4 in AnatomicalPlacement /
+// cartoon-organ-placement.cjs). Every placement (cartoon3d, realistic, 2D) fits those bounds below the neck, so this
+// keeps the larynx end under the chin of whoever carries the lungs; going higher put the trachea over the mouth and nose.
+export const TRACHEA_TOP = 2.4, TRACHEA_BOTTOM = 1.625;
+const RING_COUNT = Math.floor((TRACHEA_TOP - 0.02 - 1.67) / 0.09) + 1;
+
 export const Lungs3D: React.FC<OrganModelProps> = ({
   color = "#e5a1ad",
   activity = 0,
@@ -54,14 +60,14 @@ export const Lungs3D: React.FC<OrganModelProps> = ({
         </group>
       ))}
 
-      {/* Trachea: long enough to reach the larynx when the lungs overlay a character */}
-      <mesh position={[0, 2.275, 0.25]}>
-        <cylinderGeometry args={[0.13, 0.15, 1.3, 24]} />
+      {/* Trachea: from the carina up to the larynx, under the chin */}
+      <mesh position={[0, (TRACHEA_TOP + TRACHEA_BOTTOM) / 2, 0.25]}>
+        <cylinderGeometry args={[0.13, 0.15, TRACHEA_TOP - TRACHEA_BOTTOM, 24]} />
         <AnatomyMaterial color="#d6b6a8" />
       </mesh>
 
       {/* Tracheal rings */}
-      {Array.from({ length: 14 }, (_, index) => (
+      {Array.from({ length: RING_COUNT }, (_, index) => (
         <mesh
           key={index}
           position={[0, 1.67 + index * 0.09, 0.25]}
