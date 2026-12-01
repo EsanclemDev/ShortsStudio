@@ -59,8 +59,12 @@ function componentOf(e,raw,catalog){const p=e.props??{};if(p.component?.parts)re
  const a=(raw.assets??[]).find(a=>a.component?.id===p.componentId);if(a)return a.component;
  const c=(catalog??[]).find(c=>(c.id??c.component?.id)===p.componentId);return c?.component?.parts?c.component:c?.parts?c:null;}
 function toWorld(e,pts){const p=e.props??{},n=p.normalization,k=Number.isFinite(p.scale)?p.scale:1,rot=isVec(p.rotation)?p.rotation:[0,0,0],pos=isVec(p.position)?p.position:[0,0,0];
- const R=rotator(rot),norm=n&&Number.isFinite(n.scale)&&isVec(n.offset);
- return pts.map(v=>{if(norm)v=add(mul(v,n.scale),n.offset);return add(R(mul(v,k)),pos);});}
+ const R=rotator(rot),norm=n&&Number.isFinite(n.scale)&&isVec(n.offset),ns=norm?n.scale:1,o=norm?n.offset:null,out=new Array(pts.length);
+ for(let i=0;i<pts.length;i++){let v=pts[i];if(v.length!==3){if(norm)v=add(mul(v,ns),o);out[i]=add(R(mul(v,k)),pos);continue;}
+  // misma aritmética y orden que add/mul/R genéricos, sin arrays intermedios
+  let x=v[0],y=v[1],z=v[2];if(norm){x=x*ns+o[0];y=y*ns+o[1];z=z*ns+o[2];}
+  const r=R([x*k,y*k,z*k]);out[i]=[r[0]+pos[0],r[1]+pos[1],r[2]+pos[2]];}
+ return out;}
 const corners=b=>[0,1,2,3,4,5,6,7].map(i=>[i&1?b.max[0]:b.min[0],i&2?b.max[1]:b.min[1],i&4?b.max[2]:b.min[2]]);
 const boundsOf=pts=>({min:[0,1,2].map(i=>Math.min(...pts.map(p=>p[i]))),max:[0,1,2].map(i=>Math.max(...pts.map(p=>p[i])))});
 const inside=(p,b,m=0)=>p.every((x,i)=>x>b.min[i]-m&&x<b.max[i]+m);
@@ -259,14 +263,31 @@ function sameGeo(v,flat,c){if(Array.isArray(v)){if(flat[c.i++]!==v.length)return
  return Object.is(flat[c.i++],v);}
 function geoSnapshot(parts){const out=[parts.length];for(const p of parts)for(const f of GEO_FIELDS)flatGeo(p?.[f],out);return out;}
 function geoUnchanged(parts,flat){const c={i:1};if(flat[0]!==parts.length)return false;for(const p of parts)for(const f of GEO_FIELDS)if(!sameGeo(p?.[f],flat,c))return false;return true;}
-function partCorners(comp){const parts=comp.parts;let hit=LOCAL_CORNERS.get(parts);
- if(!hit||!geoUnchanged(parts,hit.flat)){const byId=new Map(parts.map(p=>[p.id,p]));hit={flat:geoSnapshot(parts),corners:parts.map(q=>[q.id,corners(localBox(q,byId))])};LOCAL_CORNERS.set(parts,hit);}
- return new Map(hit.corners);}
+// Entrada de caché validada de un componente: esquinas por pieza, nube plana de esquinas y resultados mundo ya calculados.
+// Sesión de lectura: dentro de `withCornerSession(fn)` la geometría de un componente se valida una sola vez (fn no debe mutar piezas).
+let session=null;
+function withCornerSession(fn){const outer=session;session??=new Set();try{return fn();}finally{session=outer;}}
+function cornerHit(comp){const parts=comp.parts;let hit=LOCAL_CORNERS.get(parts);
+ if(hit&&session?.has(parts))return hit;
+ if(!hit||!geoUnchanged(parts,hit.flat)){const byId=new Map(parts.map(p=>[p.id,p]));hit={flat:geoSnapshot(parts),map:new Map(parts.map(q=>[q.id,corners(localBox(q,byId))])),pts:null,world:[]};LOCAL_CORNERS.set(parts,hit);}
+ session?.add(parts);return hit;}
+const sameSig=(a,b)=>{if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(!Object.is(a[i],b[i]))return false;return true;};
+// Puntos en mundo: dependen sólo de las esquinas (hit) y de la firma de transformación/corte; se memorizan las últimas WORLD_SLOTS firmas.
+// Los resultados se congelan: se comparten entre llamadas y ningún llamador debe mutarlos.
+const WORLD_SLOTS=8;
 function componentWorldPoints(e,raw={},catalog=[],{time=null}={}){const comp=componentOf(e,raw,catalog);if(!comp?.parts?.length)return null;
- const per=partCorners(comp);
+ const hit=cornerHit(comp),p=e.props??{},n=p.normalization,norm=!!(n&&Number.isFinite(n.scale)&&isVec(n.offset)),rot=isVec(p.rotation)?p.rotation:[0,0,0],pos=isVec(p.position)?p.position:[0,0,0];
  // Vista en corte (MechanismRig): las piezas de carcasa se recortan por el plano; los puntos más allá se proyectan sobre él.
- const c=e.props?.mechanism?.cutaway;if(c&&time!=null){const s0=c.start??0,e0=c.end??s0+1.2,x=Math.max(0,Math.min(1,(time-s0)/Math.max(1e-6,e0-s0))),progress=c.open?1:x*x*(3-2*x);
-  if(progress>0){const all=boundsOf([...per.values()].flat()),i={x:0,y:1,z:2}[c.axis??'z'],sign=c.side==='negative'?-1:1,lo=all.min[i],hi=all.max[i],cut=(sign>0?hi:lo)-sign*(hi-lo)*(c.depth??.5)*progress;
-   for(const id of c.shell??[]){const pts=per.get(id);if(!pts)continue;const kept=pts.map(p=>{const q=[...p];q[i]=sign>0?Math.min(q[i],cut):Math.max(q[i],cut);return q;});per.set(id,kept);}}}
- return toWorld(e,[...per.values()].flat());}
-module.exports={stage,insideWorld,fitStaged,componentWorldPoints,geometryPoints,localBox,safeFrame,clearBottom,lowestNdc,highestNdc,cameraOutside,luminance,mentioned,SAFE};
+ const c=p.mechanism?.cutaway;let progress=0;if(c&&time!=null){const s0=c.start??0,e0=c.end??s0+1.2,x=Math.max(0,Math.min(1,(time-s0)/Math.max(1e-6,e0-s0)));progress=c.open?1:x*x*(3-2*x);}
+ const sig=[Number.isFinite(p.scale)?p.scale:1,rot[0],rot[1],rot[2],pos[0],pos[1],pos[2],norm?n.scale:0,norm?n.offset[0]:0,norm?n.offset[1]:0,norm?n.offset[2]:0,progress>0?1:0];
+ if(progress>0){sig.push(c.axis??'z',c.side==='negative'?-1:1,c.depth??.5,progress);for(const id of c.shell??[])sig.push(id);}
+ for(const w of hit.world)if(sameSig(w.sig,sig))return w.pts;
+ let flat;
+ if(progress>0){const per=new Map(hit.map),all=boundsOf([...per.values()].flat()),i={x:0,y:1,z:2}[c.axis??'z'],sign=c.side==='negative'?-1:1,lo=all.min[i],hi=all.max[i],cut=(sign>0?hi:lo)-sign*(hi-lo)*(c.depth??.5)*progress;
+  for(const id of c.shell??[]){const pts=per.get(id);if(!pts)continue;const kept=pts.map(p=>{const q=[...p];q[i]=sign>0?Math.min(q[i],cut):Math.max(q[i],cut);return q;});per.set(id,kept);}
+  flat=[...per.values()].flat();}
+ else flat=hit.pts??=[...hit.map.values()].flat();
+ const pts=toWorld(e,flat);for(const q of pts)Object.freeze(q);Object.freeze(pts);
+ hit.world.push({sig,pts});if(hit.world.length>WORLD_SLOTS)hit.world.shift();
+ return pts;}
+module.exports={withCornerSession,stage,insideWorld,fitStaged,componentWorldPoints,geometryPoints,localBox,safeFrame,clearBottom,lowestNdc,highestNdc,cameraOutside,luminance,mentioned,SAFE};

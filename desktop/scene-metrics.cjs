@@ -2,7 +2,7 @@
 // Métricas deterministas de encuadre (sin IA): proyectan los bounds del sujeto principal con la misma cámara que el render
 // (ConfiguredCamera + Continuity + KeyframeEngine, FOV vertical 40°) y los comparan con las bandas de texto y subtítulos.
 // Son diagnósticas y para el reparador: no intervienen en la puerta de calidad.
-const {componentWorldPoints}=require('./mechanism-staging.cjs');
+const {componentWorldPoints,withCornerSession}=require('./mechanism-staging.cjs');
 const cameraDirector=require('./camera-director.cjs');
 
 const TAN=Math.tan(Math.PI/9),NEAR=.1;
@@ -44,8 +44,10 @@ function renderCamera(video,scene,t){const fps=video.fps??30,current=cameraAt(sc
 function basis(cam){const f=unit(sub(cam.lookAt,cam.position)),r=unit(cross(f,[0,1,0])),u=cross(r,f);return {f,r,u};}
 /** Rectángulo NDC sin recortar de los puntos (null si alguno queda detrás del plano cercano). */
 function projectRect(points,cam,aspect){const {f,r,u}=basis(cam);let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity,behind=0;
- const P=cam.position;for(const p of points){const v=sub(p,P),z=dot(v,f);if(z<=NEAR){behind++;continue;}const x=dot(v,r)/(z*TAN*aspect),y=dot(v,u)/(z*TAN);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
- return {x0,x1,y0,y1,behind,total:points.length};}
+ const P=cam.position,P0=P[0],P1=P[1],P2=P[2],f0=f[0],f1=f[1],f2=f[2],r0=r[0],r1=r[1],r2=r[2],u0=u[0],u1=u[1],u2=u[2],n=points.length;
+ // misma aritmética que sub/dot (con el 0+ inicial), sin arrays temporales
+ for(let i=0;i<n;i++){const p=points[i],a=p[0]-P0,b=p[1]-P1,c=p[2]-P2,z=0+a*f0+b*f1+c*f2;if(z<=NEAR){behind++;continue;}const x=(0+a*r0+b*r1+c*r2)/(z*TAN*aspect),y=(0+a*u0+b*u1+c*u2)/(z*TAN);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+ return {x0,x1,y0,y1,behind,total:n};}
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 /** Fracciones de pantalla (0 = arriba/izquierda) del sujeto: ocupación, recorte y rectángulo visible. */
 function frameOf(points,cam,aspect){const n=projectRect(points,cam,aspect);
@@ -79,7 +81,8 @@ function pickSubject(scene,video,catalog,preferId){const ents=(scene.entities??[
 // Presentador: los subtítulos sólo son defecto si tapan la cara; piernas bajo la franja es un plano medio válido (spatial.actorFraming).
 function faceRect(e,t,cam,aspect){if(e.type!=='character')return null;try{const f=frameOf(require('./spatial.cjs').actorAt(e,t-(e.start??0)).head,cam,aspect);return f.visible?f.rect:null;}catch{return null;}}
 /** Métricas de una escena en las muestras SAMPLES (0, 25, 50, 75, 100 % de su duración). */
-function measureScene(video,scene,{catalog=[],subjectId=null,shots=null,width=video.width??1080,height=video.height??1920}={}){
+function measureScene(video,scene,opts={}){return withCornerSession(()=>measureSceneOnce(video,scene,opts));}
+function measureSceneOnce(video,scene,{catalog=[],subjectId=null,shots=null,width=video.width??1080,height=video.height??1920}={}){
  const aspect=width/height,dur=Math.max(0,(scene.end??0)-(scene.start??0)),fps=video.fps??30;
  const pick=pickSubject(scene,video,catalog,subjectId),texts=textRects(scene,{width,height});
  const top=texts.filter(t=>t.top<.5),titleBand=top.length?r3(Math.max(...top.map(t=>t.bottom))):0;
