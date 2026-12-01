@@ -34,11 +34,14 @@ function armCloud(pr){const ht=Array.isArray(pr.handTarget)&&pr.handTarget.lengt
  if(armCache.size>256)armCache.clear();armCache.set(key,pts);return pts;}
 // Local actor geometry scaled by size, before facing/position. head ⊂ upper (waist-up, for medium shots) ⊂ body (full figure),
 // covering every posture the scene blends through. 2D actors use the drawn figure inside the textured plane, not the plane.
+// Realistic head (Appearance.ts bodyLook: age head ×0.47 on a 0.16 neck, centre BodyPosture.headCenterY): the cartoon adult head box (scale 0.68,
+// centre 2.5184, same margins for bob and hair) scaled to the smaller head. Without it a realistic close-up is measured with a cartoon skull ~0.5 taller.
+function realisticHeadBox(age){const h=(age==='adult'?.68:age==='senior'?.66:.82)*.47,r=h/.68,c=2.72-(1-h)*.63+.16;return box([-.68*r,c-.4284*r,-.56*r],[.68*r,c+.8916*r,.56*r]);}
 function actorShape(pr,size){
  if(!Number.isFinite(size)||size<=0)throw Error('Tamaño de actor inválido');
  if(pr.visualStyle!=='cartoon3d'){const s=size,dz=pr.billboard===false?.05*s:.2*s,top=.94*s-.45;return {head:box([-.13*s,.62*s-.45,-dz],[.13*s,top,dz]),upper:box([-.32*s,.48*s-.45,-dz],[.32*s,top,dz]),body:box([-.32*s,.12*s-.45,-dz],[.32*s,top,dz])};}
  const k=size/3.4,names=[...new Set([pr.posture??'stand',pr.postureFrom].filter(p=>POSES[p]))],poses=names.map(p=>POSES[p]);if(pr.bodyTouch&&LOWER.has(pr.bodyTouch)&&(pr.posture??'stand')==='stand'){poses.push([POSES.squat[0],POSES.squat[1]+.6]);names.push('squat');}
- const headBox=box([-.68,2.09,-.56],[.68,3.41,.56]),arms=armCloud(pr),upperLocal=[...headBox,...box([-.5,WAIST,-.33],[.5,2.3,.33]),...arms.filter(p=>p[1]>=WAIST)],bodyLocal=[...headBox,...box([-.5,1,-.33],[.5,2.3,.33]),...arms];
+ const headBox=pr.appearance?.realism==='realistic'?realisticHeadBox(pr.appearance.age):box([-.68,2.09,-.56],[.68,3.41,.56]),arms=armCloud(pr),upperLocal=[...headBox,...box([-.5,WAIST,-.33],[.5,2.3,.33]),...arms.filter(p=>p[1]>=WAIST)],bodyLocal=[...headBox,...box([-.5,1,-.33],[.5,2.3,.33]),...arms];
  const head=poses.flatMap(([o,l])=>headBox.map(p=>lean(p,o,l))),upper=poses.flatMap(([o,l])=>upperLocal.map(p=>lean(p,o,l))),legs=names.flatMap(n=>box(...LEGS[n]));if(pr.seat!==false&&names.some(n=>n.startsWith('sit')))legs.push(...box([-.36,0,-.66],[.36,.52,.06]));
  // Realistic standing body (appearance.realism): legs ×1.45 between ankle (0.33) and hip (1.08), so everything above the hip rises 0.3375, then the body sinks SOLE_DROP 0.121 so the sneaker sole touches the floor (mirrors Appearance.ts and RealisticShoe.ts).
  const tall=pr.appearance?.realism==='realistic'&&names.every(n=>n==='stand'),up=y=>!tall?y:y<=.33?y*(1-.121/.33):(y<1.08?.33+(y-.33)*1.45:y+.3375)-.121;

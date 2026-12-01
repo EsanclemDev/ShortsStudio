@@ -97,9 +97,10 @@ test('initial framing repairs only failing actor scenes and keeps the AI angle',
 
 test('realistic standing actor is taller (legs ×1.45) and gestures stay in frame',()=>{
  const base=spatial.actorShape({visualStyle:'cartoon3d'},3.4),tall=spatial.actorShape({visualStyle:'cartoon3d',appearance:{realism:'realistic'}},3.4),top=s=>Math.max(...s.head.map(p=>p[1]));
- assert.ok(Math.abs(top(tall)-top(base)-(.3375-.121))<1e-9,'cabeza 0,2165 más alta a size 3,4 (piernas ×1,45, suela en el suelo)');
+ const trunkTop=s=>Math.max(...s.body.slice(8,16).map(p=>p[1]));assert.ok(Math.abs(trunkTop(tall)-trunkTop(base)-(.3375-.121))<1e-9,'tronco 0,2165 más alto a size 3,4 (piernas ×1,45, suela en el suelo)');
+ assert.ok(top(tall)<top(base),'la cabeza realista es más pequeña que la cartoon');
  assert.equal(Math.min(...tall.body.map(p=>p[1])),Math.min(...base.body.map(p=>p[1])),'los pies siguen en el suelo');
- assert.deepEqual(spatial.actorShape({visualStyle:'cartoon3d',posture:'sit',appearance:{realism:'realistic'}},3.4),spatial.actorShape({visualStyle:'cartoon3d',posture:'sit'},3.4),'sentado sin cambios');
+ assert.deepEqual(spatial.actorShape({visualStyle:'cartoon3d',posture:'sit',appearance:{realism:'realistic'}},3.4).body.slice(8),spatial.actorShape({visualStyle:'cartoon3d',posture:'sit'},3.4).body.slice(8),'sentado: cuerpo sin cambios (sólo la cabeza, más pequeña)');
  // Plano cerrado con la mano que señala fuera por la derecha (point → talk): la regla mueve la cámara lo mínimo.
  const presenter=actor({action:'point',size:3.4,appearance:{realism:'realistic'}},{tracks:[{property:'action',keyframes:[{time:0,value:'point'},{time:2,value:'talk',easing:'step'}]}]});
  const tight={mode:'static',position:[.63,2.84,5.3],lookAt:[0,2.74,0],tracks:[{property:'position',keyframes:[{time:0,value:[.63,2.84,5.3]},{time:4,value:[.4,2.79,4.6],easing:'easeInOut'}]}]};
