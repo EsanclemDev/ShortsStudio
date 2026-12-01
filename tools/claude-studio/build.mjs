@@ -135,14 +135,60 @@ export function hookBand(text = '') {
 export const figureBand = (layout, label = '') => (layout.figure.top + 230 + (label ? 12 + 46 * Math.ceil(label.length / 30) : 0) + 24) / layout.size[1];
 // Subida vertical (cámara y mirada a la vez, sin girar) para que el punto (0, y, 0) quede bajo la fracción `band` del alto desde arriba en todas las
 // poses [posición, mirada] dadas: trasladar en vertical baja el sujeto en el cuadro sin cambiar la profundidad. FOV vertical 40°.
-export function bandLift(poses, y, band) {
+// y: altura de ese punto, o lista de puntos [x, y, z] (las manos adelantadas proyectan más altas).
+export function bandLift(poses, y, band, min = 0) {   // min: −Infinity también baja (deja lo alto justo en la franja)
   const tan = Math.tan(20 * Math.PI / 180);
-  return Math.max(0, ...poses.map(([p, l]) => {
+  return Math.max(min, ...(typeof y === 'number' ? [[0, y, 0]] : y).flatMap(q => poses.map(([p, l]) => {
     const f = l.map((n, k) => n - p[k]), nf = Math.hypot(...f), fw = f.map(n => n / nf), r = [-fw[2], 0, fw[0]].map(n => n / Math.hypot(fw[0], fw[2]));
-    const u = [r[1] * fw[2] - r[2] * fw[1], r[2] * fw[0] - r[0] * fw[2], r[0] * fw[1] - r[1] * fw[0]], d = [-p[0], y - p[1], -p[2]];
+    const u = [r[1] * fw[2] - r[2] * fw[1], r[2] * fw[0] - r[0] * fw[2], r[0] * fw[1] - r[1] * fw[0]], d = q.map((n, k) => n - p[k]);
     const z = d[0] * fw[0] + d[1] * fw[1] + d[2] * fw[2], v = 0.5 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / z / tan / 2;
     return (band - v) * 2 * tan * z / u[1];
-  }));
+  })));
+}
+// Plano entero con el hookText: retrocede la cámara por su eje de visión (s) lo justo para que, subida k con bandLift, lo alto (coronilla, manos) quede bajo
+// `band` y los pies sobre `low` (los subtítulos) en todas las poses [posición, mirada]. Devuelve { s, k }; si no cabe, sólo sube.
+// Borde superior de los subtítulos verticales (fracción del alto): `bottom` px sobre el borde y hasta dos líneas de 64 px con su caja.
+// shortcut: dos líneas estimadas a 1,25·fontSize; si cambia SubtitleEngine (fontSize, wordsPerGroup), recalcular.
+export const subTop = L => (L.size[1] - L.subtitles.bottom - 2.5 * 64) / L.size[1];
+const back = ([p, l], s) => { const f = l.map((n, k) => n - p[k]), nf = Math.hypot(...f); return p.map((n, k) => n - f[k] / nf * s); };
+export function hookFit(poses, tops, feet, band, low = 0.62) {
+  const tan = Math.tan(20 * Math.PI / 180);
+  const pts = typeof tops === 'number' ? [[0, tops, 0]] : tops, Hmin = (Math.max(...pts.map(q => q[1])) - Math.min(...feet.map(q => q[1]))) / (low - band);
+  const s0 = Math.max(0, ...poses.map(([p, l]) => Hmin / (2 * tan) - Math.hypot(...l.map((n, k) => n - p[k]))));   // cámara recta: alto del plano para que quepa entre ambas franjas
+  for (let s = Math.floor(s0 / 0.05) * 0.05; s <= s0 + 15; s += 0.05) {
+    const moved = poses.map(q => [back(q, s), q[1]]), k = bandLift(moved, tops, band, -Infinity);
+    if (moved.every(([p, l]) => feet.every(q => footV(p, l, q, k, tan) <= low))) return { s, k };
+  }
+  return { s: 0, k: bandLift(poses, tops, band) };
+}
+const footV = (p, l, q, k, tan) => {   // fracción desde arriba del punto q con la cámara y la mirada subidas k
+  p = p.map((n, j) => j === 1 ? n + k : n); l = l.map((n, j) => j === 1 ? n + k : n);
+  const f = l.map((n, j) => n - p[j]), fw = f.map(n => n / Math.hypot(...f)), r = [-fw[2], 0, fw[0]].map(n => n / Math.hypot(fw[0], fw[2]));
+  const u = [r[1] * fw[2] - r[2] * fw[1], r[2] * fw[0] - r[0] * fw[2], r[0] * fw[1] - r[1] * fw[0]], d = q.map((n, j) => n - p[j]);
+  return 0.5 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (d[0] * fw[0] + d[1] * fw[1] + d[2] * fw[2]) / tan / 2;
+};
+// Valor de una pista en t, como KeyframeEngine (easeInOut = smoothstep, step mantiene el anterior).
+const sampleKeys = (keys, t) => {
+  if (t <= keys[0].time) return keys[0].value;
+  for (let i = 1; i < keys.length; i++) {
+    const a = keys[i - 1], b = keys[i];
+    if (t > b.time) continue;
+    let p = (t - a.time) / (b.time - a.time);
+    if (b.easing === 'step') return a.value; if (b.easing === 'easeIn') p *= p; else if (b.easing === 'easeOut') p = 1 - (1 - p) ** 2; else if (b.easing === 'easeInOut') p = p * p * (3 - 2 * p);
+    return a.value.map((v, k) => v + (b.value[k] - v) * p);
+  }
+  return keys.at(-1).value;
+};
+// Cámara ajustada al hookText (adj) hasta te y, con un empuje suave de 0,6 s, de vuelta al plano original (orig) para el resto de la escena.
+export function hookReturn(orig, adj, te, d) {
+  const tb = T(Math.min(d, te + 0.6)), keys = c => c.tracks.find(t => t.property === 'position').keyframes;
+  const look = c => c.tracks.find(t => t.property === 'lookAt')?.keyframes ?? [{ time: 0, value: c.lookAt }];
+  // tras la vuelta, el tramo original en curso se muestrea por fotograma (lineal entre ellos) para seguir su curva exacta
+  const cut = (a, o) => { const nx = o.find(f => f.time > tb), dense = nx ? Array.from({ length: Math.max(0, Math.ceil((nx.time - tb) * FPS) - 1) }, (_, n) => T(tb + (n + 1) / FPS)).map(time => ({ time, value: sampleKeys(o, time), easing: 'linear' })) : [];
+    return [...a.filter(f => f.time < te), { time: te, value: sampleKeys(a, te), easing: a.find(f => f.time >= te)?.easing ?? 'linear' },
+      { time: tb, value: sampleKeys(o, tb), easing: 'easeInOut' }, ...dense, ...o.filter(f => f.time > tb)]; };
+  if (JSON.stringify(adj) === JSON.stringify(orig)) return orig;
+  return { ...adj, tracks: [{ property: 'position', keyframes: cut(keys(adj), keys(orig)) }, { property: 'lookAt', keyframes: cut(look(adj), look(orig)) }] };
 }
 const raise = (camera, dy) => !dy ? camera : { ...camera, position: camera.position.map((v, k) => k === 1 ? v + dy : v), lookAt: camera.lookAt.map((v, k) => k === 1 ? v + dy : v),
   tracks: camera.tracks.map(t => ({ ...t, keyframes: t.keyframes.map(f => ({ ...f, value: f.value.map((v, k) => k === 1 ? v + dy : v) })) })) };   // bajo del hookText vertical (HookTextOverlay: top 220, minHeight 400) con margen
@@ -196,10 +242,11 @@ function brainFront() {
 }
 
 // Lo más alto que alcanzan las manos del personaje articulado en cualquiera de las acciones de su pista (modelo espacial de la QA, coordenadas de mundo).
-const handsTop = e => Math.max(...new Set([e.props.action, ...e.tracks.flatMap(t => t.keyframes.map(k => k.value))]).values().map(action => {
+const handPoints = e => [...new Set([e.props.action, ...e.tracks.flatMap(t => t.keyframes.map(k => k.value))]).values()].flatMap(action => {
   const a = spatial.actorAt({ ...e, props: { ...e.props, action }, tracks: [] }, 0), head = new Set(a.head.map(String));
-  return Math.max(...a.upper.filter(p => !head.has(String(p))).map(p => p[1]));
-}));
+  return a.upper.filter(p => !head.has(String(p)));
+});
+const handsTop = e => Math.max(...handPoints(e).map(p => p[1]));
 const shot = (from, to, lookAt, d) => {
   const kf = [{ time: 0, value: from }];
   if (d > 4.5) {
@@ -251,6 +298,8 @@ export function compose(script, words, audioBase) {
     let camera;
     // agachado/sentado la cabeza baja ~0,9; con cifra en pantalla se deja hueco arriba bajando al sujeto en el encuadre
     const dy = ({ squat: -0.9, kneel: -0.8, sit: -0.9, hinge: -0.5, lie: -1.6 }[b.posture] ?? 0) * (b.reps ? 0.5 : 1), top = b.figure || (i === 0 && b.posture) ? 0.35 : 0;
+    // con el hookText en pantalla, la coronilla (en 2D, la frente o, con cifra, el pelo) y las manos alzadas quedan bajo su borde real (posturas: la cabeza baja dy)
+    const hookOn = !long && !!script.hook && hookEnd > start, hookY = () => flat ? (b.figure ? FACE_2D.hairTop : FACE_2D.top) : [[0, HEAD_TOP + (b.reps ? 0 : dy), 0], ...handPoints(presenter).map(p => [p[0], p[1] - LIFT, p[2]])];
     const side = [0, 0.9, -0.9][i % 3] * (flat ? 0.3 : 1);   // el 2D es un plano: de lado se deforma   // alterna ángulo entre escenas para que no se repita el plano
     if (b.organ && b.posture && b.posture !== 'stand') {
       // shortcut: place() coloca órganos para el personaje de pie; en otras posturas flotarían. Mejorar anclando al torso del rig.
@@ -268,6 +317,7 @@ export function compose(script, words, audioBase) {
       const w = words.find(x => x.startMs / 1000 >= start && x.startMs / 1000 < end && ORGAN_WORD[o]?.test(tokens(x.text)[0] ?? ''));
       const wide = [side * 0.22, 2.5 + dy, 5.4], wideLook = [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], at = w ? w.startMs / 1000 - start : d * 0.3, topFrac = b.figure ? (flat && !long ? figureBand(L, b.figure.label) : 0.27) : 0.12, top2D = b.figure && !long ? FACE_2D.hairTop : FACE_2D.top;   // 2D con cifra: el pelo queda bajo la caja y su rótulo
       if (flat && !long && b.figure) { const k = bandLift([[wide, wideLook]], FACE_2D.hairTop, topFrac); wide[1] += k; wideLook[1] += k; }   // también el plano de partida
+      if (hookOn) { const k = bandLift([[wide, wideLook]], hookY(), hookBand(script.hook)); wide[1] += k; wideLook[1] += k; }   // plano de partida bajo el hookText
       if (flat && !long && script.organLayout !== 'center') {   // por defecto en 2D vertical (organLayout: 'center' lo desactiva): órgano ≥ 18 % del alto en 27/32 escenas medidas frente a 2/32 en el pecho
         // 2D vertical: el grupo de órganos sale del pecho y se amplía junto a la cara mientras la cámara se acerca (organAside)
         const parts = entities.filter(e => e.type === 'anatomy'), lift = p => p.map((v, k) => k === 1 ? v - FLAT_DY : v);
@@ -301,6 +351,16 @@ export function compose(script, words, audioBase) {
         : shot([side, 1.75 + dy, 7.6], [side * 0.6, 1.7 + dy, 6.9], [0, 1.6 + dy + top, 0], d);   // plano general: la acción de piernas se ve entera, pies incluidos
     } else {
       camera = shot([side, 2.55 + dy, 6.3], [side * 0.6, 2.5 + dy, 5.3], [0, (i === 0 ? 2.55 : 2.3) + dy + top, 0], d);   // plano medio cintura-cabeza con acercamiento
+    }
+    if (hookOn && !b.organ) {   // sin órgano: las poses visibles con el hook (hasta la primera que llega a su final) quedan bajo su borde
+      const orig = camera;
+      const kf = camera.tracks[0].keyframes, n = kf.findIndex(f => f.time >= hookEnd - start), poses = kf.slice(0, n < 0 ? kf.length : n + 1).map(f => [f.value, camera.lookAt]);
+      if (moving) {   // plano entero: además los pies quedan sobre los subtítulos, así que la cámara retrocede en vez de sólo subir
+        const { s, k } = hookFit(poses, hookY(), [[0, flat ? flatY(1050) : -LIFT, 0]], hookBand(script.hook), subTop(L));
+        const pos = v => back([v, camera.lookAt], s);
+        camera = raise({ ...camera, position: pos(camera.position), tracks: camera.tracks.map(t => t.property !== 'position' ? t : { ...t, keyframes: t.keyframes.map(f => ({ ...f, value: pos(f.value) })) }) }, k);
+      } else camera = raise(camera, bandLift(poses, hookY(), hookBand(script.hook)));
+      camera = hookReturn(orig, camera, T(hookEnd - start), d);
     }
     // 2D vertical con cifra y sin órgano: el pelo queda bajo la caja y su rótulo en todas las poses del plano (de pie: el alto máximo, también entre repeticiones)
     if (flat && !long && b.figure && !b.organ) camera = raise(camera, bandLift(camera.tracks[0].keyframes.map(f => [f.value, camera.lookAt]), FACE_2D.hairTop, figureBand(L, b.figure.label)));

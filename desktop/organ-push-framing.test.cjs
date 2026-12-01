@@ -235,3 +235,44 @@ test('compose 3D: con el hookText en pantalla, la coronilla y las manos alzadas 
     assert.notDeepStrictEqual(tall.scenes[0].camera, s1.camera);
   }
 });
+
+// Plano de partida de la escena 1 y escenas sin órgano (shot): mientras se ve el hookText, la coronilla (en 2D, la frente) y las manos alzadas
+// quedan bajo su borde real en todas las poses de cámara visibles con el hook; la escena sin hook no depende de él.
+const sample = (keys, t) => { if (t <= keys[0].time) return keys[0].value; for (let i = 1; i < keys.length; i++) { const a = keys[i - 1], b = keys[i]; if (t > b.time) continue;
+  let p = (t - a.time) / (b.time - a.time); if (b.easing === 'step') return a.value; if (b.easing === 'easeInOut') p = p * p * (3 - 2 * p); else if (b.easing === 'easeIn') p *= p; else if (b.easing === 'easeOut') p = 1 - (1 - p) ** 2;
+  return a.value.map((v, k) => v + (b.value[k] - v) * p); } return keys.at(-1).value; };   // como KeyframeEngine
+test('compose: plano de partida y escenas sin órgano respetan la banda del hookText; sin hook, el mismo plano', async () => {
+  const { compose, hookBand, HEAD_TOP, LIFT, FACE_2D, HEAD_2D } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+  const spatial = require('./spatial.cjs'), FLAT_DY = 0.94 * 3.4 - 0.45 - HEAD_2D.top;
+  const vOf = (p, l, q) => { const f = l.map((n, k) => n - p[k]), fw = f.map(n => n / Math.hypot(...f)), r = [-fw[2], 0, fw[0]].map(n => n / Math.hypot(fw[0], fw[2]));
+    const u = [r[1] * fw[2] - r[2] * fw[1], r[2] * fw[0] - r[0] * fw[2], r[0] * fw[1] - r[1] * fw[0]], d = q.map((n, k) => n - p[k]);
+    return 0.5 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (d[0] * fw[0] + d[1] * fw[1] + d[2] * fw[2]) / Math.tan(20 * Math.PI / 180) / 2; };
+  const short = 'Tu corazón al subir escaleras', tall = '¿Tres batidos al día para crecer? Tu músculo tiene un tope';
+  let checked = 0;
+  const huge = 'Lo que tu corazón hace al subir escaleras deprisa te sorprenderá';   // 6 líneas: la caja baja hasta el 43 %
+  for (const first of ['que le pasa a tu corazon al subir escaleras', 'que le pasa a tu corazon al subir escaleras cada dia sin parar ni descansar'])   // 2,6 s y 4,4 s
+  for (const hook of [tall, huge]) for (const estilo of [undefined, '2d']) for (const [action, organ] of [['celebrate', 'heart'], ['talk', 'lungs'], ['surprised', null], ['talk', null], ['walk', null], ['climb', null]]) {
+    const beats = [{ text: first, action, organ }, { text: 'tus musculos piden mas oxigeno de repente', action, organ }];
+    const words = beats.flatMap(b => b.text.split(' ')).map((text, n) => ({ text, startMs: n * 300, endMs: n * 300 + 250 }));
+    const run = hook => compose({ slug: 't', title: 't', hook, estilo, organLayout: 'center', beats }, words, 'audio/t');
+    const video = run(hook), band = hookBand(hook), [s1, s2] = video.scenes, tag = `${estilo ?? '3d'} ${action} ${organ ?? 'sin órgano'} banda ${band.toFixed(3)}`;
+    const kf = s1.camera.tracks[0].keyframes, looks = s1.camera.tracks[1]?.keyframes, lookAt = t => looks ? [...looks].reverse().find(k => k.time <= t).value : s1.camera.lookAt;
+    const n = kf.findIndex(f => f.time >= video.hookText.end), poses = (organ ? kf.slice(0, 1) : kf.slice(0, n < 0 ? kf.length : n + 1)).map(f => [f.value, lookAt(f.time)]);
+    const a = spatial.actorAt(s1.entities[0], 0), head = new Set(a.head.map(String));
+    const pts = estilo ? [[0, FACE_2D.top + FLAT_DY, 0]] : [[0, HEAD_TOP + LIFT, 0], ...a.upper.filter(p => !head.has(String(p)))];
+    const feet = estilo ? [0, 3.4 * 0.5 - 0.45 - 550 * 3.4 / 1100, 0] : [0, 0, 0];   // pies del muñeco 2D (borde del viewBox) o suela del realista
+    if (['walk', 'climb'].includes(action)) for (const [p, l] of poses) assert.ok(vOf(p, l, feet) <= (1920 - video.subtitles.bottom - 2.5 * video.subtitles.fontSize) / 1920 + 1e-4, `${tag}: pies en los subtítulos (${vOf(p, l, feet).toFixed(4)})`);
+    for (const [p, l] of poses) for (const q of pts) assert.ok(vOf(p, l, q) >= band - 1e-4,   // bandLift es de primer orden con la cámara inclinada: 0,2 px
+      `${tag}: pisa el hook (${vOf(p, l, q).toFixed(6)} < ${band.toFixed(6)})`);
+    assert.ok(video.hookText.end <= s2.start, 'la segunda escena empieza sin hook');
+    assert.deepStrictEqual(run(short).scenes[1], s2, `${tag}: la escena sin hook cambia con el hook`);
+    if (!organ) {   // pasado el hook (+0,6 s de empuje) la cámara es la del plano sin hook
+      const plain = run('').scenes[0].camera, tb = video.hookText.end + 0.6, d = s1.end - s1.start, kf = c => c.tracks.find(t => t.property === 'position').keyframes;
+      const lk = c => c.tracks.find(t => t.property === 'lookAt')?.keyframes ?? [{ time: 0, value: c.lookAt }];
+      if (d > tb + 1) checked++;
+      for (let t = tb; t <= d; t += 0.1) for (const [x, y] of [[kf(s1.camera), kf(plain)], [lk(s1.camera), lk(plain)]])
+        assert.ok(sample(x, t).every((v, k) => Math.abs(v - sample(y, t)[k]) < 1e-3), `${tag}: a t=${t.toFixed(2)} la cámara no vuelve al plano sin hook`);
+    }
+  }
+  assert.ok(checked >= 16, `pocas escenas comprueban la vuelta tras el hook (${checked})`);
+});
