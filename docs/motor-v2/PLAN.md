@@ -38,3 +38,12 @@ Prioridad por impacto visual (reordénala si las capturas dicen otra cosa):
 - Hay que flexionar de verdad cadera y rodilla en el personaje realista: con `REALISTIC_LEG_SCALE`, `climbStep` acaba con las piernas casi rectas.
 - Cómo comprobarlo: capturas de la escena 1 de `escaleras-reto-25-7-2`.
 - Ya hecho en sesión (commit aparte): órganos reducidos (`GROW`) y subidos al pecho realista (`ORGAN_DY = 0.15` en build.mjs).
+
+## Siguientes pasos propuestos por el ingeniero (2026-12-01, tras cerrar los pendientes 1–8)
+- [C] `tools/check.mjs` con smokes en paralelo (`--jobs N`); objetivo < 60 s (hoy 131 s).
+- [C] Caché del benchmark de la freidora: el JSON de las piezas como clave cuesta ~5 s; buscar invalidación más barata.
+- [C] Captura de QA (38 s / 35 frames): reutilizar el bundle de Remotion entre capturas por huella del código.
+- [A] Realista arrodillado (rodilla en el suelo) y `benchSupine` (tronco sobre el banco).
+- [A] Material húmedo también en músculos (`RigMuscle3D`) y nervios (`PeripheralNerve3D`).
+- [B] Acercamiento al órgano sin cortar la cabeza también en 2D (`HEAD_TOP` del muñeco 2D).
+- [A] Autoencuadre de `camera-director` en 16:9 (sólo se comprobó la cámara fija).

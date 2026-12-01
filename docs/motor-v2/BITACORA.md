@@ -336,3 +336,19 @@
 1. Mejoró: el personaje 2D tiene línea limpia, sombreado en 2 tonos, extremidades con volumen y squash & stretch, nítido en primeros planos.
 2. Sin frames oscuros; QA objetiva igual que antes (34/40 por los planos de órgano); suites en verde.
 3. Siguiente paso: órganos con material húmedo/translúcido integrado con la luz cinematográfica (pendiente 7).
+
+## 2026-12-01 14:20, iteración 16: órganos húmedos, poses del realista y tests 3× más rápidos (pendientes 7 y 8 + procesos)
+- **Qué** (3 subagentes en paralelo, revisados y fusionados por el coordinador):
+  - **Órganos húmedos** (`AnatomyMaterial.tsx`, `SceneRenderer.tsx`, `Brain3D.tsx`): con look `cinematic`, `meshPhysicalMaterial` con clearcoat 1 / 0,12, sheen cálido 0,25 y borde fresnel cálido aditivo (subsurface falso, reutiliza `RIM_GLSL`). Sin transmission (pase extra y oscurece con ANGLE). Contexto `WetOrgans` dentro del ThreeCanvas. Sin el look, material idéntico (cartoon de la app intacto);
+  - **Realista sentado/sentadilla/tumbado/16:9** (`CartoonCharacter3D.tsx` → `realisticLegs`, `realisticSeatTop`; `RealisticShoe.soleBottom`): la silla flotaba 0,158 (estaba dentro del grupo elevado con la altura del cartoon) → apoyada; hueco asiento–glúteos 0,085 → 0; suelas a 0,12 del suelo al sentarse y en sentadilla → 0 (el descuento de suela sólo se aplicaba de pie); tronco tumbado 0,025 → 0. En 16:9 el encuadre estaba bien; la hoja de contactos salía deformada (`visual-check.mjs`, celdas con el aspecto real);
+  - **Procesos**: `mechanism-staging.componentWorldPoints` recalculaba las esquinas de cada pieza cientos de veces por escena → caché por contenido (`partCorners`). Benchmark de la freidora 72 s → 21 s con props/video/shots idénticos byte a byte; **check-desktop 97 s → 31 s**. `tools/studio/run.mjs`: `publish` registra el resultado por plataforma (`stages.publish.status: partial`, `pending`, `errors`), la ficha pasa a `scheduled` aunque falle Instagram, el reintento sólo repite lo pendiente y `reconcile` saca de `seo` una ficha con ledgers (fallo del DIRECTOR_LOG 11:40). Test `desktop/studio-publish.test.cjs` (sin red, 8 ms).
+  - Además se commiteó aparte el trabajo del director de las 11:40 que estaba sin commit (`organPush` con `HEAD_TOP` y repetición de capturas en el runner).
+- **Medida** (props.json de escaleras-reto-25-7-2 copiado a scratch; no se ejecutó build.mjs): 35/35 capturas en 38 s; brillo por escena igual (± 0,1), bordes +0,003 en las escenas con órganos, sin frames oscuros. QA objetiva 34/40, igual que antes: `subjectFraming` sale de las props antiguas (acercamientos al órgano anteriores a `HEAD_TOP`); las fichas nuevas ya se construyen con la regla nueva.
+- **Capturas:** `docs/motor-v2/capturas/16-organos-humedos/`, `docs/motor-v2/capturas/17-realista-poses/` (antes/después 9:16 y 16:9, zoom de apoyos, props y generador).
+- **Pruebas:** `tools/ai/organ-wet-material-smoke.ts` y `tools/ai/realistic-poses-smoke.ts` (nuevos, registrados), `desktop/studio-publish.test.cjs`. tsc OK (14 s), check-desktop 443/443 (31 s), tools/check.mjs 58/58 (131 s).
+- **Riesgos:** medida de órganos a escala 1/3 (sin render completo); músculos y nervios siguen con su material; arrodillado realista con la rodilla flotando ~0,12 y `benchSupine` baja ~0,12 (en curso en la iteración 17); la caché de esquinas se invalida por contenido (JSON de las piezas), así que una pieza mutada en sitio también se recalcula.
+
+**Resumen:**
+1. Mejoró: órganos con aspecto húmedo en el look cinematográfico, el realista apoya bien sentado, en sentadilla y tumbado, y la publicación parcial ya no atasca la ficha.
+2. check-desktop 3× más rápido (97 → 31 s) con salida idéntica; suites en verde y sin frames oscuros.
+3. Siguiente: smokes en paralelo, rodilla y banco del realista, y acercamiento al órgano sin cortar la cabeza también en 2D.
