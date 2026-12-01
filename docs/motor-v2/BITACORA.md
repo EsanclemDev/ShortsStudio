@@ -371,3 +371,21 @@
 1. Mejoró: la suite de smokes tarda 4× menos, el realista apoya la rodilla y la espalda donde toca, y el 2D ya no corta la cabeza al acercarse al órgano (QA 40/40).
 2. Suites en verde, sin frames oscuros, cartoon de la app idéntico.
 3. Siguiente: órgano más grande en los acercamientos 2D, material húmedo en músculos y nervios, y reutilizar el bundle de Remotion en las capturas de QA.
+
+## 2026-12-01 15:05, iteración 18: músculos y nervios húmedos, caché del bundle de QA y un intento descartado en 2D
+- **Qué:**
+  - **Músculos y nervios** (`RigMuscle3D`, `PeripheralNerve3D` → `AnatomyMaterial`): la misma regla de material húmedo que los órganos en el look `cinematic`; el nervio con `coat 0,5` (vaina más mate). `AnatomyMaterial` admite `emissive`, `coat` y `side` opcionales, compatibles;
+  - **Capturas de QA** (`tools/ai/bundle-cache.mjs`, `visual-check.mjs`, `review-batch/session.mjs` con `serveUrl` y `concurrency` opcionales): el bundle se cachea en `node_modules/.cache/shortsstudio-bundle/<huella>` (ruta + tamaño + mtime de src/, public/, config y package*; conserva 3). Test `desktop/bundle-cache.test.cjs`.
+  - **Descartado:** agrandar el órgano 2D durante el acercamiento (`growFlatOrgans`). Llegaba al 16–17 % del alto pero la tráquea entraba en la boca y el corazón tapaba el labio; con el techo bajo la barbilla (57 % del alto) y los subtítulos al 66 % sólo caben ~9 %, así que el órgano no crece sin tapar la cara. Revertido; capturas en `docs/motor-v2/capturas/21-descartado-2d-organo-grande/`. Para agrandarlo hay que cambiar el plano (órgano a un lado de la cara o subtítulos más bajos en esos planos), no la escala.
+- **Medida:**
+  - look por defecto: músculo y nervio sin diferencia visible (PSNR 92 y 99 dB); cinematic: el nervio cambia de forma visible (23 dB), el músculo poco (58 dB, queda pequeño en `xray`); brillo medio y fracción de negro iguales;
+  - capturas de QA: el bundle son ~4,5 s y la captura ~1 s/frame (un `renderStill` con página nueva por frame); 39,8 s → 35 s en caliente. Capturar con 2–4 páginas a la vez baja a 22–27 s, pero hay frames que difieren en ±1 de luma: queda opcional (`VISUAL_CHECK_CONCURRENCY`), por defecto en serie;
+  - escaleras-reto-25-7-2 (realista, props antiguas): 35/35 capturas en 34 s, sin frames oscuros, 34/40 como antes; 2D con props regeneradas en scratch: 40/40.
+- **Capturas:** `docs/motor-v2/capturas/20-musculos-nervios-humedos/`, `docs/motor-v2/capturas/21-descartado-2d-organo-grande/`.
+- **Pruebas:** `organ-wet-material-smoke` ampliado (músculo y nervio idénticos sin el look, clearcoat 1 y 0,5 con él), `bundle-cache.test.cjs`. tsc OK, check-desktop 445/445 (30 s), tools/check.mjs 58/58 (29 s).
+- **Riesgos:** la huella del bundle usa mtime (un `touch` fuerza un bundle de más; dependencias sólo vía package-lock); la vena del nervio vira un poco a malva en cinematic; los músculos del personaje realista también se ven húmedos en cinematic.
+
+**Resumen:**
+1. Mejoró: músculos y nervios integrados con la luz cinematográfica como los órganos, y las capturas de QA reutilizan el bundle.
+2. Se descartó agrandar el órgano en el acercamiento 2D porque tapaba la cara; suites en verde y sin frames oscuros.
+3. Siguiente: capturar la QA con una sola página (`renderFrames` o una página reutilizada) para bajar de 1 s/frame, y un plano 2D con el órgano a un lado de la cara.

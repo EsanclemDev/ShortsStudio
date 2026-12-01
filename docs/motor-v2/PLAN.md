@@ -47,3 +47,13 @@ Prioridad por impacto visual (reordénala si las capturas dicen otra cosa):
 - [A] Material húmedo también en músculos (`RigMuscle3D`) y nervios (`PeripheralNerve3D`).
 - [B] Acercamiento al órgano sin cortar la cabeza también en 2D (`HEAD_TOP` del muñeco 2D).
 - [A] Autoencuadre de `camera-director` en 16:9 (sólo se comprobó la cámara fija).
+
+### Estado tras las iteraciones 16–18 (2026-12-01)
+- Hecho: smokes en paralelo (131 → 29 s), check-desktop 97 → 30 s, realista arrodillado y banco, acercamiento 2D sin cortar la cabeza, músculos y nervios húmedos, caché del bundle de QA.
+- Descartado: agrandar el órgano 2D en el acercamiento (tapa la cara; ver BITACORA iteración 18).
+- Siguientes:
+  - [C] Captura de QA en una sola página o con `renderFrames` (hoy ~1 s/frame por abrir página nueva); comparar frames byte a byte.
+  - [C] Clave barata para la caché de esquinas de `mechanism-staging` (hoy JSON de las piezas, ~5 s en el benchmark).
+  - [B] Plano 2D de órgano con el órgano a un lado de la cara (o subtítulos más bajos en ese plano) para que se lea grande.
+  - [A] Autoencuadre de `camera-director` en 16:9.
+  - [A] Revisar `lie` realista con cama dibujada.
