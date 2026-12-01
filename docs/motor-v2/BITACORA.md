@@ -204,3 +204,23 @@
 1. Mejoró: nada en esta ejecución (sin tiempo dentro de la ventana).
 2. QA objetiva: la del último checkpoint, 40/40, sin frames oscuros.
 3. Siguiente paso (si se renueva el encargo): fundir piernas y tronco al cambiar de acción (`run` → `talk`) y encuadre que no corte la mano en `point`.
+
+## 2026-12-01 07:40, iteración 9: fundido de piernas y tronco al cambiar de acción
+- **Qué:** con `appearance.realism: 'realistic'`, al cambiar la pista `action` (p. ej. `run` → `talk`, `walk` → `idle`) las piernas, la pelvis, la inclinación del tronco, el rebote y la cabeza ya no saltan en un frame:
+  - `CartoonCharacter3D.tsx`: `cartoonRig` envuelve al rig puro (`rigAt`); durante los 0,35 s de `actionBlend` calcula también el rig de `actionFrom` y los funde con `blendRig` (exportada, pura). Los brazos y manos siguen fundiéndose por objetivos IK como en la iteración 8;
+  - el balanceo de la zancada pasa a ser un número continuo (`legSwing`) en vez de un booleano `walk ? w·0,42 : 0`, así la zancada se cierra poco a poco;
+  - `capOf` (rótula) sube a nivel de módulo para recalcularla sobre las piernas fundidas;
+  - cartoon por defecto sin cambios (sólo se funde en modo realista); locomoción y halterofilia siguen mandando sobre el rig cuando están activas.
+- **Por qué:** pendiente 1 del encargo; tras la iteración 8 era el único salto que quedaba al cambiar de acción.
+- **Medida** (mini-composición en scratch con el personaje de escaleras-reto-25-7-2: escena 1 `run`→`talk` y escena 2 `walk`→`idle` a 0,05 s, 5 capturas por escena dentro de la ventana):
+  - antes: en `walk`→`idle` la segunda captura ya tiene las piernas rectas (salto);
+  - después: la zancada se cierra en 3 capturas (≈0,3 s) en ambas escenas;
+  - guion completo (35 capturas): pixel-metrics iguales al checkpoint (motion mediana 9,01, peor 4,88, sin avisos); QA objetiva 40/40.
+- **Capturas:** `docs/motor-v2/capturas/09-fundido-piernas/` (`antes-run-walk.png`, `despues-run-walk.png`, `despues-contact-sheet.png`).
+- **Pruebas:** `tools/ai/action-blend-smoke.ts` ampliado: k=0 son las piernas y la zancada de la acción anterior, k=1 las de la nueva, la zancada se cierra en pasos ≤ 11 %, y el cartoon no cambia. tsc OK, check-desktop 439/439, tools/check.mjs 52/52.
+- **Riesgos:** las articulaciones se interpolan en línea recta, así que a mitad de fundido la pierna puede acortarse un poco (≤ 0,35 s, no visible en las capturas); `actionFrom` es texto libre corto y se pasa al rig como acción (una acción desconocida cae en el comportamiento por defecto).
+
+**Resumen:**
+1. Mejoró: al cambiar de acción, piernas, tronco, rebote y cabeza del personaje realista se funden en 0,35 s (la zancada se cierra en vez de saltar).
+2. QA objetiva 40/40, sin frames oscuros; métricas de píxel sin cambios.
+3. Siguiente paso: encuadre que no corte la mano activa en `point` como regla general de cámara.

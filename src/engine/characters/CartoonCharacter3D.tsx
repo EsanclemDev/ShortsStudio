@@ -4,7 +4,7 @@ import {useCurrentFrame,useVideoConfig} from 'remotion';
 import {Quaternion,Vector3} from 'three';
 import type {entityProps} from '../director/schemas/EntitySchema';
 import {armTarget,solveArm,type V3} from './ArticulatedPose';
-import {PIVOT,SEAT_TOP,LIE_HEIGHT,STRETCH_POSTURES,CALF_WALL_Z,stretchHands,type Posture,headCenterY,landmark,lerp3,localToUpper,resolvePosture,climbStep,seatPose,touchPlan,defaultPostureDuration,applyStartle,startleEnvelope} from './BodyPosture';
+import {PIVOT,SEAT_TOP,LIE_HEIGHT,STRETCH_POSTURES,CALF_WALL_Z,stretchHands,type Posture,type BodyPose,headCenterY,landmark,lerp3,localToUpper,resolvePosture,climbStep,seatPose,touchPlan,defaultPostureDuration,applyStartle,startleEnvelope} from './BodyPosture';
 import {locomotionState,type LocomotionState} from './Locomotion';
 import {liftFrame,BAR_HALF,PLATE_X,PLATE_RADIUS,BENCH,type LiftFrame} from './LiftExercise';
 import {bodyLook,shadeColor as shade,REALISTIC_LEG_SCALE} from './Appearance';
@@ -46,7 +46,16 @@ export function postureWeight(inFamily:(p:string)=>boolean,posture:string,postur
  * and vertical bounce. Every output is continuous in time (no booleans switching geometry between frames), so
  * posture transitions, contacts and highlighted muscles never pop. The React component only draws this.
  */
-export function cartoonRig(p:RigInput,{t,ts,sceneT}:CharacterClock){
+export function cartoonRig(p:RigInput,clock:CharacterClock){
+ const rig=rigAt(p,clock);
+ // Realistic: legs, trunk, bounce and head also travel from the previous action's rig (e.g. a stride settling into a stance).
+ if(!rig.look.realistic||!p.actionFrom||p.actionBlend===undefined||p.actionBlend>=1||p.actionFrom===(p.action??'idle'))return rig;
+ const b=blendRig(rigAt({...p,action:p.actionFrom as RigInput['action'],actionFrom:undefined,actionBlend:undefined},clock),rig,p.actionBlend);
+ return {...b,kneeCap:capOf(b.pose.legs)};
+}
+// Knee cap grows continuously with flexion (hip–ankle distance 0.79 → 0.75; a straight leg measures 0.80), invisible on a straight leg.
+const capOf=(legs:BodyPose['legs'])=>legs.map(l=>clamp01((.79-Math.hypot(l.ankle[0]-l.hip[0],l.ankle[1]-l.hip[1],l.ankle[2]-l.hip[2]))/.04)) as [number,number];
+function rigAt(p:RigInput,{t,ts,sceneT}:CharacterClock){
  // postureCycle: repeticiones (de pie ↔ sentadilla…) como una transición que va y vuelve con periodo fijo y arranca en «from»
  const cycle=p.postureCycle,action=p.action??'idle',posture=cycle?.to??p.posture??'stand',postureFrom=cycle?.from??p.postureFrom,bodyTouch=p.bodyTouch;
  const postureDuration=p.postureDuration??defaultPostureDuration(posture,postureFrom);
@@ -114,21 +123,26 @@ export function cartoonRig(p:RigInput,{t,ts,sceneT}:CharacterClock){
  const actionK=look.realistic&&p.actionFrom&&p.actionBlend!==undefined?p.actionBlend:1;
  const goal=(sign:number,sel:boolean):V3=>actionK<1?lerp3(target(sign,sel,p.actionFrom!),target(sign,sel),actionK):target(sign,sel);
  const arms=[-1,1].map(sign=>solveArm([sign*.42,1.99,0],goal(sign,sign===selSign),[sign*.7,-.8,.25])) as [ReturnType<typeof solveArm>,ReturnType<typeof solveArm>];
- // Knee cap grows continuously with flexion (hip–ankle distance 0.79 → 0.75; a straight leg measures 0.80), invisible on a straight leg.
- const capOf=(legs:typeof pose.legs)=>legs.map(l=>clamp01((.79-Math.hypot(l.ankle[0]-l.hip[0],l.ankle[1]-l.hip[1],l.ankle[2]-l.hip[2]))/.04)) as [number,number];
  const kneeCap=capOf(pose.legs);
- const base={pose,upper:{...upper,twist:0},arms,bounce,extraLean,walk,w,selSign,stool,kneeCap,settle,startleK,breath,lying,touchK,groundK,seatK,squatK,stretchK,mood,look,headRotation,loco:undefined as LocomotionState|undefined,lift:undefined as LiftFrame|undefined};
+ const legSwing=walk?w*.42:0;
+ const base={pose,upper:{...upper,twist:0},arms,bounce,legSwing,extraLean,walk,w,selSign,stool,kneeCap,settle,startleK,breath,lying,touchK,groundK,seatK,squatK,stretchK,mood,look,headRotation,loco:undefined as LocomotionState|undefined,lift:undefined as LiftFrame|undefined};
  // Barbell lift (workout.exercise): the rep cycle drives legs and trunk, both hands are IK-locked to the bar grip.
  if(p.workout?.exercise&&!p.locomotion){
   const lift=liftFrame(p.workout.exercise,t,p.workout),lu={offset:lift.pose.offset,lean:lift.pose.lean};
   const pole=(sign:number):V3=>p.workout!.exercise==='squat'?[sign*.4,-1,-.6]:p.workout!.exercise==='benchPress'?[sign*1,-.2,-.4]:[sign*.7,-.8,.25];
   const liftArms=[-1,1].map((sign,i)=>solveArm([sign*.42,1.99,0],lift.hands[i],pole(sign))) as typeof arms;
-  return {...base,pose:lift.pose,upper:{...lu,twist:0},arms:liftArms,bounce:0,walk:false,stool:undefined,kneeCap:capOf(lift.pose.legs),lift};
+  return {...base,pose:lift.pose,upper:{...lu,twist:0},arms:liftArms,bounce:0,legSwing:0,walk:false,stool:undefined,kneeCap:capOf(lift.pose.legs),lift};
  }
  // Gait cycle (Locomotion.ts) takes over legs, pelvis, trunk and arms while active; the body has no extra bounce so stance feet stay locked.
  const loco=p.locomotion&&posture==='stand'?locomotionState(p.locomotion,sceneT):undefined;
  if(!loco)return base;
- return {...base,pose:loco.pose,upper:{offset:loco.pose.offset,lean:loco.pose.lean,twist:loco.twist},arms:loco.arms,bounce:0,walk:false,kneeCap:capOf(loco.pose.legs),loco};
+ return {...base,pose:loco.pose,upper:{offset:loco.pose.offset,lean:loco.pose.lean,twist:loco.twist},arms:loco.arms,bounce:0,legSwing:0,walk:false,kneeCap:capOf(loco.pose.legs),loco};
+}
+/** Pure blend of the action-driven parts of two rigs (k=0 → a, k=1 → b); arms and hands are blended upstream by IK targets. */
+export function blendRig<R extends {pose:BodyPose,upper:{offset:V3,lean:number,twist:number},bounce:number,legSwing:number,headRotation:V3}>(a:R,b:R,k:number):R{
+ const n=(x:number,y:number)=>x+(y-x)*k;
+ const legs=b.pose.legs.map((l,i)=>{const m=a.pose.legs[i];return {...l,hip:lerp3(m.hip,l.hip,k),knee:lerp3(m.knee,l.knee,k),ankle:lerp3(m.ankle,l.ankle,k),toe:lerp3(m.toe,l.toe,k)};}) as BodyPose['legs'];
+ return {...b,pose:{...b.pose,offset:lerp3(a.pose.offset,b.pose.offset,k),lean:n(a.pose.lean,b.pose.lean),legs},upper:{offset:lerp3(a.upper.offset,b.upper.offset,k),lean:n(a.upper.lean,b.upper.lean),twist:n(a.upper.twist,b.upper.twist)},bounce:n(a.bounce,b.bounce),legSwing:n(a.legSwing,b.legSwing),headRotation:lerp3(a.headRotation,b.headRotation,k)};
 }
 /** Treadmill-style ground strip that scrolls backwards at the gait speed, so locked stance feet stay fixed on it. */
 const GaitGround:React.FC<{shift:number,opacity:number}>=({shift,opacity})=>{
@@ -164,7 +178,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const frame=useCurrentFrame(),{fps}=useVideoConfig(),appear=useEntityAppearFrame();
  const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset});
  const {t,sceneT}=clock;
- const {pose:rigPose,upper,arms,bounce,walk,w,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
+ const {pose:rigPose,upper,arms,bounce,legSwing,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
  // Realistic proportions (Vitruvian canon): legs longer than the shared rig by REALISTIC_LEG_SCALE, same joint angles; the whole body is lifted so the feet stay on the ground.
  const K=look.realistic?REALISTIC_LEG_SCALE:1,pose:typeof rigPose=K===1?rigPose:{...rigPose,legs:rigPose.legs.map(l=>{const knee=lerp3(l.hip,l.knee,K),ankle:V3=[knee[0]+(l.ankle[0]-l.knee[0])*K,knee[1]+(l.ankle[1]-l.knee[1])*K,knee[2]+(l.ankle[2]-l.knee[2])*K];return {...l,knee,ankle,toe:[ankle[0]+l.toe[0]-l.ankle[0],ankle[1]+l.toe[1]-l.ankle[1],ankle[2]+l.toe[2]-l.ankle[2]] as V3};}) as typeof rigPose.legs};
  const legLift=K===1?0:Math.max(0,Math.min(...rigPose.legs.map(l=>l.toe[1]))-Math.min(...pose.legs.map(l=>l.toe[1])));
@@ -198,7 +212,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  // With the x-ray skeleton the head is see-through like the rest of the skin (otherwise an opaque head hides the skull/spine in flexed postures).
  const headAlpha=skeletonOn?Math.min(opacity,.55):opacity,ballH=(p:V3,s:V3,color:string,alpha=opacity)=>ball(p,s,color,Math.min(alpha,skeletonOn&&color===hair?Math.min(opacity,.18):headAlpha));
  const skinAlpha=(region:BodyRegion,sign=0)=>skeletonOn?Math.min(opacity,.26):xrayed(region,sign)?Math.min(opacity,.34):opacity;
- const effectRig:EffectRig={pose,arms:[arms[0],arms[1]],upper,hipCenter,legSwing:walk?[-w*.42,w*.42]:undefined};
+ const effectRig:EffectRig={pose,arms:[arms[0],arms[1]],upper,hipCenter,legSwing:legSwing?[-legSwing,legSwing]:undefined};
  const drawMuscle=(m:typeof shown[number],base?:V3)=><RigMuscle3D key={m.k+':'+m.f.group+':'+m.f.sign+':'+m.f.part} frame={m.f as MuscleFrame} base={base} color={m.color} activation={m.activation} visibility={m.visibility*opacity} xray={m.xray} order={shown.indexOf(m)}/>;
  return <group position={position} scale={size/3.4} rotation={[0,facing+(handTarget||bodyTouch||lying||loco||lift||stretchK>0?0:Math.sin(t*1.5)*.035),0]}>
   {loco&&locomotion?.ground!==false&&locomotion?.travel!=='forward'&&<GaitGround shift={loco.groundShift} opacity={opacity}/>}
@@ -211,7 +225,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
   </group>}
   {look.realistic?<group position={hipCenter} scale={[1,1,.72]}><mesh position={[0,.12,0]} renderOrder={ro(skinAlpha('pelvis'))}><cylinderGeometry args={[.3,.34,.3,32,1,true]}/>{mat(shorts,skinAlpha('pelvis'))}</mesh><mesh position={[0,-.03,0]} scale={[1,.22,1]} renderOrder={ro(skinAlpha('pelvis'))}><sphereGeometry args={[.34,32,16]}/>{mat(shorts,skinAlpha('pelvis'))}</mesh></group>:ball(hipCenter,[.38,.24,.29],shorts,skinAlpha('pelvis'))}
   {shown.filter(m=>m.f.region==='pelvis').map(m=>drawMuscle(m))}
-  {pose.legs.map((leg,i)=>{const sign=i?1:-1;const swing=walk?sign*w*.42:0;const rel=(p:V3):V3=>[p[0]-leg.hip[0],p[1]-leg.hip[1],p[2]-leg.hip[2]];
+  {pose.legs.map((leg,i)=>{const sign=i?1:-1;const swing=sign*legSwing;const rel=(p:V3):V3=>[p[0]-leg.hip[0],p[1]-leg.hip[1],p[2]-leg.hip[2]];
    return <group key={sign} position={leg.hip} rotation={[swing,0,0]}>
     {(()=>{
      const th=skinAlpha('thigh',sign),sh=skinAlpha('shin',sign),k=kneeCap[i]*.125;

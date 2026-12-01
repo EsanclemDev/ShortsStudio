@@ -3,6 +3,7 @@ import {Vector3} from 'three';
 import {ACTION_BLEND_SECONDS,actionBlend,resolveProps} from '../../src/engine/director/timeline/PropertyResolver';
 import {entityProps} from '../../src/engine/director/schemas/EntitySchema';
 import {handShape} from '../../src/engine/characters/RealisticHand';
+import {cartoonRig} from '../../src/engine/characters/CartoonCharacter3D';
 import type {EntityConfig} from '../../src/engine/director/VideoTypes';
 
 // Pista de acción con cambio en step: point → talk a 1,98 s.
@@ -30,4 +31,14 @@ assert.deepEqual(handShape(elbow,wrist,1,'open','point',0).bones,handShape(elbow
 assert.deepEqual(handShape(elbow,wrist,1,'open','point',1).bones,handShape(elbow,wrist,1,'open').bones,'k=1 es el agarre de destino');
 const L=tip(1).distanceTo(tip(0));
 for(let k=0;k<1;k+=.1)assert.ok(tip(k+.1).distanceTo(tip(k))<L*.35,'el dedo corazón avanza poco a poco');
+// Piernas y tronco: walk → idle se funde (realista) sin saltos; el cartoon por defecto no cambia.
+const clock={t:.3,ts:.3,sceneT:.3},real={realism:'realistic'} as const;
+const rig=(k?:number,appearance?:typeof real)=>cartoonRig({action:'idle',actionFrom:k===undefined?undefined:'walk',actionBlend:k,appearance},clock);
+const walkRig=cartoonRig({action:'walk',appearance:real},clock),idleRig=rig(undefined,real);
+assert.ok(Math.abs(walkRig.legSwing)>.1,'a 0,3 s la zancada está abierta');
+assert.deepEqual(rig(0,real).pose.legs,walkRig.pose.legs,'k=0 son las piernas de la acción anterior');
+assert.equal(rig(0,real).legSwing,walkRig.legSwing);
+assert.deepEqual(rig(1,real).pose.legs,idleRig.pose.legs,'k=1 son las de la nueva');
+let last=walkRig.legSwing;for(let k=.1;k<=1.001;k+=.1){const r=rig(k,real);assert.ok(Math.abs(r.legSwing-last)<=Math.abs(walkRig.legSwing)*.11,'la zancada se cierra poco a poco');last=r.legSwing;}
+assert.deepEqual(rig(.5).pose,rig(undefined).pose,'cartoon sin cambios');assert.equal(rig(.5).legSwing,0);
 console.log('action-blend-smoke OK');
