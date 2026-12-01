@@ -412,3 +412,13 @@
 1. Mejoró: QA 4,4× más rápida, render 40 % más rápido, benchmark 3× más rápido y tests en la mitad; y se arregló un bug real (el acento de la escena 1 se arrastraba en el vídeo final).
 2. Realista tumbado sobre una cama y pelvis esculpida; 16:9 bien encuadrado; plano 2D de órgano grande disponible como opción.
 3. Siguiente: activar `organAside` por defecto en 2D cuando no pise la mano ni corte el brazo; investigar por qué c=6 pierde PSNR (posible estado entre frames).
+
+### Iteración 19, segunda parte (15:40–16:10)
+- **Muñeco 2D con un frame de retraso** (`Character3D.tsx`): la textura SVG se pinta en un `onload` asíncrono y `invalidate()` no repinta con `frameloop: "never"` → cada frame mostraba la pose del anterior (invisible en vídeo, pero la QA en una página capturaba la pose de la muestra previa: «surprised» en vez de reposo). Ahora `advance()`. Tripa 25/25 y escaleras 32/35 idénticos byte a byte frente a `renderStill` (resto ±1 de luma). Captura 4,2 s frente a 21–28 s. Test estático en `desktop/review-session.test.cjs`.
+- **Pelvis realista que sigue al tronco** (inclinación de gestos, rueda sobre el apoyo, gira con las caderas al andar) y **músculos anclados a la pelvis** (glúteo mayor, recto femoral, isquiotibiales y aductores con `onPelvis`); cartoon idéntico. Capturas en `25-realista-pelvis-esculpida/waist-before-after.png` y `26-gluteo-con-pelvis/`.
+- **`organAside` 2D** al ~20 % del alto en 27/32 escenas (gesto antes del acercamiento, plano hasta 1,25×, banda del hook, cerebro que brota al nombrarse). Sigue **opcional** (`organLayout: 'aside'`); el subagente recomienda activarlo por defecto tras revisar un render completo.
+- `RealisticMaterial` con `key={kind}` (caso raro de shader obsoleto).
+- **Descartado:** render del director por API con bundle cacheado (sólo ~5 s de 45). **Aclarado:** el «c=6 a 37,6 dB» era código distinto entre renders (otros commits a mitad de medida); con el mismo código c=2 y c=6 difieren lo mismo que dos renders c=2 (~64–66 dB mínimo). Se mantiene c=4.
+- **Pruebas:** tsc OK, check-desktop 462/462, tools/check.mjs 58/58.
+- **Ojo:** al capturar desde E: Remotion descargó por su cuenta Chrome Headless Shell (131 MB, binario oficial que usa Remotion). Los vídeos 2D ya publicados llevaban el retraso de un frame en el muñeco.
+- Siguiente: revisar un render 2D completo con `organLayout: 'aside'` y decidir si pasa a ser el valor por defecto; `gestureHand`/amplitud para cartoon2d en `src/` para que la mano se aparte sin pasar a reposo.
