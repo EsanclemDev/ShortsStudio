@@ -389,3 +389,26 @@
 1. Mejoró: músculos y nervios integrados con la luz cinematográfica como los órganos, y las capturas de QA reutilizan el bundle.
 2. Se descartó agrandar el órgano en el acercamiento 2D porque tapaba la cara; suites en verde y sin frames oscuros.
 3. Siguiente: capturar la QA con una sola página (`renderFrames` o una página reutilizada) para bajar de 1 s/frame, y un plano 2D con el órgano a un lado de la cara.
+
+## Iteración 19 (2026-12-01, 15:09–): procesos 2-4× más rápidos, acento por escena, realista tumbado y pelvis esculpida
+- **Qué:**
+  - **Captura de QA** (`review-batch/session.mjs` → `shootAll`): `renderFrames` con lista de frames en una sola página (antes un `renderStill` con página nueva por frame). Test `desktop/review-session.test.cjs`.
+  - **Bug del motor encontrado al reutilizar la página:** `CinematicWorld` y `CinematicFloor` creaban un objeto `uniforms` nuevo al cambiar el acento y three no lo relee en un material ya compilado → en el render secuencial (el vídeo final) el fondo y el suelo de todas las escenas arrastraban el acento de la escena 1 (comprobado en un frame del `video.master.mp4` publicado). Arreglo: `key` derivada de los colores. Auditoría de todo `src/`: no hay más casos; test estático `desktop/shader-uniforms-key.test.cjs`. **A partir de ahora cada escena se ve con su acento**: cambio visible respecto a lo publicado.
+  - **mechanism-staging/scene-metrics:** caché de esquinas por identidad (WeakMap) validada por campos geométricos, senos/cosenos precalculados por transformación y vectores 3D sin closures.
+  - **Render del director** (`tools/claude-studio/render.mjs`): `--concurrency=4`.
+  - **camera-director en 16:9:** la banda de títulos se medía con 1080 de ancho fijo (un título ocupaba el 64 % del cuadro horizontal) y el margen de botones de Shorts se aplicaba también en horizontal (sujeto desplazado). Ahora depende del aspecto; 9:16 idéntico en 33 vídeos. Test `desktop/camera-director-aspect.test.cjs`.
+  - **Realista tumbado:** cama procedural (colchón, base, almohada), tronco a la altura del colchón y piernas largas sin atravesarlo; **pelvis esculpida** (lathe elíptico que continúa el torso y gira con la postura): sin escalón cintura-cadera ni bloque al tumbarse. Cartoon idéntico byte a byte.
+  - **2D:** plano con el órgano ampliado junto a la cara (`organAside`, ~20 % del alto, sin tapar cara ni subtítulos). **Opcional** (`organLayout: 'aside'` en el guion) porque la mano del gesto puede pisar el órgano y se corta el brazo del lado de la cara; en corrección.
+- **Medida:**
+  - captura QA de escaleras (35 frames, bundle en caché): 35,5 s → 8,1 s; frames 32/35 idénticos byte a byte, el resto ±1 de luma;
+  - benchmark freidora: ~20 s → 6,8 s, props/video/shots idénticos byte a byte;
+  - render final de escaleras: 74 s → 43–45 s (PSNR 52 dB frente a c=2, auditoría `issues: []`); c=6 bajó a 37,6 dB sin causa conocida y c=8 es más lento;
+  - check-desktop 30 s → 17 s (456/456); tools/check.mjs 58/58 en 41 s con la máquina cargada; tsc OK;
+  - QA objetiva escaleras (props antiguas): 34/40 como antes (framing de escenas 2–5, conocido); 2D aside: 40/40 en 3 guiones.
+- **Capturas:** `docs/motor-v2/capturas/22-qa-una-pagina-acento/`, `23-realista-tumbado-cama/`, `24-2d-organo-junto-cara/`, `25-realista-pelvis-esculpida/`.
+- **Riesgos:** el acento por escena cambia el aspecto respecto a vídeos ya publicados; c=4 usa más GPU (volver a 2 si hay pérdidas de contexto WebGL); el único vídeo 16:9 (`30-minutos-corriendo`) saldría con otra cámara si se reencuadra; la pelvis gira con `pose.lean` (no con `extraLean`/twist); `RealisticMaterial` podría arrastrar el `kind` si una parte cambia de tipo sin remontarse (no visto).
+
+**Resumen:**
+1. Mejoró: QA 4,4× más rápida, render 40 % más rápido, benchmark 3× más rápido y tests en la mitad; y se arregló un bug real (el acento de la escena 1 se arrastraba en el vídeo final).
+2. Realista tumbado sobre una cama y pelvis esculpida; 16:9 bien encuadrado; plano 2D de órgano grande disponible como opción.
+3. Siguiente: activar `organAside` por defecto en 2D cuando no pise la mano ni corte el brazo; investigar por qué c=6 pierde PSNR (posible estado entre frames).

@@ -57,3 +57,12 @@ Prioridad por impacto visual (reordénala si las capturas dicen otra cosa):
   - [B] Plano 2D de órgano con el órgano a un lado de la cara (o subtítulos más bajos en ese plano) para que se lea grande.
   - [A] Autoencuadre de `camera-director` en 16:9.
   - [A] Revisar `lie` realista con cama dibujada.
+
+### Estado tras la iteración 19 (2026-12-01)
+- Hecho: QA en una página (35 → 8 s), acento por escena en el render secuencial, caché/rotaciones de mechanism-staging (20 → 7 s), render c=4 (74 → 44 s), camera-director según el aspecto (16:9), realista tumbado con cama, pelvis esculpida, `organAside` 2D opcional.
+- Siguientes:
+  - [B] `organAside` por defecto en 2D: lado opuesto a la mano del gesto y sin cortar el brazo (en curso).
+  - [C] Render c=6 pierde PSNR (37,6 dB): buscar estado entre frames por página; si se arregla, probar c=6.
+  - [C] Render del director con el bundle cacheado (API de Node): ~9 s más.
+  - [A] Pelvis que siga también `extraLean`/twist; revisar press de banca, `hinge` y `squat` con la pelvis nueva.
+  - [A] `RealisticMaterial`: `key={kind}` si se confirma el arrastre.
