@@ -31,3 +31,10 @@ Prioridad por impacto visual (reordénala si las capturas dicen otra cosa):
 7. **Cámara:** movimientos con inercia, profundidad de campo y composición (tercios, aire sobre la cabeza).
 8. **2D:** personaje 2D con animación profesional (línea limpia, sombreado en 2 tonos, squash and stretch, poses claras) y los mismos planos de cámara.
 9. **Órganos:** materiales húmedos o translúcidos, detalle anatómico e integración con la luz de la escena.
+
+## PRIORIDAD DEL USUARIO (2026-12-01, antes que el resto de pendientes)
+**Subir escaleras no se lee: parece correr en el sitio con las piernas rectas.**
+- Hay que dibujar escalones procedurales bajo los pies (escalera que avanza o desplazamiento de cámara/escalera) para que cada paso apoye en un escalón real.
+- Hay que flexionar de verdad cadera y rodilla en el personaje realista: con `REALISTIC_LEG_SCALE`, `climbStep` acaba con las piernas casi rectas.
+- Cómo comprobarlo: capturas de la escena 1 de `escaleras-reto-25-7-2`.
+- Ya hecho en sesión (commit aparte): órganos reducidos (`GROW`) y subidos al pecho realista (`ORGAN_DY = 0.15` en build.mjs).
