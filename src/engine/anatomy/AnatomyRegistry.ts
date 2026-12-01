@@ -11,6 +11,7 @@ import { Lungs3D } from "./models/Lungs3D";
 import { Stomach3D } from "./models/Stomach3D";
 import { Kidneys3D } from "./models/Kidneys3D";
 import { Intestines3D } from "./models/Intestines3D";
+import { Diaphragm3D } from "./models/Diaphragm3D";
 
 export const ANATOMY_REGISTRY: Record<
   OrganType,
@@ -22,4 +23,5 @@ export const ANATOMY_REGISTRY: Record<
   stomach: Stomach3D,
   kidneys: Kidneys3D,
   intestines: Intestines3D,
+  diaphragm: Diaphragm3D,
 };

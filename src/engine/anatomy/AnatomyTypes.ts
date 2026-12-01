@@ -7,7 +7,8 @@ export type OrganType =
   | "lungs"
   | "stomach"
   | "kidneys"
-  | "intestines";
+  | "intestines"
+  | "diaphragm";
 
 /** Every anatomy entity type: registry organs plus parametric structures with their own builder. */
 export type AnatomyType = OrganType | "peripheralNerve";

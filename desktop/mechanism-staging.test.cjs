@@ -84,3 +84,14 @@ test('insideWorld acerca a la mira las posiciones fuera de la esfera atmosféric
  assert.equal(S.insideWorld(cam),true);assert.ok(Math.hypot(...cam.position)<=51+1e-6);assert.deepEqual(cam.tracks[0].keyframes[1].value,[0,0,20]);
  assert.equal(S.insideWorld(cam),false,'idempotente');
 });
+test('las claves de cámara nunca superan la duración de la escena (duraciones de audio no redondas)',()=>{
+ const s={...scene('a',[presenter]),end:11.866666666666667};const raw={video:{scenes:[s]}};S.stage(raw,{texts:['El presentador explica el aparato']});
+ const d=s.end-s.start;for(const t of s.camera.tracks??[])for(const k of t.keyframes)assert.ok(k.time<=d+1e-8,`${k.time} > ${d}`);
+});
+test('un aparato hundido en el suelo se apoya en y=0 y sus efectos suben con él',()=>{
+ const flow={id:'f',type:'airflow',props:{mode:'cyclone',position:[0,-.2,0],radius:1,height:1.2,count:40,size:.08}};
+ const s=scene('a',[flow]);s.entities[0].props.position=[0,-.6,0];const raw={video:{scenes:[s]}};S.stage(raw,{texts:['la cesta gira']});
+ const lo=Math.min(...S.componentWorldPoints(s.entities[0],raw).map(q=>q[1]));
+ assert.ok(Math.abs(lo)<1e-3,'base del aparato en el suelo: '+lo);
+ assert.ok(Math.abs(flow.props.position[1]-(-.2+.6))<1e-3,'el flujo conserva su altura relativa');
+});

@@ -1,0 +1,178 @@
+// Línea de producción de Claude (sin la app): guion JSON → voz → lipsync → props.json de ConfiguredVideo.
+// Uso: node tools/claude-studio/build.mjs tools/claude-studio/scripts/<slug>.json
+// La voz sólo se genera si no existe ya para ese mismo texto (no se gasta dos veces).
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const ROOT = path.resolve(import.meta.dirname, '../..');
+const { captions } = require(path.join(ROOT, 'desktop/audio.cjs'));
+const { place, BOUNDS } = require(path.join(ROOT, 'desktop/cartoon-organ-placement.cjs'));
+const { VOICE_MATEO } = require(path.join(ROOT, 'desktop/channels.cjs'));
+const studio = require(path.join(ROOT, 'tools/studio/studio.cjs'));
+const CHANNEL = studio.channel('el-cuerpo-en-claro');
+
+const FPS = 30, SIZE = 3.4, MODEL = 'eleven_v4';
+// Personaje realista: piernas ×REALISTIC_LEG_SCALE (src/engine/characters/Appearance.ts) → el cuerpo de pie sube (1.45−1)·(HIP_Y−ANKLE_Y); órganos y cámara suben lo mismo.
+const REALISTIC_LEG_SCALE = 1.45, LIFT = (REALISTIC_LEG_SCALE - 1) * (1.08 - 0.33) * SIZE / 3.4;
+const ACTION = { talk: 'talk', explain: 'explain', point: 'point', think: 'explain', surprised: 'surprised', wave: 'wave', breathe: 'talk', nod: 'explain', shrug: 'surprised', thumbsUp: 'thumbsUp', flex: 'flex', bicepsCurl: 'bicepsCurl', exhausted: 'exhausted', celebrate: 'celebrate', drink: 'drink', run: 'run', walk: 'walk', climb: 'climb' };
+const EXPRESSION = { neutral: 'neutral', happy: 'happy', surprised: 'surprised', worried: 'confused', thinking: 'focused', focused: 'focused' };
+const ANIM = { heart: 'heartbeat', lungs: 'breathing', stomach: 'contract', intestines: 'contract', kidneys: 'float', brain: 'float' };
+const GROW = { diaphragm: 1.15, lungs: 1.1, heart: 1.6, stomach: 1.8, kidneys: 1.5, intestines: 1.3, brain: 1 };   // legibilidad en móvil sin invadir la cara
+const ACCENT = ['#FBBF24', '#38BDF8', '#F472B6', '#34D399', '#A78BFA', '#FB923C'];
+
+const tokens = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+async function voice(script, dir) {
+  const narration = script.beats.map(b => b.text).join(' ');
+  const hash = crypto.createHash('sha256').update(narration + MODEL + VOICE_MATEO).digest('hex');
+  const meta = path.join(dir, 'voice.json');
+  if (fs.existsSync(meta) && JSON.parse(fs.readFileSync(meta, 'utf8')).hash === hash) return JSON.parse(fs.readFileSync(path.join(dir, 'captions.json'), 'utf8'));
+  const key = process.env.ELEVENLABS_API_KEY;
+  if (!key) throw Error('Falta ELEVENLABS_API_KEY en el entorno');
+  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE_MATEO}/with-timestamps?output_format=mp3_44100_128`, {
+    method: 'POST', headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: narration, model_id: MODEL }), signal: AbortSignal.timeout(120000),
+  });
+  if (!r.ok) throw Error('ElevenLabs HTTP ' + r.status);
+  const j = await r.json();
+  const words = captions(j.alignment ?? j.normalized_alignment);
+  fs.writeFileSync(path.join(dir, 'voice.mp3'), Buffer.from(j.audio_base64, 'base64'));
+  fs.writeFileSync(path.join(dir, 'captions.json'), JSON.stringify(words));
+  fs.writeFileSync(meta, JSON.stringify({ hash, model: MODEL, voice: VOICE_MATEO, chars: narration.length, created: new Date().toISOString() }));
+  fs.appendFileSync('E:/Operaciones/COST_LEDGER.jsonl', JSON.stringify({ ts: new Date().toISOString(), canal: 'el-cuerpo-en-claro', trabajo: 'claude-studio/' + script.slug, proveedor: 'elevenlabs', tipo: 'real', caracteres: narration.length }) + '\n');
+  return words;
+}
+
+// Reparte las palabras alineadas entre los beats contando tokens del texto de cada beat.
+export function beatTimes(beats, words) {
+  let w = 0;
+  return beats.map(b => {
+    const first = words[Math.min(w, words.length - 1)];
+    w += tokens(b.text).length;
+    const last = words[Math.min(w, words.length) - 1];
+    return { start: first.startMs / 1000, end: last.endMs / 1000 };
+  });
+}
+
+// Agranda el órgano alrededor de su centro visual: a tamaño anatómico no se lee en un móvil.
+function enlarge(key, pl, f) {
+  const [mn, mx] = BOUNDS[key], c = mn.map((n, i) => (n + mx[i]) / 2);
+  return { ...pl, scale: pl.scale * f, position: pl.position.map((p, i) => p + c[i] * pl.scale * (1 - f) + (i === 2 ? (mx[2] - mn[2]) * pl.scale * (f - 1) / 2 : 0)) };
+}
+
+const T = t => Math.floor(t * 1000) / 1000;
+// Plano con acercamiento; si dura más de 4,5 s, corte seco a mitad a un contraplano más cerrado del otro lado (ritmo ~4 s por plano).
+// El cerebro dentro de la cabeza asoma por el cráneo; como los órganos del torso, se muestra flotando junto a la sien, como un inserto.
+function brainFront() {
+  const p = place('brain', [0, 0, 0], SIZE), f = 0.6, [mn, mx] = BOUNDS.brain;
+  const c = mn.map((n, i) => (n + mx[i]) / 2);
+  return { ...p, scale: p.scale * f, position: [p.position[0] + c[0] * p.scale * (1 - f) + 0.6, p.position[1] + c[1] * p.scale * (1 - f) - 0.25, 0.7] };
+}
+
+const shot = (from, to, lookAt, d) => {
+  const kf = [{ time: 0, value: from }];
+  if (d > 4.5) {
+    const h = T(d / 2), alt = [-(to[0] || 0.6) * 1.3, to[1], from[2]], end = [alt[0] * 0.8, alt[1], to[2]];
+    kf.push({ time: T(h - 0.034), value: to, easing: 'easeInOut' }, { time: h, value: alt, easing: 'step' }, { time: T(d), value: end, easing: 'easeInOut' });
+  } else kf.push({ time: T(d), value: to, easing: 'easeInOut' });
+  return { mode: 'static', position: from, lookAt, tracks: [{ property: 'position', keyframes: kf }] };
+};
+
+export function compose(script, words, audioBase) {
+  const times = beatTimes(script.beats, words);
+  const long = script.format === 'long';   // vídeo horizontal 16:9 para YouTube (no Short)
+  const fmt = CHANNEL.formats[long ? 'long' : 'short'], L = studio.layout(fmt.aspect, fmt.platforms);   // zonas seguras de las plataformas destino (studio/safe-zones.json)
+  const duration = Math.ceil((words.at(-1).endMs / 1000 + 0.8) * FPS) / FPS;
+  const scenes = script.beats.map((beat, i) => {
+    let b = beat;
+    const start = i === 0 ? 0 : times[i].start - 0.1;
+    const end = i === script.beats.length - 1 ? duration : times[i + 1].start - 0.1;
+    const d = (Math.round(end * 1000) - Math.round(start * 1000)) / 1000;   // sin end, las entidades duran exactamente su escena
+    // narrador en off: el personaje actúa pero no habla (sin talk ni lipsync); los gestos de hablar pasan a gesto/reposo
+    const off = script.narrador === 'off', OFF = { talk: 'idle', explain: 'point' };
+    const action = off ? (OFF[ACTION[b.action] ?? 'talk'] ?? ACTION[b.action]) : ACTION[b.action] ?? 'talk';
+    const moving = ['climb', 'run', 'walk'].includes(action);
+    // de frente, el paso alto se acorta y no se lee: tres cuartos de perfil, salvo con órganos (se colocan de frente)
+    const facing = moving && !b.organ ? 0.7 * (i % 2 ? -1 : 1) : 0;
+    const presenter = {
+      id: 'presenter', type: 'character', start: 0,
+      props: { visualStyle: 'cartoon3d', action, ...(b.posture ? { posture: b.posture } : {}), ...(b.reps ? { postureCycle: { from: 'stand', to: b.posture ?? 'squat', period: b.reps } } : {}), expression: EXPRESSION[b.expression] ?? 'neutral', facing, size: SIZE, position: [0, 0, 0],
+        appearance: { realism: 'realistic', age: 'adult', build: 'average', hairStyle: 'short', facialHair: 'none', legwear: 'pants', shirtColor: '#DC2626', outfitColor: '#DC2626' } },
+      // alterna el gesto pedido con «talk» para que el personaje nunca quede estático (las acciones de desplazamiento ya se mueven: se mantienen)
+      tracks: [{ property: 'action', keyframes: [{ time: 0, value: action }, ...(d > 3 && !moving ? [{ time: d / 2, value: off ? (action === 'idle' ? 'point' : 'idle') : action === 'talk' ? 'explain' : 'talk', easing: 'step' }] : [])] }],
+    };
+    const entities = [presenter];
+    if (b.figure) {
+      // cifra grande sincronizada con la palabra que la dice; dura hasta el final de la escena
+      const w = b.figure.at && words.find(x => x.startMs / 1000 >= start && tokens(x.text)[0] === tokens(b.figure.at)[0]);
+      const at = Math.max(0.15, w ? w.startMs / 1000 - start : 0.4);
+      if (at < d - 0.8) entities.push({ id: 'figure', type: 'figureCallout', start: T(at),
+        props: { value: b.figure.value, ...(b.figure.unit ? { unit: b.figure.unit } : {}), ...(b.figure.label ? { label: b.figure.label } : {}), tone: b.figure.tone ?? 'neutral' },
+        layout: L.figure });   // fuera de la franja tapada; en 16:9, en el tercio derecho junto al personaje
+    }
+    let camera;
+    // agachado/sentado la cabeza baja ~0,9; con cifra en pantalla se deja hueco arriba bajando al sujeto en el encuadre
+    const dy = ({ squat: -0.9, kneel: -0.8, sit: -0.9, hinge: -0.5, lie: -1.6 }[b.posture] ?? 0) * (b.reps ? 0.5 : 1), top = b.figure || (i === 0 && b.posture) ? 0.35 : 0;
+    const side = [0, 0.9, -0.9][i % 3];   // alterna ángulo entre escenas para que no se repita el plano
+    if (b.organ && b.posture && b.posture !== 'stand') {
+      // shortcut: place() coloca órganos para el personaje de pie; en otras posturas flotarían. Mejorar anclando al torso del rig.
+      console.warn(`beat ${i + 1}: órgano omitido por postura ${b.posture}`); b = { ...b, organ: null };
+    }
+    if (b.organ) {
+      // organ admite uno o varios (p. ej. ["lungs","diaphragm"]); la animación pedida se aplica al último (el protagonista)
+      const organs = [b.organ].flat();
+      organs.forEach((o, k) => entities.push({ id: 'organ-' + o, type: 'anatomy', start: Math.min(0.3, d / 4),
+        props: { type: o, animation: (k === organs.length - 1 && b.organAnimation) || ANIM[o] || 'float', ...(o === 'brain' ? brainFront() : enlarge(o, place(o, [0, 0, 0], SIZE), GROW[o] ?? 1.5)) } }));
+      // primer plano del órgano sobre el torso; el sujeto queda en la mitad superior, libre de la franja de subtítulos
+      camera = shot([side * 0.7, 2.5 + dy, 5.3], [side * 0.45, 2.45 + dy, 4.6], [0, (i === 0 ? 2.45 : 2.05) + dy + top, 0], d);   // pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
+    } else if (moving) {
+      camera = shot([side, 1.75 + dy, 7.6], [side * 0.6, 1.7 + dy, 6.9], [0, 1.6 + dy + top, 0], d);   // plano general: la acción de piernas se ve entera, pies incluidos
+    } else {
+      camera = shot([side, 2.55 + dy, 6.3], [side * 0.6, 2.5 + dy, 5.3], [0, (i === 0 ? 2.55 : 2.3) + dy + top, 0], d);   // plano medio cintura-cabeza con acercamiento
+    }
+    // 16:9: la cámara se desplaza a la derecha (sin girar) y el personaje queda en el tercio izquierdo
+    if (long) camera = { ...camera, position: camera.position.map((v, k) => k ? v : v + 1.6), lookAt: camera.lookAt.map((v, k) => k ? v : v + 1.6),
+      tracks: camera.tracks.map(t => ({ ...t, keyframes: t.keyframes.map(f => ({ ...f, value: f.value.map((v, k) => k ? v : v + 1.6) })) })) };
+    camera = { ...camera, position: camera.position.map((v, k) => k === 1 ? v + LIFT : v), lookAt: camera.lookAt.map((v, k) => k === 1 ? v + LIFT : v),
+      tracks: camera.tracks.map(t => ({ ...t, keyframes: t.keyframes.map(f => ({ ...f, value: Array.isArray(f.value) ? f.value.map((v, k) => k === 1 ? v + LIFT : v) : f.value })) })) };
+    for (const e of entities) if (e.type === 'anatomy' && e.props.position) e.props.position = e.props.position.map((v, k) => k === 1 ? v + LIFT : v);
+    return { id: 'scene-' + (i + 1), start: Math.round(start * 1000) / 1000, end: Math.round(end * 1000) / 1000, presentation: 'clean', look: 'cinematic',
+      accent: ACCENT[i % ACCENT.length], environment: 'studio', camera,
+      transition: { type: 'cut', durationInFrames: 1 }, entities };
+  });
+  const video = {
+    schemaVersion: 1, id: 'claude-' + script.slug, title: script.title, fps: FPS, width: long ? 1920 : 1080, height: long ? 1080 : 1920, duration,
+    audio: { voice: { src: audioBase + '/voice.mp3', volume: 1, startFrame: 0 }, music: { src: 'audio/music/curiosity.wav', volume: 0.08, startFrame: 0, loop: true },
+      effects: [{ src: 'audio/sfx/whoosh.wav', volume: 0.35, startFrame: Math.round(scenes[1]?.start * FPS || 0) },
+        ...script.beats.filter(b => b.sfx).map(b => { const w = words.find(x => tokens(x.text)[0] === tokens(b.sfx.word)[0]); return w && { src: 'audio/sfx/' + b.sfx.src, volume: 0.5, startFrame: Math.round(w.startMs / 1000 * FPS) }; }).filter(Boolean)] },
+    subtitles: { src: audioBase + '/captions.json', wordsPerGroup: 3, fontSize: long ? 56 : 64, bottom: L.subtitles.bottom, color: '#FFFFFF', activeColor: '#FBBF24', position: 'bottom', emphasis: 'box', keywords: script.keywords ?? [] },
+    ...(script.narrador === 'off' ? {} : { lipsync: audioBase + '/lipsync.json' }),
+    hookText: { text: script.hook, start: 0, end: Math.min(2.5, times[0].end + 0.3, (scenes[1]?.start ?? 99) - 0.05), color: '#FBBF24' },
+    // sin seriesHeader: la franja superior (~0–220 px) la tapan los títulos «Reels»/«Shorts» de las apps
+    scenes,
+  };
+  return video;
+}
+
+if (process.argv[1] === import.meta.filename) {
+  const file = process.argv[2];
+  const script = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const audioBase = 'audio/claude-studio/' + script.slug;
+  const dir = path.join(ROOT, 'public', audioBase);
+  fs.mkdirSync(dir, { recursive: true });
+  const words = await voice(script, dir);
+  const lip = path.join(dir, 'lipsync.json');
+  if (!fs.existsSync(lip)) execFileSync(path.join(ROOT, '.venv/Scripts/python.exe'), [path.join(ROOT, 'tools/audio/generate_lipsync.py'), path.join(dir, 'voice.mp3'), '-o', lip, '--fps', String(FPS)], { stdio: 'inherit' });
+  const video = compose(script, words, audioBase);
+  const out = path.join(ROOT, 'tools/claude-studio/out', script.slug);
+  fs.mkdirSync(out, { recursive: true });
+  const props = path.join(out, 'props.json');
+  fs.writeFileSync(props, JSON.stringify({ video }, null, 2));
+  // por fichero: en línea de comandos un vídeo largo supera el límite de Windows (ENAMETOOLONG)
+  execFileSync(process.execPath, [path.join(ROOT, 'node_modules/tsx/dist/cli.mjs'), '-e', `import {validateVideo} from './src/engine/director/VideoValidator';import fs from 'node:fs';validateVideo(JSON.parse(fs.readFileSync(${JSON.stringify(props)},'utf8')).video)`], { cwd: ROOT, stdio: 'inherit' });   // lanza si el vídeo no es válido
+  console.log('props →', path.join(out, 'props.json'), `${video.duration}s, ${video.scenes.length} escenas`);
+}

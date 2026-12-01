@@ -1,0 +1,64 @@
+{
+ "slug": "corazon-al-subir-escaleras",
+ "title": "Qué le pasa a tu corazón al subir escaleras",
+ "hook": "Tu corazón al subir escaleras",
+ "beats": [
+  {
+   "text": "¿Qué le pasa a tu corazón al subir escaleras?",
+   "organ": "heart",
+   "action": "surprised",
+   "expression": "surprised"
+  },
+  {
+   "text": "Tus músculos piden más oxígeno de repente.",
+   "organ": "heart",
+   "action": "explain",
+   "expression": "neutral"
+  },
+  {
+   "text": "Tu corazón late más rápido para enviarles más sangre.",
+   "organ": "heart",
+   "action": "point",
+   "expression": "neutral",
+   "sfx": {
+    "word": "late",
+    "src": "heartbeat.wav"
+   }
+  },
+  {
+   "text": "Y respiras más fuerte, porque tus pulmones aportan ese oxígeno.",
+   "organ": [
+    "heart",
+    "lungs"
+   ],
+   "action": "breathe",
+   "expression": "worried",
+   "organAnimation": "breathing"
+  },
+  {
+   "text": "Con el hábito, tu corazón se adapta y cada vez te cuesta menos.",
+   "organ": "heart",
+   "action": "nod",
+   "expression": "happy"
+  },
+  {
+   "text": "¿Subes por las escaleras o por el ascensor? Cuéntamelo en comentarios.",
+   "organ": null,
+   "action": "point",
+   "expression": "happy"
+  }
+ ],
+ "keywords": [
+  "corazón",
+  "oxígeno",
+  "escaleras",
+  "pulmones"
+ ],
+ "description": "Qué pasa en tu corazón y tus pulmones al subir escaleras.\nTu cuerpo se adapta con el ejercicio.\n#corazon #cuerpohumano #salud",
+ "sources": [
+  {
+   "title": "MedlinePlus: Ejercicio y actividad física",
+   "url": "https://medlineplus.gov/spanish/exerciseandphysicalfitness.html"
+  }
+ ]
+}

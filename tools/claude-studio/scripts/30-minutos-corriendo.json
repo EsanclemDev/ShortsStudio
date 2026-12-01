@@ -1,0 +1,186 @@
+{
+ "format": "long",
+ "slug": "30-minutos-corriendo",
+ "title": "Qué le pasa a tu cuerpo en 30 minutos corriendo",
+ "hook": "30 minutos corriendo: lo que pasa dentro de ti",
+ "beats": [
+  {
+   "text": "Dices que correr 30 minutos no sirve de mucho. Mira lo que pasa dentro de ti, minuto a minuto.",
+   "organ": null,
+   "action": "point",
+   "expression": "surprised"
+  },
+  {
+   "text": "Minuto cero. Estás quieto, y alrededor del 80 % de tu sangre va a cerebro, corazón, riñones e hígado.",
+   "organ": ["brain", "heart", "kidneys"],
+   "action": "explain",
+   "expression": "neutral",
+   "figure": { "value": "80", "unit": "%", "label": "de la sangre en reposo, a 4 órganos", "tone": "neutral", "at": "80" }
+  },
+  {
+   "text": "Minuto uno. Empiezas a trotar y tu corazón acelera al instante para mandar más sangre a las piernas.",
+   "organ": "heart",
+   "action": "run",
+   "expression": "neutral",
+   "sfx": { "word": "corazón", "src": "heartbeat.wav" }
+  },
+  {
+   "text": "Tu pulso máximo es 208 menos 0,7 por tu edad. A los 30 años, unos 187, con margen de diez.",
+   "organ": "heart",
+   "action": "explain",
+   "expression": "thinking",
+   "figure": { "value": "187", "unit": "lpm", "label": "pulso máximo a los 30 años", "tone": "neutral", "at": "187" }
+  },
+  {
+   "text": "Minuto tres. Respiras más fuerte, porque tus músculos gastan oxígeno a toda velocidad.",
+   "organ": ["lungs", "diaphragm"],
+   "organAnimation": "breathing",
+   "action": "run",
+   "expression": "worried"
+  },
+  {
+   "text": "Es como una ciudad en hora punta: cierran las calles pequeñas y abren la autopista hacia tus piernas.",
+   "organ": "heart",
+   "action": "explain",
+   "expression": "thinking"
+  },
+  {
+   "text": "Tu corazón pasa de bombear unos 5 litros por minuto a unos 20 en esfuerzo máximo.",
+   "organ": "heart",
+   "action": "point",
+   "expression": "surprised",
+   "figure": { "value": "5→20", "unit": "L/min", "label": "sangre bombeada, reposo y máximo", "tone": "good", "at": "20" }
+  },
+  {
+   "text": "Minuto cinco. Empiezas a sudar. Es tu aire acondicionado: el agua que se evapora enfría tu piel.",
+   "organ": null,
+   "action": "run",
+   "expression": "neutral"
+  },
+  {
+   "text": "Minuto diez. Si vas a ritmo suave, tu cuerpo encuentra su equilibrio y el esfuerzo se estabiliza.",
+   "organ": ["lungs", "heart"],
+   "organAnimation": "breathing",
+   "action": "run",
+   "expression": "happy"
+  },
+  {
+   "text": "Dato que no sabías: tus riñones e intestinos pasan a segundo plano, porque casi toda la sangre extra va al músculo.",
+   "organ": ["kidneys", "intestines"],
+   "action": "surprised",
+   "expression": "surprised"
+  },
+  {
+   "text": "Y ojo con el sudor: perder más del 2 % de tu peso en agua ya puede bajar tu rendimiento.",
+   "organ": "kidneys",
+   "action": "drink",
+   "expression": "worried",
+   "figure": { "value": "2", "unit": "%", "label": "de peso perdido en agua", "tone": "bad", "at": "2" },
+   "sfx": { "word": "sudor", "src": "water.wav" }
+  },
+  {
+   "text": "Minuto veinte. Las piernas pesan, pero tu cerebro empieza a recibir una recompensa química.",
+   "organ": "brain",
+   "action": "run",
+   "expression": "thinking"
+  },
+  {
+   "text": "Tu cuerpo fabrica sus propias moléculas del bienestar, los endocannabinoides, y suben a ritmo moderado, no con sprints ni paseando.",
+   "organ": "brain",
+   "action": "explain",
+   "expression": "surprised"
+  },
+  {
+   "text": "Se cree que explican el famoso subidón del corredor, aunque no está demostrado del todo.",
+   "organ": "brain",
+   "action": "think",
+   "expression": "thinking"
+  },
+  {
+   "text": "Minuto treinta. Terminas con el pulso alto, las piernas cansadas y la sensación de haberlo conseguido.",
+   "organ": "heart",
+   "action": "exhausted",
+   "expression": "happy"
+  },
+  {
+   "text": "Y lo que ganas es enorme: los corredores tienen un 30 % menos de riesgo de morir por cualquier causa.",
+   "organ": "heart",
+   "action": "celebrate",
+   "expression": "happy",
+   "figure": { "value": "-30", "unit": "%", "label": "mortalidad total en corredores", "tone": "good", "at": "30" },
+   "sfx": { "word": "enorme", "src": "success.wav" }
+  },
+  {
+   "text": "Y un 45 % menos por causas del corazón. Ojo: es un estudio observacional, sugiere el beneficio, no lo prueba.",
+   "organ": "heart",
+   "action": "explain",
+   "expression": "thinking",
+   "figure": { "value": "-45", "unit": "%", "label": "mortalidad cardiovascular", "tone": "good", "at": "45" }
+  },
+  {
+   "text": "Lo mejor: ya salía el beneficio con solo 5 a 10 minutos al día, a ritmo lento.",
+   "organ": null,
+   "action": "thumbsUp",
+   "expression": "happy",
+   "figure": { "value": "5-10", "unit": "min/día", "label": "ya reducían el riesgo", "tone": "good", "at": "5" }
+  },
+  {
+   "text": "La OMS pide 75 a 150 minutos de actividad intensa por semana. Tres carreras de 30 minutos ya te llevan ahí.",
+   "organ": null,
+   "action": "explain",
+   "expression": "neutral",
+   "figure": { "value": "75-150", "unit": "min/sem", "label": "actividad intensa, según la OMS", "tone": "neutral", "at": "75" }
+  },
+  {
+   "text": "Suscríbete y cuéntame en comentarios cuántos minutos aguantas tú corriendo. Y envíaselo a ese amigo que dice que correr es sufrir.",
+   "organ": null,
+   "action": "point",
+   "expression": "happy"
+  }
+ ],
+ "keywords": [
+  "correr",
+  "30 minutos",
+  "qué pasa en tu cuerpo",
+  "corazón",
+  "pulmones",
+  "ejercicio",
+  "salud",
+  "cuerpo humano",
+  "runner's high",
+  "cardio"
+ ],
+ "description": "¿Qué le pasa a tu cuerpo en 30 minutos corriendo? Recorremos los minutos 0, 1, 3, 5, 10, 20 y 30: corazón, pulmones, sangre, sudor y cerebro.\nCon cifras de estudios reales y matices honestos: cuando la evidencia es observacional, lo decimos.\nSi te ha gustado, suscríbete y cuéntame en comentarios cuánto aguantas tú corriendo.\n\nFuentes:\n- Lee et al. J Am Coll Cardiol 2014: https://pubmed.ncbi.nlm.nih.gov/25082581/\n- Joyner & Casey. Physiol Rev 2015: https://pmc.ncbi.nlm.nih.gov/articles/PMC4551211\n- Tanaka et al. J Am Coll Cardiol 2001: https://pubmed.ncbi.nlm.nih.gov/11153730/\n- ACSM, Exercise and fluid replacement 2007: https://pubmed.ncbi.nlm.nih.gov/17277604/\n- OMS, Bull et al. Br J Sports Med 2020: https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/\n- Raichlen et al. 2013, endocannabinoides e intensidad: https://pubmed.ncbi.nlm.nih.gov/22990628/\n\n#correr #cuerpohumano #salud #running #elcuerpoenclaro",
+ "sources": [
+  {
+   "title": "Lee et al. Leisure-time running reduces all-cause and cardiovascular mortality risk. J Am Coll Cardiol 2014",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/25082581/",
+   "supports": "55.137 adultos, 15 años de seguimiento: corredores con 30 % menos riesgo de mortalidad total y 45 % de cardiovascular; beneficio incluso con 5-10 min/día a <6 mph (estudio observacional)"
+  },
+  {
+   "title": "Joyner & Casey. Regulation of increased blood flow (hyperemia) to muscles during exercise. Physiol Rev 2015",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4551211",
+   "supports": "Gasto cardíaco en reposo ~5 L/min y máximo ~20 L/min en no entrenados; ~80 % en reposo a cerebro, corazón, riñones e hígado; el aumento va casi exclusivamente a músculo esquelético y cardíaco"
+  },
+  {
+   "title": "Tanaka, Monahan & Seals. Age-predicted maximal heart rate revisited. J Am Coll Cardiol 2001",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/11153730/",
+   "supports": "FCmáx = 208 - 0,7 x edad (meta-análisis de 18.712 sujetos; error estándar ~10 lpm); a 30 años = 187"
+  },
+  {
+   "title": "ACSM Position Stand. Exercise and fluid replacement. Med Sci Sports Exerc 2007",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/17277604/",
+   "supports": "Evitar una deshidratación superior al 2 % del peso corporal para no comprometer el rendimiento"
+  },
+  {
+   "title": "Bull et al. World Health Organization 2020 guidelines on physical activity and sedentary behaviour. Br J Sports Med 2020",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/",
+   "supports": "Adultos: 150-300 min/semana moderada o 75-150 min/semana de actividad aeróbica intensa"
+  },
+  {
+   "title": "Raichlen et al. Exercise-induced endocannabinoid signaling is modulated by intensity. Eur J Appl Physiol 2013",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/22990628/",
+   "supports": "En corredores recreativos, los endocannabinoides circulantes cambian con intensidades moderadas, no con muy alta ni muy baja; la relación con el subidón del corredor es una hipótesis"
+  }
+ ]
+}

@@ -1,0 +1,93 @@
+{
+ "slug": "flato-al-correr",
+ "title": "Por qué te da flato al correr",
+ "hook": "Te da flato al correr",
+ "beats": [
+  {
+   "text": "Te da flato al correr. No eres el único.",
+   "organ": null,
+   "action": "run",
+   "expression": "worried"
+  },
+  {
+   "text": "Siete de cada diez corredores lo sufren al menos una vez al año.",
+   "organ": "lungs",
+   "action": "run",
+   "expression": "neutral",
+   "figure": {
+    "value": "70",
+    "unit": "%",
+    "label": "corredores, en el último año",
+    "tone": "neutral",
+    "at": "Siete"
+   }
+  },
+  {
+   "text": "Se culpaba al diafragma, pero parece que se irrita el peritoneo, la membrana del abdomen.",
+   "organ": [
+    "diaphragm",
+    "lungs"
+   ],
+   "organAnimation": "breathing",
+   "action": "explain",
+   "expression": "thinking"
+  },
+  {
+   "text": "Una bebida muy concentrada antes de correr lo provoca más: 83 % frente a 70 %.",
+   "organ": "stomach",
+   "action": "point",
+   "expression": "surprised",
+   "figure": {
+    "value": "83",
+    "unit": "%",
+    "label": "con bebida concentrada",
+    "tone": "bad",
+    "at": "83"
+   },
+   "sfx": {
+    "word": "concentrada",
+    "src": "warning.wav"
+   }
+  },
+  {
+   "text": "Es cosa de jóvenes: 77 % antes de los 20, 40 % pasados los 40.",
+   "organ": null,
+   "action": "explain",
+   "expression": "neutral",
+   "figure": {
+    "value": "77",
+    "unit": "%",
+    "label": "menores de 20 años",
+    "tone": "neutral",
+    "at": "77"
+   }
+  },
+  {
+   "text": "Ojo: la causa exacta no está confirmada; el peritoneo es la mejor hipótesis.",
+   "organ": "diaphragm",
+   "action": "think",
+   "expression": "thinking"
+  },
+  {
+   "text": "Envíaselo a ese amigo que siempre para por flato.",
+   "organ": null,
+   "action": "point",
+   "expression": "happy"
+  }
+ ],
+ "keywords": [
+  "flato",
+  "correr",
+  "diafragma",
+  "estómago",
+  "pulmones"
+ ],
+ "description": "Por qué te da flato al correr.\nLa ciencia aún lo está afinando.\n#flato #correr #cuerpohumano",
+ "sources": [
+  {
+   "title": "Morton & Callister. Exercise-related transient abdominal pain (ETAP). Sports Med 2015",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4281377",
+   "supports": "~70 % de corredores en el último año; ~1 de cada 5 en una carrera; 83 % vs 70 % con bebida hipertónica; 77 % (<20 años) vs 40 % (>40); peritoneo parietal como mejor explicación, diafragma improbable"
+  }
+ ]
+}

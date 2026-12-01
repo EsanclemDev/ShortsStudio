@@ -1,0 +1,578 @@
+{
+  "at": "2026-11-26T10:32:22.450Z",
+  "api": "v26.0",
+  "permissions": {
+    "status": "ok",
+    "data": [
+      {
+        "permission": "ads_management",
+        "status": "granted"
+      },
+      {
+        "permission": "ads_read",
+        "status": "granted"
+      },
+      {
+        "permission": "instagram_basic",
+        "status": "granted"
+      },
+      {
+        "permission": "instagram_manage_comments",
+        "status": "granted"
+      },
+      {
+        "permission": "instagram_manage_insights",
+        "status": "granted"
+      },
+      {
+        "permission": "instagram_content_publish",
+        "status": "granted"
+      },
+      {
+        "permission": "instagram_manage_messages",
+        "status": "granted"
+      },
+      {
+        "permission": "instagram_manage_events",
+        "status": "granted"
+      },
+      {
+        "permission": "public_profile",
+        "status": "granted"
+      }
+    ]
+  },
+  "reels": [
+    {
+      "id": "18084471638725480",
+      "timestamp": "2026-11-26T00:18:50+0000",
+      "results": {
+        "views": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18084471638725480/insights/views/lifetime",
+              "name": "views",
+              "period": "lifetime",
+              "title": "Visualizaciones",
+              "description": "Número de veces que tus reels se han reproducido o mostrado.",
+              "values": [
+                {
+                  "value": 1382
+                }
+              ]
+            }
+          ]
+        },
+        "reach": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18084471638725480/insights/reach/lifetime",
+              "name": "reach",
+              "period": "lifetime",
+              "title": "Cuentas alcanzadas",
+              "description": "Número de cuentas únicas que han visto este reel al menos una vez. El alcance es diferente de las impresiones, ya que estas pueden incluir varias visualizaciones de tu reel por parte de las mismas cuentas. Esta métrica es una estimación.",
+              "values": [
+                {
+                  "value": 1083
+                }
+              ]
+            }
+          ]
+        },
+        "ig_reels_avg_watch_time": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18084471638725480/insights/ig_reels_avg_watch_time/lifetime",
+              "name": "ig_reels_avg_watch_time",
+              "period": "lifetime",
+              "title": "Tiempo medio de reproducción de reels (milisegundos)",
+              "description": "Este texto informa sobre la definición del tiempo medio de reproducción de reels",
+              "values": [
+                {
+                  "value": 9494
+                }
+              ]
+            }
+          ]
+        },
+        "ig_reels_video_view_total_time": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18084471638725480/insights/ig_reels_video_view_total_time/lifetime",
+              "name": "ig_reels_video_view_total_time",
+              "period": "lifetime",
+              "title": "Tiempo total de reproducción del vídeo (milisegundos)",
+              "description": "Este texto explica la definición del tiempo de visualización del vídeo de Reels",
+              "values": [
+                {
+                  "value": 10140438
+                }
+              ]
+            }
+          ]
+        },
+        "reels_skip_rate": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18084471638725480/insights/reels_skip_rate/lifetime",
+              "name": "reels_skip_rate",
+              "period": "lifetime",
+              "title": "Tasa de omisión",
+              "description": "Porcentaje de visualizaciones de personas que omitieron tu reel durante los tres primeros segundos. Se calcula dividiendo el número de visualizaciones en las que se omitió tu reel durante los tres primeros segundos entre el número de visualizaciones iniciales. Una visualización inicial es aquella en la que tu reel empieza a reproducirse por primera vez en una sesión de reels.",
+              "values": [
+                {
+                  "value": 38.7
+                }
+              ]
+            }
+          ]
+        },
+        "reposts": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18084471638725480/insights/reposts/lifetime",
+              "name": "reposts",
+              "period": "lifetime",
+              "title": "Republicaciones",
+              "description": "Número de veces que se ha vuelto a publicar tu reel.",
+              "values": [
+                {
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        },
+        "follows": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "profile_activity": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "total_interactions": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18084471638725480/insights/total_interactions/lifetime",
+              "name": "total_interactions",
+              "period": "lifetime",
+              "title": "Interacciones con reels",
+              "description": "Número de Me gusta de tu reel y de veces que este se ha guardado, comentado o compartido menos el número de Ya no me gusta, de comentarios eliminados del reel y de veces que este se ha eliminado de los elementos guardados.",
+              "values": [
+                {
+                  "value": 26
+                }
+              ]
+            }
+          ]
+        },
+        "ig_reels_aggregated_all_plays_count": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "post_video_retention_graph": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "total_video_retention_graph": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "reels_retention": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "video_views": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "views_day": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18084471638725480/insights/views/lifetime",
+              "name": "views",
+              "period": "lifetime",
+              "title": "Visualizaciones",
+              "description": "Número de veces que tus reels se han reproducido o mostrado.",
+              "values": [
+                {
+                  "value": 1382
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "18108408977004611",
+      "timestamp": "2026-11-25T18:41:24+0000",
+      "results": {
+        "views": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18108408977004611/insights/views/lifetime",
+              "name": "views",
+              "period": "lifetime",
+              "title": "Visualizaciones",
+              "description": "Número de veces que tus reels se han reproducido o mostrado.",
+              "values": [
+                {
+                  "value": 176
+                }
+              ]
+            }
+          ]
+        },
+        "reach": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18108408977004611/insights/reach/lifetime",
+              "name": "reach",
+              "period": "lifetime",
+              "title": "Cuentas alcanzadas",
+              "description": "Número de cuentas únicas que han visto este reel al menos una vez. El alcance es diferente de las impresiones, ya que estas pueden incluir varias visualizaciones de tu reel por parte de las mismas cuentas. Esta métrica es una estimación.",
+              "values": [
+                {
+                  "value": 148
+                }
+              ]
+            }
+          ]
+        },
+        "ig_reels_avg_watch_time": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18108408977004611/insights/ig_reels_avg_watch_time/lifetime",
+              "name": "ig_reels_avg_watch_time",
+              "period": "lifetime",
+              "title": "Tiempo medio de reproducción de reels (milisegundos)",
+              "description": "Este texto informa sobre la definición del tiempo medio de reproducción de reels",
+              "values": [
+                {
+                  "value": 13824
+                }
+              ]
+            }
+          ]
+        },
+        "ig_reels_video_view_total_time": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18108408977004611/insights/ig_reels_video_view_total_time/lifetime",
+              "name": "ig_reels_video_view_total_time",
+              "period": "lifetime",
+              "title": "Tiempo total de reproducción del vídeo (milisegundos)",
+              "description": "Este texto explica la definición del tiempo de visualización del vídeo de Reels",
+              "values": [
+                {
+                  "value": 2032226
+                }
+              ]
+            }
+          ]
+        },
+        "reels_skip_rate": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18108408977004611/insights/reels_skip_rate/lifetime",
+              "name": "reels_skip_rate",
+              "period": "lifetime",
+              "title": "Tasa de omisión",
+              "description": "Porcentaje de visualizaciones de personas que omitieron tu reel durante los tres primeros segundos. Se calcula dividiendo el número de visualizaciones en las que se omitió tu reel durante los tres primeros segundos entre el número de visualizaciones iniciales. Una visualización inicial es aquella en la que tu reel empieza a reproducirse por primera vez en una sesión de reels.",
+              "values": [
+                {
+                  "value": 41.7
+                }
+              ]
+            }
+          ]
+        },
+        "reposts": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18108408977004611/insights/reposts/lifetime",
+              "name": "reposts",
+              "period": "lifetime",
+              "title": "Republicaciones",
+              "description": "Número de veces que se ha vuelto a publicar tu reel.",
+              "values": [
+                {
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        },
+        "follows": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "profile_activity": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "total_interactions": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18108408977004611/insights/total_interactions/lifetime",
+              "name": "total_interactions",
+              "period": "lifetime",
+              "title": "Interacciones con reels",
+              "description": "Número de Me gusta de tu reel y de veces que este se ha guardado, comentado o compartido menos el número de Ya no me gusta, de comentarios eliminados del reel y de veces que este se ha eliminado de los elementos guardados.",
+              "values": [
+                {
+                  "value": 12
+                }
+              ]
+            }
+          ]
+        },
+        "ig_reels_aggregated_all_plays_count": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "post_video_retention_graph": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "total_video_retention_graph": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "reels_retention": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "video_views": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "views_day": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18108408977004611/insights/views/lifetime",
+              "name": "views",
+              "period": "lifetime",
+              "title": "Visualizaciones",
+              "description": "Número de veces que tus reels se han reproducido o mostrado.",
+              "values": [
+                {
+                  "value": 176
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "18164232463505253",
+      "timestamp": "2026-11-25T14:22:25+0000",
+      "results": {
+        "views": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18164232463505253/insights/views/lifetime",
+              "name": "views",
+              "period": "lifetime",
+              "title": "Visualizaciones",
+              "description": "Número de veces que tus reels se han reproducido o mostrado.",
+              "values": [
+                {
+                  "value": 1627
+                }
+              ]
+            }
+          ]
+        },
+        "reach": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18164232463505253/insights/reach/lifetime",
+              "name": "reach",
+              "period": "lifetime",
+              "title": "Cuentas alcanzadas",
+              "description": "Número de cuentas únicas que han visto este reel al menos una vez. El alcance es diferente de las impresiones, ya que estas pueden incluir varias visualizaciones de tu reel por parte de las mismas cuentas. Esta métrica es una estimación.",
+              "values": [
+                {
+                  "value": 1382
+                }
+              ]
+            }
+          ]
+        },
+        "ig_reels_avg_watch_time": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18164232463505253/insights/ig_reels_avg_watch_time/lifetime",
+              "name": "ig_reels_avg_watch_time",
+              "period": "lifetime",
+              "title": "Tiempo medio de reproducción de reels (milisegundos)",
+              "description": "Este texto informa sobre la definición del tiempo medio de reproducción de reels",
+              "values": [
+                {
+                  "value": 14667
+                }
+              ]
+            }
+          ]
+        },
+        "ig_reels_video_view_total_time": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18164232463505253/insights/ig_reels_video_view_total_time/lifetime",
+              "name": "ig_reels_video_view_total_time",
+              "period": "lifetime",
+              "title": "Tiempo total de reproducción del vídeo (milisegundos)",
+              "description": "Este texto explica la definición del tiempo de visualización del vídeo de Reels",
+              "values": [
+                {
+                  "value": 20739300
+                }
+              ]
+            }
+          ]
+        },
+        "reels_skip_rate": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18164232463505253/insights/reels_skip_rate/lifetime",
+              "name": "reels_skip_rate",
+              "period": "lifetime",
+              "title": "Tasa de omisión",
+              "description": "Porcentaje de visualizaciones de personas que omitieron tu reel durante los tres primeros segundos. Se calcula dividiendo el número de visualizaciones en las que se omitió tu reel durante los tres primeros segundos entre el número de visualizaciones iniciales. Una visualización inicial es aquella en la que tu reel empieza a reproducirse por primera vez en una sesión de reels.",
+              "values": [
+                {
+                  "value": 31.1
+                }
+              ]
+            }
+          ]
+        },
+        "reposts": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18164232463505253/insights/reposts/lifetime",
+              "name": "reposts",
+              "period": "lifetime",
+              "title": "Republicaciones",
+              "description": "Número de veces que se ha vuelto a publicar tu reel.",
+              "values": [
+                {
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        },
+        "follows": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "profile_activity": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "total_interactions": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18164232463505253/insights/total_interactions/lifetime",
+              "name": "total_interactions",
+              "period": "lifetime",
+              "title": "Interacciones con reels",
+              "description": "Número de Me gusta de tu reel y de veces que este se ha guardado, comentado o compartido menos el número de Ya no me gusta, de comentarios eliminados del reel y de veces que este se ha eliminado de los elementos guardados.",
+              "values": [
+                {
+                  "value": 48
+                }
+              ]
+            }
+          ]
+        },
+        "ig_reels_aggregated_all_plays_count": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "post_video_retention_graph": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "total_video_retention_graph": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "reels_retention": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "video_views": {
+          "status": "invalid_request",
+          "http": 400,
+          "code": 100
+        },
+        "views_day": {
+          "status": "ok",
+          "data": [
+            {
+              "id": "18164232463505253/insights/views/lifetime",
+              "name": "views",
+              "period": "lifetime",
+              "title": "Visualizaciones",
+              "description": "Número de veces que tus reels se han reproducido o mostrado.",
+              "values": [
+                {
+                  "value": 1627
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

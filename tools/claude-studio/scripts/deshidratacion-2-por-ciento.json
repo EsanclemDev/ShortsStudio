@@ -1,0 +1,116 @@
+{
+ "slug": "deshidratacion-2-por-ciento",
+ "title": "Qué pasa en tu cuerpo si pierdes solo un 2 % de agua",
+ "hook": "Crees que beber poco no pasa nada",
+ "beats": [
+  {
+   "text": "Crees que beber poco no pasa nada. Pasa.",
+   "organ": null,
+   "action": "point",
+   "expression": "surprised"
+  },
+  {
+   "text": "Perder un 2 % de tu peso en agua ya empeora tu atención.",
+   "organ": "brain",
+   "action": "think",
+   "expression": "worried",
+   "figure": {
+    "value": "2",
+    "unit": "%",
+    "label": "de tu peso en agua",
+    "tone": "bad",
+    "at": "2"
+   }
+  },
+  {
+   "text": "También se resienten la velocidad psicomotora y la memoria inmediata.",
+   "organ": "brain",
+   "action": "explain",
+   "expression": "worried"
+  },
+  {
+   "text": "Si tu sangre se concentra un 1–2 %, aparece la sed y tus riñones ahorran agua.",
+   "organ": "kidneys",
+   "action": "explain",
+   "expression": "neutral",
+   "sfx": {
+    "word": "sed",
+    "src": "water.wav"
+   },
+   "figure": {
+    "value": "1–2",
+    "unit": "%",
+    "label": "concentración de la sangre",
+    "tone": "neutral",
+    "at": "1–2"
+   }
+  },
+  {
+   "text": "Tu sed salta tras perder cerca de un 2 % del agua corporal.",
+   "organ": "kidneys",
+   "action": "point",
+   "expression": "surprised",
+   "figure": {
+    "value": "2",
+    "unit": "%",
+    "label": "agua corporal perdida",
+    "tone": "bad",
+    "at": "2"
+   }
+  },
+  {
+   "text": "Ojo: el efecto en la mente varía entre estudios; los síntomas clínicos llegan con un 4–5 %.",
+   "organ": null,
+   "action": "explain",
+   "expression": "thinking",
+   "figure": {
+    "value": "4–5",
+    "unit": "%",
+    "label": "agua corporal: síntomas clínicos",
+    "tone": "neutral",
+    "at": "4–5"
+   }
+  },
+  {
+   "text": "Bebe un vaso ahora, sin esperar a la sed.",
+   "organ": null,
+   "action": "drink",
+   "expression": "happy",
+   "sfx": {
+    "word": "vaso",
+    "src": "water.wav"
+   }
+  },
+  {
+   "text": "Envíaselo a ese amigo que solo bebe café.",
+   "organ": null,
+   "action": "thumbsUp",
+   "expression": "happy"
+  }
+ ],
+ "keywords": [
+  "deshidratación",
+  "agua",
+  "sed",
+  "riñones",
+  "cerebro"
+ ],
+ "description": "Un 2 % menos de agua ya se nota.\nTu cerebro y tus riñones lo avisan.\n#hidratacion #cuerpohumano #salud",
+ "sources": [
+  {
+   "title": "Adan A. Cognitive performance and dehydration. J Am Coll Nutr 2012",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/22855911/",
+   "supports": "2 % de deshidratación afecta atención, velocidad psicomotora y memoria inmediata; resultados inconsistentes entre estudios"
+  },
+  {
+   "title": "Quench the Thirst: Lessons from Clinical Thirst Trials. Biol Res Nurs 2013",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3989478",
+   "supports": "la sed se activa con aumentos del 1–2 % de la osmolalidad plasmática"
+  },
+  {
+   "title": "Hughes et al. Sensitivity of the human thirst response to changes in plasma osmolality. Perioper Med 2018",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5763530",
+   "supports": "sed tras ~2 % de pérdida de agua corporal; síntomas clínicos con ≥4–5 %"
+  }
+ ]
+}

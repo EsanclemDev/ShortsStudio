@@ -1,0 +1,1093 @@
+{
+  "schemaVersion": 1,
+  "id": "mech-freidora-de-aire-assembly",
+  "version": 1,
+  "name": "freidora de aire",
+  "description": "Ensamblado determinista por roles: shell-puerta, shell-chaflan-inferior, shell-chaflan-superior, shell-tapa, shell-junta-cajon, shell-asa, shell-pata-1, shell-pata-2, shell-pata-3, shell-pata-4, rotor-ventilador, blade-ventilador-1, blade-ventilador-2, blade-ventilador-3, blade-ventilador-4, blade-ventilador-5, blade-ventilador-6, grille-ventilador, heater-resistencia, holder-rejilla, holder-rejilla-anillo-1, holder-rejilla-anillo-2, holder-rejilla-anillo-3, holder-rejilla-varilla-1, holder-reji",
+  "category": "object",
+  "dimension": "3d",
+  "parts": [
+    {
+      "id": "shell-puerta",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 1.081,
+        "radiusBottom": 1.15,
+        "height": 1.9
+      },
+      "material": {
+        "color": "#f2f3f5",
+        "roughness": 0.3,
+        "metalness": 0.05,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        -0.04999999999999999,
+        0
+      ]
+    },
+    {
+      "id": "shell-chaflan-inferior",
+      "geometry": {
+        "type": "torus",
+        "radius": 1.0799999999999998,
+        "tube": 0.08
+      },
+      "material": {
+        "color": "#f2f3f5",
+        "roughness": 0.3,
+        "metalness": 0.05,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        -1,
+        0
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "shell-chaflan-superior",
+      "geometry": {
+        "type": "torus",
+        "radius": 1.011,
+        "tube": 0.08
+      },
+      "material": {
+        "color": "#f2f3f5",
+        "roughness": 0.3,
+        "metalness": 0.05,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        0.9,
+        0
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "shell-tapa",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.713,
+        "radiusBottom": 1.041,
+        "height": 0.22
+      },
+      "material": {
+        "color": "#16181d",
+        "roughness": 0.18,
+        "metalness": 0.25,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        1.01,
+        0
+      ]
+    },
+    {
+      "id": "shell-junta-cajon",
+      "geometry": {
+        "type": "torus",
+        "radius": 1.122315789473684,
+        "tube": 0.025
+      },
+      "material": {
+        "color": "#16181d",
+        "roughness": 0.2,
+        "metalness": 0.3,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        -0.1,
+        0
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "shell-asa",
+      "geometry": {
+        "type": "tube",
+        "points": [
+          [
+            0,
+            -0.2,
+            1.1100263157894736
+          ],
+          [
+            0,
+            -0.25,
+            1.3500263157894736
+          ],
+          [
+            0,
+            -0.6,
+            1.3900263157894737
+          ],
+          [
+            0,
+            -0.72,
+            1.1100263157894736
+          ]
+        ],
+        "radius": 0.065
+      },
+      "material": {
+        "color": "#16181d",
+        "roughness": 0.2,
+        "metalness": 0.3,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "shell-pata-1",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.11,
+        "radiusBottom": 0.08,
+        "height": 0.1
+      },
+      "material": {
+        "color": "#16181d",
+        "roughness": 0.5,
+        "metalness": 0.1,
+        "opacity": 1
+      },
+      "position": [
+        -0.65,
+        -1.15,
+        -0.65
+      ]
+    },
+    {
+      "id": "shell-pata-2",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.11,
+        "radiusBottom": 0.08,
+        "height": 0.1
+      },
+      "material": {
+        "color": "#16181d",
+        "roughness": 0.5,
+        "metalness": 0.1,
+        "opacity": 1
+      },
+      "position": [
+        0.65,
+        -1.15,
+        -0.65
+      ]
+    },
+    {
+      "id": "shell-pata-3",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.11,
+        "radiusBottom": 0.08,
+        "height": 0.1
+      },
+      "material": {
+        "color": "#16181d",
+        "roughness": 0.5,
+        "metalness": 0.1,
+        "opacity": 1
+      },
+      "position": [
+        -0.65,
+        -1.15,
+        0.65
+      ]
+    },
+    {
+      "id": "shell-pata-4",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.11,
+        "radiusBottom": 0.08,
+        "height": 0.1
+      },
+      "material": {
+        "color": "#16181d",
+        "roughness": 0.5,
+        "metalness": 0.1,
+        "opacity": 1
+      },
+      "position": [
+        0.65,
+        -1.15,
+        0.65
+      ]
+    },
+    {
+      "id": "rotor-ventilador",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.14,
+        "radiusBottom": 0.17,
+        "height": 0.1
+      },
+      "material": {
+        "color": "#8b949e",
+        "roughness": 0.3,
+        "metalness": 0.7,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        0.8,
+        0
+      ]
+    },
+    {
+      "id": "blade-ventilador-1",
+      "parentId": "rotor-ventilador",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.5,
+          0.025,
+          0.17
+        ]
+      },
+      "material": {
+        "color": "#c5ccd3",
+        "roughness": 0.25,
+        "metalness": 0.7,
+        "opacity": 1
+      },
+      "position": [
+        0.29,
+        -0.02,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "blade-ventilador-2",
+      "parentId": "rotor-ventilador",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.5,
+          0.025,
+          0.17
+        ]
+      },
+      "material": {
+        "color": "#c5ccd3",
+        "roughness": 0.25,
+        "metalness": 0.7,
+        "opacity": 1
+      },
+      "position": [
+        0.14500000000000002,
+        -0.02,
+        -0.2511473670974872
+      ],
+      "rotation": [
+        0,
+        1.0471975511965976,
+        0
+      ]
+    },
+    {
+      "id": "blade-ventilador-3",
+      "parentId": "rotor-ventilador",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.5,
+          0.025,
+          0.17
+        ]
+      },
+      "material": {
+        "color": "#c5ccd3",
+        "roughness": 0.25,
+        "metalness": 0.7,
+        "opacity": 1
+      },
+      "position": [
+        -0.14499999999999993,
+        -0.02,
+        -0.2511473670974872
+      ],
+      "rotation": [
+        0,
+        2.0943951023931953,
+        0
+      ]
+    },
+    {
+      "id": "blade-ventilador-4",
+      "parentId": "rotor-ventilador",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.5,
+          0.025,
+          0.17
+        ]
+      },
+      "material": {
+        "color": "#c5ccd3",
+        "roughness": 0.25,
+        "metalness": 0.7,
+        "opacity": 1
+      },
+      "position": [
+        -0.29,
+        -0.02,
+        -3.551475717527324e-17
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ]
+    },
+    {
+      "id": "blade-ventilador-5",
+      "parentId": "rotor-ventilador",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.5,
+          0.025,
+          0.17
+        ]
+      },
+      "material": {
+        "color": "#c5ccd3",
+        "roughness": 0.25,
+        "metalness": 0.7,
+        "opacity": 1
+      },
+      "position": [
+        -0.14500000000000013,
+        -0.02,
+        0.2511473670974871
+      ],
+      "rotation": [
+        0,
+        4.1887902047863905,
+        0
+      ]
+    },
+    {
+      "id": "blade-ventilador-6",
+      "parentId": "rotor-ventilador",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.5,
+          0.025,
+          0.17
+        ]
+      },
+      "material": {
+        "color": "#c5ccd3",
+        "roughness": 0.25,
+        "metalness": 0.7,
+        "opacity": 1
+      },
+      "position": [
+        0.14500000000000002,
+        -0.02,
+        0.2511473670974872
+      ],
+      "rotation": [
+        0,
+        5.235987755982989,
+        0
+      ]
+    },
+    {
+      "id": "grille-ventilador",
+      "geometry": {
+        "type": "torus",
+        "radius": 0.6,
+        "tube": 0.018
+      },
+      "material": {
+        "color": "#8b949e",
+        "roughness": 0.3,
+        "metalness": 0.7,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        0.74,
+        0
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "heater-resistencia",
+      "geometry": {
+        "type": "tube",
+        "points": [
+          [
+            0.16,
+            0,
+            0
+          ],
+          [
+            0.145,
+            0.0139,
+            0.0983
+          ],
+          [
+            0.0705,
+            0.0103,
+            0.1768
+          ],
+          [
+            -0.0442,
+            -0.0063,
+            0.2007
+          ],
+          [
+            -0.1602,
+            -0.015,
+            0.1518
+          ],
+          [
+            -0.2328,
+            -0.0048,
+            0.0382
+          ],
+          [
+            -0.2278,
+            0.0114,
+            -0.1054
+          ],
+          [
+            -0.1372,
+            0.0133,
+            -0.2281
+          ],
+          [
+            0.0152,
+            -0.0016,
+            -0.281
+          ],
+          [
+            0.1795,
+            -0.0145,
+            -0.2361
+          ],
+          [
+            0.2954,
+            -0.0091,
+            -0.0995
+          ],
+          [
+            0.315,
+            0.0077,
+            0.0875
+          ],
+          [
+            0.2215,
+            0.0148,
+            0.2607
+          ],
+          [
+            0.0386,
+            0.0032,
+            0.3551
+          ],
+          [
+            -0.1744,
+            -0.0124,
+            0.329
+          ],
+          [
+            -0.3424,
+            -0.0124,
+            0.1815
+          ],
+          [
+            -0.4004,
+            0.0032,
+            -0.0435
+          ],
+          [
+            -0.3185,
+            0.0148,
+            -0.2706
+          ],
+          [
+            -0.1159,
+            0.0077,
+            -0.4173
+          ],
+          [
+            0.1431,
+            -0.0091,
+            -0.4248
+          ],
+          [
+            0.3689,
+            -0.0145,
+            -0.2805
+          ],
+          [
+            0.4779,
+            -0.0016,
+            -0.0259
+          ],
+          [
+            0.4231,
+            0.0133,
+            0.2546
+          ],
+          [
+            0.2137,
+            0.0114,
+            0.4619
+          ],
+          [
+            -0.0848,
+            -0.0048,
+            0.5172
+          ],
+          [
+            -0.3709,
+            -0.015,
+            0.3915
+          ],
+          [
+            -0.5415,
+            -0.0063,
+            0.1192
+          ],
+          [
+            -0.5292,
+            0.0103,
+            -0.2109
+          ],
+          [
+            -0.3282,
+            0.0139,
+            -0.4841
+          ],
+          [
+            0,
+            0,
+            -0.6
+          ]
+        ],
+        "radius": 0.032
+      },
+      "material": {
+        "color": "#7c2d12",
+        "roughness": 0.4,
+        "metalness": 0.4,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        0.62,
+        0
+      ]
+    },
+    {
+      "id": "holder-rejilla",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.72,
+        "radiusBottom": 0.7,
+        "height": 0.05
+      },
+      "material": {
+        "color": "#3a3f47",
+        "roughness": 0.35,
+        "metalness": 0.6,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        -0.6749999999999999,
+        0
+      ]
+    },
+    {
+      "id": "holder-rejilla-anillo-1",
+      "geometry": {
+        "type": "torus",
+        "radius": 0.76,
+        "tube": 0.018
+      },
+      "material": {
+        "color": "#3a3f47",
+        "roughness": 0.35,
+        "metalness": 0.6,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        -0.58,
+        0
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "holder-rejilla-anillo-2",
+      "geometry": {
+        "type": "torus",
+        "radius": 0.76,
+        "tube": 0.018
+      },
+      "material": {
+        "color": "#3a3f47",
+        "roughness": 0.35,
+        "metalness": 0.6,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        -0.27999999999999997,
+        0
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "holder-rejilla-anillo-3",
+      "geometry": {
+        "type": "torus",
+        "radius": 0.76,
+        "tube": 0.03
+      },
+      "material": {
+        "color": "#3a3f47",
+        "roughness": 0.35,
+        "metalness": 0.6,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "holder-rejilla-varilla-1",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.016,
+        "radiusBottom": 0.016,
+        "height": 0.6499999999999999
+      },
+      "material": {
+        "color": "#3a3f47",
+        "roughness": 0.35,
+        "metalness": 0.6,
+        "opacity": 1
+      },
+      "position": [
+        0.76,
+        -0.32499999999999996,
+        0
+      ]
+    },
+    {
+      "id": "holder-rejilla-varilla-2",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.016,
+        "radiusBottom": 0.016,
+        "height": 0.6499999999999999
+      },
+      "material": {
+        "color": "#3a3f47",
+        "roughness": 0.35,
+        "metalness": 0.6,
+        "opacity": 1
+      },
+      "position": [
+        0.5374,
+        -0.32499999999999996,
+        0.5374
+      ]
+    },
+    {
+      "id": "holder-rejilla-varilla-3",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.016,
+        "radiusBottom": 0.016,
+        "height": 0.6499999999999999
+      },
+      "material": {
+        "color": "#3a3f47",
+        "roughness": 0.35,
+        "metalness": 0.6,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        -0.32499999999999996,
+        0.76
+      ]
+    },
+    {
+      "id": "holder-rejilla-varilla-4",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.016,
+        "radiusBottom": 0.016,
+        "height": 0.6499999999999999
+      },
+      "material": {
+        "color": "#3a3f47",
+        "roughness": 0.35,
+        "metalness": 0.6,
+        "opacity": 1
+      },
+      "position": [
+        -0.5374,
+        -0.32499999999999996,
+        0.5374
+      ]
+    },
+    {
+      "id": "holder-rejilla-varilla-5",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.016,
+        "radiusBottom": 0.016,
+        "height": 0.6499999999999999
+      },
+      "material": {
+        "color": "#3a3f47",
+        "roughness": 0.35,
+        "metalness": 0.6,
+        "opacity": 1
+      },
+      "position": [
+        -0.76,
+        -0.32499999999999996,
+        0
+      ]
+    },
+    {
+      "id": "holder-rejilla-varilla-6",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.016,
+        "radiusBottom": 0.016,
+        "height": 0.6499999999999999
+      },
+      "material": {
+        "color": "#3a3f47",
+        "roughness": 0.35,
+        "metalness": 0.6,
+        "opacity": 1
+      },
+      "position": [
+        -0.5374,
+        -0.32499999999999996,
+        -0.5374
+      ]
+    },
+    {
+      "id": "holder-rejilla-varilla-7",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.016,
+        "radiusBottom": 0.016,
+        "height": 0.6499999999999999
+      },
+      "material": {
+        "color": "#3a3f47",
+        "roughness": 0.35,
+        "metalness": 0.6,
+        "opacity": 1
+      },
+      "position": [
+        0,
+        -0.32499999999999996,
+        -0.76
+      ]
+    },
+    {
+      "id": "holder-rejilla-varilla-8",
+      "geometry": {
+        "type": "cylinder",
+        "radiusTop": 0.016,
+        "radiusBottom": 0.016,
+        "height": 0.6499999999999999
+      },
+      "material": {
+        "color": "#3a3f47",
+        "roughness": 0.35,
+        "metalness": 0.6,
+        "opacity": 1
+      },
+      "position": [
+        0.5374,
+        -0.32499999999999996,
+        -0.5374
+      ]
+    },
+    {
+      "id": "food-comida",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.085,
+          0.085,
+          0.4235
+        ]
+      },
+      "material": {
+        "color": "#f3e3b0",
+        "roughness": 0.8,
+        "metalness": 0.1,
+        "opacity": 1
+      },
+      "position": [
+        0.1109,
+        -0.6,
+        0.0115
+      ],
+      "rotation": [
+        0.0905,
+        1.9506,
+        0
+      ]
+    },
+    {
+      "id": "food-comida-2",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.085,
+          0.085,
+          0.4321
+        ]
+      },
+      "material": {
+        "color": "#f3e3b0",
+        "roughness": 0.8,
+        "metalness": 0.1,
+        "opacity": 1
+      },
+      "position": [
+        -0.1771,
+        -0.5065,
+        0.0772
+      ],
+      "rotation": [
+        -0.1209,
+        0.443,
+        0
+      ]
+    },
+    {
+      "id": "food-comida-3",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.085,
+          0.085,
+          0.4154
+        ]
+      },
+      "material": {
+        "color": "#f3e3b0",
+        "roughness": 0.8,
+        "metalness": 0.1,
+        "opacity": 1
+      },
+      "position": [
+        0.1149,
+        -0.413,
+        -0.2213
+      ],
+      "rotation": [
+        0.0963,
+        1.8014,
+        0
+      ]
+    },
+    {
+      "id": "food-comida-4",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.085,
+          0.085,
+          0.4032
+        ]
+      },
+      "material": {
+        "color": "#f3e3b0",
+        "roughness": 0.8,
+        "metalness": 0.1,
+        "opacity": 1
+      },
+      "position": [
+        0.0964,
+        -0.6,
+        0.2789
+      ],
+      "rotation": [
+        -0.1179,
+        2.3997,
+        0
+      ]
+    },
+    {
+      "id": "food-comida-5",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.085,
+          0.085,
+          0.4043
+        ]
+      },
+      "material": {
+        "color": "#f3e3b0",
+        "roughness": 0.8,
+        "metalness": 0.1,
+        "opacity": 1
+      },
+      "position": [
+        -0.2815,
+        -0.5065,
+        -0.1808
+      ],
+      "rotation": [
+        -0.0972,
+        2.0188,
+        0
+      ]
+    },
+    {
+      "id": "food-comida-6",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.085,
+          0.085,
+          0.4137
+        ]
+      },
+      "material": {
+        "color": "#f3e3b0",
+        "roughness": 0.8,
+        "metalness": 0.1,
+        "opacity": 1
+      },
+      "position": [
+        0.3582,
+        -0.413,
+        -0.0924
+      ],
+      "rotation": [
+        0.0452,
+        2.3561,
+        0
+      ]
+    },
+    {
+      "id": "food-comida-7",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.085,
+          0.085,
+          0.4443
+        ]
+      },
+      "material": {
+        "color": "#f3e3b0",
+        "roughness": 0.8,
+        "metalness": 0.1,
+        "opacity": 1
+      },
+      "position": [
+        -0.1437,
+        -0.6,
+        0.3756
+      ],
+      "rotation": [
+        0.1197,
+        2.398,
+        0
+      ]
+    },
+    {
+      "id": "food-comida-8",
+      "geometry": {
+        "type": "box",
+        "size": [
+          0.085,
+          0.085,
+          0.4513
+        ]
+      },
+      "material": {
+        "color": "#f3e3b0",
+        "roughness": 0.8,
+        "metalness": 0.1,
+        "opacity": 1
+      },
+      "position": [
+        -0.0948,
+        -0.5065,
+        -0.4214
+      ],
+      "rotation": [
+        0.099,
+        0.1061,
+        0
+      ]
+    }
+  ]
+}

@@ -16,9 +16,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\automation\weekly-repo
 ## Registrar en el Programador de tareas (cmd o PowerShell, como el usuario actual)
 
 ```
-schtasks /Create /TN "ShortsStudio\SyncMetrics" /SC HOURLY /MO 1 /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\Users\Enrique\Projects\ShortsStudio\shorts-engine\tools\automation\sync-metrics.ps1\"" /F
-schtasks /Create /TN "ShortsStudio\NightlyProduction" /SC DAILY /ST 03:00 /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\Users\Enrique\Projects\ShortsStudio\shorts-engine\tools\automation\nightly-production.ps1\" -MaxJobs 3" /F
-schtasks /Create /TN "ShortsStudio\WeeklyReport" /SC WEEKLY /D MON /ST 09:00 /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\Users\Enrique\Projects\ShortsStudio\shorts-engine\tools\automation\weekly-report.ps1\"" /F
+schtasks /Create /TN "ShortsStudio\SyncMetrics" /SC HOURLY /MO 1 /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"E:\Projects\ShortsStudio\shorts-engine\tools\automation\sync-metrics.ps1\"" /F
+schtasks /Create /TN "ShortsStudio\NightlyProduction" /SC DAILY /ST 03:00 /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"E:\Projects\ShortsStudio\shorts-engine\tools\automation\nightly-production.ps1\" -MaxJobs 3" /F
+schtasks /Create /TN "ShortsStudio\WeeklyReport" /SC WEEKLY /D MON /ST 09:00 /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"E:\Projects\ShortsStudio\shorts-engine\tools\automation\weekly-report.ps1\"" /F
 ```
 
 Para que el informe semanal llame a Claude, añade ` -RunClaude` al final de `/TR` (requiere `claude` en PATH y sesión iniciada).

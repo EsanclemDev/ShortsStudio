@@ -1,0 +1,312 @@
+
+===== src/engine/director/Multimedia.ts =====
+import {z} from 'zod';
+import {staticFile} from 'remotion';
+export const CaptionsSchema=z.array(z.strictObject({text:z.string(),startMs:z.number().nonnegative(),endMs:z.number().nonnegative()}).refine(w=>w.endMs>=w.startMs,'Invalid caption interval'));
+export const LipSyncSchema=z.strictObject({fps:z.number().int().positive(),durationMs:z.number().nonnegative(),frames:z.array(z.number().min(0).max(1))});
+export async function loadJson<T>(src:string,schema:{parse:(input:unknown)=>T}):Promise<T>{
+ const response=await fetch(staticFile(src));
+ if(!response.ok)throw new Error(`Cannot load ${src}: ${response.status}`);
+ return schema.parse(await response.json());
+}
+
+===== src/engine/director/VideoRenderer.tsx =====
+import React,{useMemo,useEffect,useState} from 'react';
+import {AbsoluteFill,Sequence,useCurrentFrame,useDelayRender} from 'remotion';
+import {validateVideo} from './VideoValidator';
+import {resolveFrame} from './timeline/TimelineEngine';
+import {SceneRenderer} from './renderers/SceneRenderer';
+import {AudioEngine} from '../audio/AudioEngine';
+import {SubtitleEngine} from '../subtitles/SubtitleEngine';
+import {getMouthOpen,type LipSyncData} from '../audio/LipSync';
+import type {SubtitleWord} from '../subtitles/SubtitleTypes';
+import {loadJson,CaptionsSchema,LipSyncSchema} from './Multimedia';
+type Assets={words?:SubtitleWord[];lip?:LipSyncData};
+export type VideoRendererProps={video:unknown};
+const LoadedVideo:React.FC<{config:ReturnType<typeof validateVideo>}>=({config})=>{
+ const frame=useCurrentFrame();
+ const {delayRender,continueRender,cancelRender}=useDelayRender();
+ const [assets,setAssets]=useState<Assets|null>(null);
+ const [handle]=useState(()=>delayRender('Loading director multimedia'));
+ useEffect(()=>{let active=true;
+ Promise.all([config.subtitles?loadJson(config.subtitles.src,CaptionsSchema):undefined,config.lipsync?loadJson(config.lipsync,LipSyncSchema):undefined]).then(([words,lip])=>{if(active)setAssets({words,lip});}).catch(error=>{if(active)cancelRender(error);});
+ return ()=>{active=false;continueRender(handle);};
+ },[config,handle,continueRender,cancelRender]);
+ useEffect(()=>{if(assets)continueRender(handle);},[assets,handle,continueRender]);
+ if(!assets)return null;
+ const state=resolveFrame(config,frame);
+ const voiceFrame=frame-(config.audio?.voice?.startFrame??0);
+ const voiceActive=voiceFrame>=0&&(config.audio?.voice?.durationInFrames===undefined||voiceFrame<config.audio.voice.durationInFrames);
+ const mouth=assets.lip&&voiceActive?getMouthOpen(assets.lip,voiceFrame,config.fps):0;
+ const resolved={...state,entities:state.entities.map(e=>e.type==='character'&&e.speak?{...e,props:{...e.props,mouthOpen:mouth}}:e)};
+ const subtitleWords=assets.words?.map(w=>({...w,startMs:w.startMs+(config.audio?.voice?.startFrame??0)*1000/config.fps,endMs:w.endMs+(config.audio?.voice?.startFrame??0)*1000/config.fps}));
+ return <AbsoluteFill style={{background:'#071421'}}><Sequence key={state.scene.id} from={state.startFrame} durationInFrames={state.durationInFrames} layout="none"><SceneRenderer state={resolved}/></Sequence>{config.audio&&<AudioEngine config={config.audio}/>} {config.subtitles&&subtitleWords&&voiceActive&&<SubtitleEngine config={{...config.subtitles,words:subtitleWords}}/>}</AbsoluteFill>;
+};
+export const VideoRenderer:React.FC<VideoRendererProps>=({video})=>{const config=useMemo(()=>validateVideo(video),[video]);return <LoadedVideo key={JSON.stringify(config)} config={config}/>;};
+
+===== src/engine/director/VideoTypes.ts =====
+import type {z} from 'zod';
+import type {VideoSchema} from './schemas/VideoSchema';
+import type {SceneSchema} from './schemas/SceneSchema';
+import type {EntitySchema} from './schemas/EntitySchema';
+import type {TrackSchema,ValueSchema} from './schemas/AnimationSchema';
+export type VideoConfig=z.infer<typeof VideoSchema>;
+export type SceneConfig=z.infer<typeof SceneSchema>;
+export type EntityConfig=z.infer<typeof EntitySchema>;
+export type Track=z.infer<typeof TrackSchema>;
+export type KeyframeValue=z.infer<typeof ValueSchema>;
+
+===== src/engine/director/VideoValidator.ts =====
+import {VideoSchema} from './schemas/VideoSchema';
+import {entityProps} from './schemas/EntitySchema';
+import {resolveProps} from './timeline/PropertyResolver';
+import {toFrame} from './timeline/TimelineEngine';
+export function validateVideo(input:unknown){const video=VideoSchema.parse(input);const errors:string[]=[];let cursor=0;const ids=new Set<string>();for(const scene of video.scenes){const prefix=scene.id;const start=toFrame(scene.start,video.fps),end=toFrame(scene.end,video.fps);if(ids.has(prefix))errors.push(`${prefix}: duplicate scene`);ids.add(prefix);if(start!==cursor||end<=start)errors.push(`${prefix}: gap, overlap or empty scene`);cursor=end;const cameraPaths=new Set<string>();for(const t of scene.camera?.tracks??[]){if(!['position','lookAt'].includes(t.property)||cameraPaths.has(t.property))errors.push(`${prefix}: invalid camera track ${t.property}`);cameraPaths.add(t.property);for(const k of t.keyframes){if(!Array.isArray(k.value)||k.time>scene.end-scene.start+1e-8)errors.push(`${prefix}: invalid camera keyframe`);}}const entityIds=new Set<string>();for(const e of scene.entities){const label=`${prefix}/${e.id}`,duration=(e.end??scene.end-scene.start)-(e.start??0);if(e.speak && (e.type!=="character" || !video.lipsync))errors.push(`${label}: speak requires character and lipsync`);if(e.group && !["repCounter","energyMeter","text"].includes(e.type))errors.push(`${label}: unsupported grouped overlay`);if(entityIds.has(e.id))errors.push(`${label}: duplicate entity`);entityIds.add(e.id);if(duration<=0|| (e.end??scene.end-scene.start)>scene.end-scene.start+1e-8||toFrame(e.start??0,video.fps)>=toFrame(e.end??scene.end-scene.start,video.fps))errors.push(`${label}: invalid interval`);const paths=new Set<string>();for(const t of e.tracks??[]){if([...paths].some(p=>p===t.property||p.startsWith(t.property+'.')||t.property.startsWith(p+'.')))errors.push(`${label}: conflicting tracks`);paths.add(t.property);for(const k of t.keyframes){if(k.time>duration+1e-8)errors.push(`${label}: keyframe outside entity`);try{const props=resolveProps({...e,tracks:[{...t,keyframes:[k]}]},k.time);const result=entityProps[e.type].safeParse(props);if(!result.success)errors.push(`${label}/${t.property}: ${result.error.message}`);}catch(err){errors.push(`${label}: ${String(err)}`);}}}}}if(cursor!==toFrame(video.duration,video.fps))errors.push('Timeline does not match video duration');if(errors.length)throw new Error(errors.join('\n'));return video;}
+
+===== src/engine/director/registry/EntityRegistry.tsx =====
+import React from "react";
+import type {EntityConfig} from "../VideoTypes";
+import {entityProps} from "../schemas/EntitySchema";
+import {Character3D} from "../../characters/Character3D";
+import {Object3D} from "../../objects/Object3D";
+import {AnatomyOrgan} from "../../anatomy/AnatomyOrgan";
+import {MicroObject} from "../../microscopic/MicroObject";
+import {ParticleSystem} from "../../particles/ParticleSystem";
+import {LiquidVolume} from "../../liquids/LiquidVolume";
+import {LiquidStream} from "../../liquids/LiquidStream";
+import {MuscleEnergyScene} from "../../microscopic/MuscleEnergyScene";
+import {OsmosisScene} from "../../microscopic/OsmosisScene";
+import {GlowEffect} from "../../effects/world/GlowEffect";
+import {ShockwaveEffect} from "../../effects/world/ShockwaveEffect";
+import {Arrow3D} from "../../effects/world/Arrow3D";
+import {AnatomyLabel} from "../../effects/world/AnatomyLabel";
+import {RepCounter} from "../../effects/screen/RepCounter";
+import {EnergyMeter} from "../../effects/screen/EnergyMeter";
+import {ProgressComparison} from "../../effects/screen/ProgressComparison";
+import {ScreenEffect} from "../../effects/screen/ScreenEffect";
+import {AnimatedMeter} from "../../effects/screen/AnimatedMeter";
+type Entry = {layer: "world" | "screen"; render: (props: Record<string, unknown>) => React.ReactNode};
+function entry<P extends object>(layer: Entry["layer"], Component: React.ComponentType<P>, parse: (input: unknown) => P): Entry {
+  return {layer, render: props => React.createElement(Component, parse(props))};
+}
+const TextOverlay: React.FC<{text:string;color?:string;fontSize?:number}> = ({text,color="white",fontSize=72}) => <div style={{width:"100%",textAlign:"center",fontFamily:"Arial",fontWeight:900,fontSize,color,whiteSpace:"pre-line",textShadow:"0 4px 10px black"}}>{text}</div>;
+const Primitive:React.FC<ReturnType<typeof entityProps.primitive.parse>>=({shape,position,rotation,dimensions=[1,1,1],radius=.2,color='#ffffff'})=><mesh position={position} rotation={rotation}>{shape==='box'?<boxGeometry args={dimensions}/>:<sphereGeometry args={[radius,20,16]}/>}<meshStandardMaterial color={color}/></mesh>;
+export const ENTITY_REGISTRY: Record<EntityConfig["type"], Entry> = {
+  primitive: entry("world", Primitive, input => entityProps.primitive.parse(input)),
+  character: entry("world", Character3D, input => entityProps.character.parse(input)),
+  object: entry("world", Object3D, input => entityProps.object.parse(input)),
+  anatomy: entry("world", AnatomyOrgan, input => entityProps.anatomy.parse(input)),
+  micro: entry("world", MicroObject, input => entityProps.micro.parse(input)),
+  particles: entry("world", ParticleSystem, input => entityProps.particles.parse(input)),
+  liquid: entry("world", LiquidVolume, input => entityProps.liquid.parse(input)),
+  liquidStream: entry("world", LiquidStream, input => entityProps.liquidStream.parse(input)),
+  muscleEnergy: entry("world", MuscleEnergyScene, input => entityProps.muscleEnergy.parse(input)),
+  osmosis: entry("world", OsmosisScene, input => entityProps.osmosis.parse(input)),
+  glow: entry("world", GlowEffect, input => entityProps.glow.parse(input)),
+  shockwave: entry("world", ShockwaveEffect, input => entityProps.shockwave.parse(input)),
+  arrow: entry("world", Arrow3D, input => entityProps.arrow.parse(input)),
+  label: entry("world", AnatomyLabel, input => entityProps.label.parse(input)),
+  repCounter: entry("screen", RepCounter, input => entityProps.repCounter.parse(input)),
+  energyMeter: entry("screen", EnergyMeter, input => entityProps.energyMeter.parse(input)),
+  progressComparison: entry("screen", ProgressComparison, input => entityProps.progressComparison.parse(input)),
+  screenEffect: entry("screen", ScreenEffect, input => entityProps.screenEffect.parse(input)),
+  meter: entry("screen", AnimatedMeter, input => entityProps.meter.parse(input)),
+  text: entry("screen", TextOverlay, input => entityProps.text.parse(input)),
+};
+
+===== src/engine/director/renderers/ConfiguredCamera.tsx =====
+import React,{useLayoutEffect} from 'react';
+import {useThree} from '@react-three/fiber';
+import {CinematicCamera} from '../../camera/CinematicCamera';
+import type {VideoConfig} from '../VideoTypes';
+import {sampleTrack} from '../timeline/KeyframeEngine';
+type Camera=NonNullable<VideoConfig['scenes'][number]['camera']>;
+const Manual:React.FC<{position:[number,number,number];target:[number,number,number]}>=({position,target})=>{
+ const {camera,invalidate}=useThree();
+ useLayoutEffect(()=>{camera.position.set(...position);camera.lookAt(...target);camera.updateMatrixWorld();invalidate();},[camera,invalidate,position,target]);
+ return null;
+};
+export const ConfiguredCamera:React.FC<{config?:Camera;time:number;duration:number}>=({config,time,duration})=>{
+ const position=config?.position??[0,2.8,8];
+ const target=config?.lookAt??[0,1.7,0];
+ if(config?.position||config?.lookAt||config?.tracks?.length){
+ const sample=(key:string,fallback:[number,number,number])=>{
+ const track=config.tracks?.find(t=>t.property===key);
+ return track?sampleTrack(track,time) as [number,number,number]:fallback;
+ };
+ return <Manual position={sample('position',position)} target={sample('lookAt',target)}/>;
+ }
+ return <CinematicCamera mode={config?.mode} target={config?.target} duration={config?.duration??duration}/>;
+};
+
+===== src/engine/director/renderers/EntityRenderer.tsx =====
+import React from 'react';
+import {Sequence} from 'remotion';
+import {ENTITY_REGISTRY} from '../registry/EntityRegistry';
+import {toFrame, resolveFrame} from '../timeline/TimelineEngine';
+import {ContactShadow} from '../../lighting/ContactShadow';
+type ResolvedEntity = ReturnType<typeof resolveFrame>['entities'][number];
+export const EntityRenderer: React.FC<{entity:ResolvedEntity;fps:number;sceneDuration:number}> = ({entity,fps,sceneDuration}) => {
+  const start=toFrame(entity.start??0,fps);
+  const end=entity.end===undefined?sceneDuration:toFrame(entity.end,fps);
+  const entry=ENTITY_REGISTRY[entity.type];
+  const position=entity.props.position as [number,number,number]|undefined;
+  return <Sequence from={start} durationInFrames={end-start} layout="none">
+    {entry.render(entity.props)}
+    {entity.type==='character' && <ContactShadow position={[position?.[0]??0,(position?.[1]??0)+.015,position?.[2]??0]} size={Number(entity.props.size??4)*.55} opacity={.6}/>}
+  </Sequence>;
+};
+
+===== src/engine/director/renderers/OverlayRenderer.tsx =====
+import React from 'react';
+import {resolveFrame} from '../timeline/TimelineEngine';
+import {ENTITY_REGISTRY} from '../registry/EntityRegistry';
+import {EntityRenderer} from './EntityRenderer';
+export const OverlayRenderer:React.FC<{state:ReturnType<typeof resolveFrame>;fps:number}>=({state,fps})=>{
+ const entities=state.entities.filter(e=>ENTITY_REGISTRY[e.type].layer==='screen');
+ const render=(e:typeof entities[number])=><EntityRenderer key={e.id} entity={e} fps={fps} sceneDuration={state.durationInFrames}/>;
+ const groups=new Map<string,typeof entities>();
+ for(const e of entities)if(e.group)groups.set(e.group,[...(groups.get(e.group)??[]),e]);
+ return <>{entities.filter(e=>!e.group).map(e=>{const node=render(e);if(e.layout)return <div key={e.id} style={{position:'absolute',display:'flex',...e.layout}}>{node}</div>;if(e.type==='text')return <div key={e.id} style={{position:'absolute',top:180,left:75,right:75}}>{node}</div>;return e.type==='repCounter'||e.type==='energyMeter'?<div key={e.id} style={{position:'absolute',bottom:480,left:90,right:90,display:'flex'}}>{node}</div>:<React.Fragment key={e.id}>{node}</React.Fragment>;})}{Array.from(groups,([id,items])=><div key={id} style={{position:'absolute',bottom:480,left:90,right:90,display:'flex',gap:24,...items[0].layout}}>{items.map(e=><div key={e.id} style={{flex:1,minWidth:0,display:'flex'}}>{render(e)}</div>)}</div>)}</>;
+};
+
+===== src/engine/director/renderers/SceneRenderer.tsx =====
+import React from 'react';
+import {AbsoluteFill,useVideoConfig} from 'remotion';
+import {ThreeCanvas} from '@remotion/three';
+import {CinematicWorld} from '../../environments/CinematicWorld';
+import {CinematicLighting} from '../../lighting/CinematicLighting';
+import {ConfiguredCamera} from './ConfiguredCamera';
+import {TransitionEngine} from '../../transitions/TransitionEngine';
+import {resolveFrame} from '../timeline/TimelineEngine';
+import {ENTITY_REGISTRY} from '../registry/EntityRegistry';
+import {EntityRenderer} from './EntityRenderer';
+import {OverlayRenderer} from './OverlayRenderer';
+export const SceneRenderer:React.FC<{state:ReturnType<typeof resolveFrame>}>=({state})=>{
+ const {width,height,fps}=useVideoConfig();
+ return <TransitionEngine config={state.scene.transition} startFrame={0}><AbsoluteFill>
+ <ThreeCanvas width={width} height={height} camera={{position:[0,2.8,8],fov:40,near:.1,far:100}}>
+ <CinematicWorld preset={state.scene.environment}/><CinematicLighting preset={state.scene.environment}/>
+ <ConfiguredCamera config={state.scene.camera} time={state.localFrame/fps} duration={state.durationInFrames/fps}/>
+ {state.entities.filter(e=>ENTITY_REGISTRY[e.type].layer==='world').map(e=><EntityRenderer key={e.id} entity={e} fps={fps} sceneDuration={state.durationInFrames}/>)}
+ </ThreeCanvas><OverlayRenderer state={state} fps={fps}/></AbsoluteFill></TransitionEngine>;
+};
+
+===== src/engine/director/schemas/AnimationSchema.ts =====
+import {z} from 'zod';
+export const Vec3 = z.tuple([z.number(),z.number(),z.number()]);
+export const ValueSchema = z.union([z.number(),z.string(),z.boolean(),Vec3]);
+export const TrackSchema = z.strictObject({property:z.string().regex(/^[a-zA-Z][a-zA-Z0-9]*(\.[a-zA-Z][a-zA-Z0-9]*)*$/).refine(p=>!p.split('.').some(k=>['constructor','prototype','__proto__'].includes(k))),keyframes:z.array(z.strictObject({time:z.number().nonnegative(),value:ValueSchema,easing:z.enum(['linear','easeIn','easeOut','easeInOut','step']).optional()})).min(1)}).superRefine((t,c)=>{for(let i=1;i<t.keyframes.length;i++)if(t.keyframes[i].time<=t.keyframes[i-1].time)c.addIssue({code:'custom',path:['keyframes',i,'time'],message:'Keyframes must be strictly increasing'});});
+
+===== src/engine/director/schemas/EntitySchema.ts =====
+import {z} from 'zod';
+import {TrackSchema,Vec3} from './AnimationSchema';
+const n=z.number().optional(), s=z.string().optional(), b=z.boolean().optional(), v=Vec3.optional();
+const positive=z.number().positive().optional();
+const frame=z.number().int().nonnegative().optional();
+const unit=z.number().min(0).max(1).optional();
+const workout=z.strictObject({reps:z.number().int().positive(),period:positive,fail:b});
+const clock={startFrame:frame,animationSpeed:positive,animationOffset:n};
+const spatial={position:v,rotation:v,scale:positive,speed:positive,startFrame:frame};
+const microBase={...spatial,intensity:n,duration:positive,color:s};
+const effect={color:s,intensity:n,speed:positive,startFrame:frame,duration:positive};
+export const entityProps={
+ character:z.strictObject({...clock,position:v,size:positive,billboard:b,mouthOpen:unit,workout:workout.optional(),action:z.enum(['idle','walk','run','wave','dance','thumbsUp','point','drink','talk','surprised','bicepsCurl','bicepsCurlFatigue','exhausted','flex','celebrate']).optional(),appearance:z.strictObject({muscularity:unit,upperBodyMuscularity:unit,lowerBodyMuscularity:unit,shirtColor:s,shortsColor:s,shoeColor:s,skinColor:s,hairColor:s,hairStyle:z.enum(['spiky','short']).optional()}).optional()}),
+ object:z.strictObject({...spatial,type:z.enum(['waterBottle','waterGlass','apple','banana','dumbbell','sugarCube','creatineJar','scoop','shaker']),animation:z.enum(['static','float','rotate','bounce','pulse','appear','shake','open','pour']).optional(),options:z.strictObject({label:s,fill:unit,open:unit,time:n}).optional()}),
+ anatomy:z.strictObject({...microBase,type:z.enum(['brain','heart','lungs','stomach','kidneys','intestines']),animation:z.enum(['static','float','rotate','heartbeat','breathing','swelling','contract','appear','warning']).optional()}),
+ micro:z.strictObject({...microBase,type:z.enum(['cell','redBloodCell','waterMolecule','sodiumIon','bacteria','virus','muscleFiber','atp','adp','phosphocreatine']),animation:z.enum(['static','float','rotate','pulse','swelling','shrink','division','vibrate','appear']).optional()}),
+ particles:z.strictObject({type:z.enum(['water','bubble','sodium','blood','energy','dust']),motion:z.enum(['float','rise','fall','flow','orbit','burst']).optional(),count:z.number().int().positive().optional(),position:v,spread:v,direction:v,color:s,size:positive,speed:positive,seed:z.number().int().optional(),startFrame:frame}),
+ liquid:z.strictObject({type:z.enum(['water','blood','gastric','generic']).optional(),position:v,radius:positive,height:positive,level:unit,animation:z.enum(['static','fill','drain','wave','pulse']).optional(),duration:positive,speed:positive,color:s,startFrame:frame}),
+ liquidStream:z.strictObject({type:z.enum(['water','blood','gastric','generic']).optional(),from:Vec3,to:Vec3,radius:positive,speed:positive,curvature:n,startFrame:frame,duration:positive,color:s}),
+ primitive:z.strictObject({shape:z.enum(['box','sphere']),position:v,rotation:v,dimensions:Vec3.optional(),radius:positive,color:s}),
+ muscleEnergy:z.strictObject({}),osmosis:z.strictObject({mode:z.enum(['isotonic','hypotonic','hypertonic']).optional(),position:v,scale:positive,duration:positive,startFrame:frame}),
+ glow:z.strictObject({...effect,position:v,radius:positive}),shockwave:z.strictObject({...effect,position:v,radius:positive,count:z.number().int().positive().optional()}),arrow:z.strictObject({...effect,from:Vec3,to:Vec3,thickness:positive,animated:b}),label:z.strictObject({...effect,text:z.string(),position:Vec3,target:Vec3,fontSize:positive}),
+ repCounter:z.strictObject({...clock,workout,color:s,label:s}),energyMeter:z.strictObject({value:z.number().min(0).max(100),label:s,color:s}),progressComparison:z.strictObject({left:z.number(),right:z.number(),week:z.number().int().positive()}),screenEffect:z.strictObject({...effect,type:z.enum(['flash','vignette','danger','focus'])}),meter:z.strictObject({label:s,from:n,to:n,duration:positive,startFrame:frame,color:s,bottom:n,suffix:s}),text:z.strictObject({text:z.string(),color:s,fontSize:positive}),
+};
+export const EntitySchema=z.strictObject({id:z.string().min(1),type:z.enum(Object.keys(entityProps) as [keyof typeof entityProps,...(keyof typeof entityProps)[]]),props:z.record(z.string(),z.unknown()),speak:z.boolean().optional(),group:z.string().min(1).optional(),layout:z.strictObject({top:n,bottom:n,left:n,right:n,width:positive,height:positive,opacity:unit,zIndex:n}).optional(),start:z.number().nonnegative().optional(),end:z.number().positive().optional(),tracks:z.array(TrackSchema).optional()}).superRefine((e,c)=>{const result=entityProps[e.type].safeParse(e.props);if(!result.success)for(const issue of result.error.issues)c.addIssue({code:'custom',path:['props',...issue.path],message:issue.message});});
+
+===== src/engine/director/schemas/SceneSchema.ts =====
+import {z} from 'zod';
+import {EntitySchema} from './EntitySchema';
+import {Vec3,TrackSchema} from './AnimationSchema';
+export const SceneSchema=z.strictObject({id:z.string().min(1),start:z.number().nonnegative(),end:z.number().positive(),environment:z.enum(['studio','medical','microscopic','danger','healthy','dark','gym']),camera:z.strictObject({mode:z.enum(['static','zoomIn','zoomOut','orbit','pan','follow','closeUp','wide','slowZoom','slowOrbit','slowZoomOut']).optional(),target:Vec3.optional(),position:Vec3.optional(),lookAt:Vec3.optional(),tracks:z.array(TrackSchema).optional(),duration:z.number().positive().optional()}).optional(),transition:z.strictObject({type:z.enum(['none','fade','flash','zoom','slide','wipe']),durationInFrames:z.number().int().positive().optional(),color:z.string().optional()}).optional(),entities:z.array(EntitySchema)});
+
+===== src/engine/director/schemas/VideoSchema.ts =====
+import {z} from 'zod';
+import {SceneSchema} from './SceneSchema';
+const track=z.strictObject({src:z.string().min(1),volume:z.number().nonnegative().optional(),startFrame:z.number().int().nonnegative().optional(),durationInFrames:z.number().int().positive().optional(),fadeIn:z.number().int().nonnegative().optional(),fadeOut:z.number().int().nonnegative().optional(),loop:z.boolean().optional()});
+export const VideoSchema=z.strictObject({schemaVersion:z.literal(1),id:z.string().min(1),title:z.string().min(1),fps:z.number().int().positive(),width:z.number().int().positive(),height:z.number().int().positive(),duration:z.number().positive(),audio:z.strictObject({voice:track.optional(),music:track.optional(),effects:z.array(track).optional()}).optional(),subtitles:z.strictObject({src:z.string().min(1),style:z.enum(['highlight','karaoke','pop']).optional(),wordsPerGroup:z.number().int().positive().optional(),fontSize:z.number().positive().optional(),color:z.string().optional(),activeColor:z.string().optional(),bottom:z.number().optional(),uppercase:z.boolean().optional()}).optional(),lipsync:z.string().optional(),scenes:z.array(SceneSchema).min(1)});
+
+===== src/engine/director/timeline/KeyframeEngine.ts =====
+import type {Track,KeyframeValue} from '../VideoTypes';
+export function sampleTrack(track:Track,time:number):KeyframeValue {
+ const keys=track.keyframes; if(time<=keys[0].time)return keys[0].value;
+ for(let i=1;i<keys.length;i++){const a=keys[i-1],b=keys[i];if(time===b.time)return b.value;if(time>b.time)continue;let p=(time-a.time)/(b.time-a.time);switch(b.easing){case 'step':return a.value;case 'easeIn':p*=p;break;case 'easeOut':p=1-(1-p)**2;break;case 'easeInOut':p=p*p*(3-2*p);}
+ const x=a.value,y=b.value; if(typeof x==='number'&&typeof y==='number')return x+(y-x)*p;
+ if(Array.isArray(x)&&Array.isArray(y))return x.map((v,j)=>v+(y[j]-v)*p) as [number,number,number];
+ if(typeof x==='string'&&typeof y==='string'&&/^#[0-9a-f]{6}$/i.test(x)&&/^#[0-9a-f]{6}$/i.test(y))return '#'+[1,3,5].map(j=>Math.round(parseInt(x.slice(j,j+2),16)+(parseInt(y.slice(j,j+2),16)-parseInt(x.slice(j,j+2),16))*p).toString(16).padStart(2,'0')).join('');return x;
+ }return keys[keys.length-1].value;
+}
+
+===== src/engine/director/timeline/PropertyResolver.ts =====
+import type {EntityConfig} from '../VideoTypes';
+import {sampleTrack} from './KeyframeEngine';
+export function resolveProps(entity:EntityConfig,time:number){const props=structuredClone(entity.props);for(const track of entity.tracks??[]){const parts=track.property.split('.');if(parts.some(k=>['__proto__','constructor','prototype'].includes(k)))throw new Error('Unsafe property');let target=props;for(const part of parts.slice(0,-1)){const next=target[part];if(!next||typeof next!=='object'||Array.isArray(next))throw new Error(`Missing property ${track.property}`);target=next as Record<string,unknown>;}const key=parts[parts.length-1];if(!Object.hasOwn(target,key))throw new Error(`Missing property ${track.property}`);target[key]=sampleTrack(track,time);}return props;}
+
+===== src/engine/director/timeline/TimelineEngine.ts =====
+import type {VideoConfig} from '../VideoTypes';
+import {resolveProps} from './PropertyResolver';
+export const toFrame=(seconds:number,fps:number)=>Math.round(seconds*fps);
+export const getTotalFrames=(video:VideoConfig)=>toFrame(video.duration,video.fps);
+export function resolveFrame(video:VideoConfig,frame:number){if(!Number.isInteger(frame)||frame<0||frame>=getTotalFrames(video))throw new Error('Frame outside video');const scene=video.scenes.find(s=>frame>=toFrame(s.start,video.fps)&&frame<toFrame(s.end,video.fps));if(!scene)throw new Error(`No scene at frame ${frame}`);const startFrame=toFrame(scene.start,video.fps),localFrame=frame-startFrame;return {scene,startFrame,localFrame,durationInFrames:toFrame(scene.end,video.fps)-startFrame,entities:scene.entities.filter(e=>localFrame>=toFrame(e.start??0,video.fps)&&localFrame<toFrame(e.end??(scene.end-scene.start),video.fps)).map(e=>{const entityFrame=localFrame-toFrame(e.start??0,video.fps);return {...e,localFrame:entityFrame,props:resolveProps(e,entityFrame/video.fps)};})};}
+
+===== package.json =====
+{
+  "name": "shorts-engine",
+  "version": "1.0.0",
+  "description": "A React Three Fiber Project",
+  "repository": {},
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
+  "private": true,
+  "dependencies": {
+    "@react-three/fiber": "9.2.0",
+    "@react-three/postprocessing": "3.0.4",
+    "@remotion/captions": "4.0.546",
+    "@remotion/cli": "4.0.546",
+    "@remotion/media": "4.0.546",
+    "@remotion/three": "4.0.546",
+    "@remotion/zod-types": "4.0.546",
+    "mediabunny": "1.66.0",
+    "postprocessing": "6.37.8",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.546",
+    "three": "0.178.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@remotion/eslint-config-flat": "4.0.546",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "0.170.0",
+    "@types/web": "0.0.166",
+    "eslint": "10.15.0",
+    "prettier": "3.8.1",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "remotion bundle",
+    "upgrade": "remotion upgrade",
+    "lint": "eslint src && tsc",
+    "lipsync": ".venv/Scripts/python.exe tools/audio/generate_lipsync.py",
+    "generate:sfx": ".venv/Scripts/python.exe tools/audio/generate_sfx.py",
+    "generate:music": ".venv/Scripts/python.exe tools/audio/generate_music.py"
+  },
+  "allowScripts": {
+    "esbuild": false
+  }
+}

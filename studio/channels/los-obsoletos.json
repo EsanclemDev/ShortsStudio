@@ -1,0 +1,14 @@
+{
+ "schemaVersion": 1,
+ "id": "los-obsoletos",
+ "legacyIds": [],
+ "name": "Los Obsoletos",
+ "style": "external-gpu",
+ "voice": null,
+ "editorial": "E:/Los Obsoletos",
+ "onScreen": [],
+ "formats": {},
+ "schedule": { "tz": "Europe/Madrid" },
+ "gates": { "script": { "min": 85, "target": 90 }, "visual": { "min": 85, "target": 90 } },
+ "budget": { "voicesPerRun": 0, "voiceCharsPerDay": 0, "gpuRequiresHumanApprovalPerBatch": true }
+}

@@ -1,0 +1,58 @@
+{
+ "slug": "por-que-ruge-la-tripa",
+ "title": "¿Por qué te ruge la tripa? No es solo hambre",
+ "hook": "¿Por qué ruge tu tripa?",
+ "beats": [
+  {
+   "text": "¿Por qué te ruge la tripa?",
+   "organ": "stomach",
+   "action": "surprised",
+   "expression": "surprised"
+  },
+  {
+   "text": "No ocurre solo cuando tienes hambre, también mientras digieres.",
+   "organ": "stomach",
+   "action": "shrug",
+   "expression": "thinking"
+  },
+  {
+   "text": "Tu estómago y tus intestinos se contraen todo el rato para empujar comida, líquido y gas.",
+   "organ": [
+    "stomach",
+    "intestines"
+   ],
+   "action": "explain",
+   "expression": "neutral",
+   "organAnimation": "contract",
+   "sfx": {
+    "word": "empujar",
+    "src": "water.wav"
+   }
+  },
+  {
+   "text": "Con el estómago vacío se oye más, porque no hay comida que amortigüe el sonido.",
+   "organ": "stomach",
+   "action": "point",
+   "expression": "happy"
+  },
+  {
+   "text": "¿Te ruge en el peor momento? Cuéntamelo en los comentarios.",
+   "organ": null,
+   "action": "wave",
+   "expression": "happy"
+  }
+ ],
+ "keywords": [
+  "tripa",
+  "estómago",
+  "intestinos",
+  "gas"
+ ],
+ "description": "Por qué te ruge la tripa y qué pasa en tu digestión.\nNo siempre es hambre.\n#digestion #cuerpohumano #salud",
+ "sources": [
+  {
+   "title": "NIDDK: Cómo funciona el sistema digestivo",
+   "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works"
+  }
+ ]
+}

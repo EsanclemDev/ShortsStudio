@@ -74,3 +74,11 @@ test('chainCameras elimina el «pop» de la mezcla de continuidad',()=>{
  const last=renderCamera(v,b,4);assert.ok(Math.hypot(last.position[0]-.3,last.position[2]-8.2)<1e-3,'termina en su propio encuadre');
  assert.equal(measureScene(v,b).startPop,null);
 });
+
+test('presentador: subtítulos sobre las piernas no son aviso; sobre la cara sí',()=>{
+ const actor={id:'presentador',type:'character',props:{visualStyle:'cartoon3d',position:[0,0,0],size:3.1,posture:'stand'}};
+ const medium=scene('medio',{position:[0,2.25,6.5],lookAt:[0,1.85,0]},[actor]),low=scene('bajo',{position:[0,4.6,6.5],lookAt:[0,4.6,0]},[structuredClone(actor)]);
+ const w=measureVideo(video([medium,low])).warnings.map(x=>x.scene+':'+x.code);
+ assert.ok(!w.includes('medio:SUBTITLE_OVERLAP')&&!w.includes('medio:SUBJECT_LARGE'),w.join());
+ assert.ok(w.includes('bajo:SUBTITLE_OVERLAP'),w.join());
+});

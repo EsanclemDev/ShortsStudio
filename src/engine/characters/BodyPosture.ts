@@ -256,3 +256,15 @@ export function stretchHands(posture:Posture,pose:BodyPose):[{point:V3,space:'up
  default:return undefined;
  }
 }
+
+/** Climbing in place: alternating step-ups (hip ~70° and knee bent, shin vertical) with a forward lean.
+ *  Stairs are not drawn; the motion alone reads as climbing. Pure function of time (deterministic). */
+export function climbStep(p:BodyPose,t:number,period=1.1):BodyPose{
+ const legs=p.legs.map((leg,i)=>{
+  const s=Math.max(0,Math.sin(2*Math.PI*t/period+i*Math.PI)),k=s*s*(3-2*s),a=1.2*k;
+  const knee:V3=[leg.hip[0],leg.hip[1]-THIGH*Math.cos(a),leg.hip[2]+THIGH*Math.sin(a)];
+  const ankle:V3=[knee[0],knee[1]-SHIN,knee[2]-.04*k];
+  return k<.001?leg:{hip:leg.hip,knee,ankle,toe:add(ankle,FOOT_FLAT)};
+ }) as [Leg,Leg];
+ return {...p,lean:p.lean+.16,legs};
+}

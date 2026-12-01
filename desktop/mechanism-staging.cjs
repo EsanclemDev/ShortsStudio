@@ -156,6 +156,10 @@ function stage(raw,{catalog=[],aspect=1080/1920,texts=[],isSubject=null}={}){
   const focus=detail?['food','holder','heater','rotor'].map(r=>focusParts.find(p=>roleOf(p.id)===r)).find(Boolean)??null:null;
   const effects=ents.some(e=>['airflow','particles','glow','arrow'].includes(e.type));
   const p=subject.props;p.mechanism=p.mechanism??{};
+  // 0) apoyo en el suelo (y=0 en todos los entornos): un aparato hundido queda tapado por el suelo y la cámara/las métricas
+  // encuadrarían piezas invisibles. Los efectos 3D de la escena se desplazan con él para conservar su relación.
+  if(!(subject.tracks??[]).some(t=>/position/.test(t.property))){const lo=Math.min(...(componentWorldPoints(subject,raw,catalog)??[[0,0,0]]).map(q=>q[1]));
+   if(lo<-.02){const dy=Math.round(-lo*1e4)/1e4;for(const e of ents)if(e===subject||!['character','text'].includes(e.type)&&isVec(e.props?.position)&&!(e.tracks??[]).some(t=>/position/.test(t.property)))e.props.position=[e.props.position[0],Math.round((e.props.position[1]+dy)*1e4)/1e4,e.props.position[2]];log.push('apoyado en el suelo +'+dy.toFixed(2));}}
   if(firstScale.has(p.componentId)&&p.scale!==firstScale.get(p.componentId)&&!ents.some(e=>e.type==='character')){if(firstScale.get(p.componentId)===undefined)delete p.scale;else p.scale=firstScale.get(p.componentId);log.push('escala continua');}
   const foodOrFlow=effects||focusParts.some(q=>roleOf(q.id)==='food');
   // 1) corte desde el inicio
@@ -209,7 +213,7 @@ function stage(raw,{catalog=[],aspect=1080/1920,texts=[],isSubject=null}={}){
   const yaw=(effects?.06:.14)*(i%2?-1:1),cen=frame.lookAt,mid=mul(add(far.position,frame.position),.5);
   let keys=[[0,yawAround(far.position,cen,-yaw)],[dur/2,yawAround(mid,cen,0)],[dur,yawAround(frame.position,cen,yaw)]];
   if(keys.some(([,v])=>inside(v,objBox,Math.max(.08,objR*.25))))keys=[[0,far.position],[dur,frame.position]];
-  scene.camera={position:r4(keys[0][1]),lookAt:r4(frame.lookAt),tracks:[{property:'position',keyframes:keys.map(([t,v],k)=>({time:Math.round(t*1000)/1000,value:r4(v),...(k?{easing:'easeInOut'}:{})}))}]};
+  scene.camera={position:r4(keys[0][1]),lookAt:r4(frame.lookAt),tracks:[{property:'position',keyframes:keys.map(([t,v],k)=>({time:Math.floor(t*1000)/1000,value:r4(v),...(k?{easing:'easeInOut'}:{})}))}]};
   if(insideWorld(scene.camera))log.push('cámara devuelta dentro del mundo');
   log.push((focus?'detalle '+focus.id:'plano general')+' d='+frame.d.toFixed(2));
   // 3b) primitivas/objetos dentro de los bounds del objeto (atraviesan la carcasa): se colocan delante, fuera de él

@@ -76,6 +76,8 @@ function pickSubject(scene,video,catalog,preferId){const ents=(scene.entities??[
  const size=pts=>{const b=[0,1,2].map(i=>Math.max(...pts.map(p=>p[i]))-Math.min(...pts.map(p=>p[i])));return Math.max(...b);};
  return cand.filter(x=>x.e.type==='generated').sort((a,b)=>size(b.pts)-size(a.pts))[0]??null;}
 
+// Presentador: los subtítulos sólo son defecto si tapan la cara; piernas bajo la franja es un plano medio válido (spatial.actorFraming).
+function faceRect(e,t,cam,aspect){if(e.type!=='character')return null;try{const f=frameOf(require('./spatial.cjs').actorAt(e,t-(e.start??0)).head,cam,aspect);return f.visible?f.rect:null;}catch{return null;}}
 /** Métricas de una escena en las muestras SAMPLES (0, 25, 50, 75, 100 % de su duración). */
 function measureScene(video,scene,{catalog=[],subjectId=null,shots=null,width=video.width??1080,height=video.height??1920}={}){
  const aspect=width/height,dur=Math.max(0,(scene.end??0)-(scene.start??0)),fps=video.fps??30;
@@ -90,7 +92,7 @@ function measureScene(video,scene,{catalog=[],subjectId=null,shots=null,width=vi
   return {at:s,t:r3(t),blended:cam.blended,outsideWorld:Math.hypot(...cam.position)>WORLD_RADIUS*WORLD_SAFE,...fr,
    titleOverlap:fr.visible?Math.max(0,...texts.map(x=>overlap(fr.rect,x))):0,
    titleBandIntrusion:fr.visible&&titleBand?r3(Math.max(0,titleBand-fr.rect.top)):0,
-   subtitleOverlap:fr.visible?overlap(fr.rect,sub):0};});
+   subtitleOverlap:fr.visible?overlap(faceRect(pick.e,t,cam,aspect)??fr.rect,sub):0};});
  const vis=samples.filter(x=>x.visible),med=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:0;};
  // Tipo de plano: explícito (shots) o inferido: detalle si el sujeto se recorta en ≥ la mitad de las muestras o se ve < 90 %.
  const inferred=vis.length&&(med(vis.map(x=>x.visibleFrac))<.9||samples.filter(x=>x.cropped).length*2>=samples.length)?'detail':'general';
@@ -109,7 +111,7 @@ function measureVideo(input,opts={}){const video=input?.video??input,scenes=vide
  const counts=ids.reduce((m,id)=>m.set(id,(m.get(id)??0)+1),new Map()),protagonist=[...counts].sort((a,b)=>b[1]-a[1])[0]?.[0]??null;
  const shown=per.filter(x=>x.evaluated&&x.subject===protagonist&&x.outOfFrame<SAMPLES.length).map(x=>x.scene);
  const warnings=[];for(const m of per){if(!m.evaluated)continue;
-  if(!m.withinTarget)warnings.push({scene:m.scene,code:m.occupancy.median<m.target[0]?'SUBJECT_SMALL':'SUBJECT_LARGE',value:m.occupancy.median,target:m.target});
+  if(!m.withinTarget&&!(m.subjectType==='character'&&m.occupancy.median>m.target[1]))warnings.push({scene:m.scene,code:m.occupancy.median<m.target[0]?'SUBJECT_SMALL':'SUBJECT_LARGE',value:m.occupancy.median,target:m.target});
   if(m.outsideWorld)warnings.push({scene:m.scene,code:'CAMERA_OUTSIDE_WORLD',value:m.outsideWorld});
   if(m.outOfFrame)warnings.push({scene:m.scene,code:'SUBJECT_OUT_OF_FRAME',value:m.outOfFrame});
   if(m.shot==='general'&&m.cropped)warnings.push({scene:m.scene,code:'SUBJECT_CROPPED',value:m.cropped});

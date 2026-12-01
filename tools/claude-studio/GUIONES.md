@@ -1,0 +1,36 @@
+# Reglas de guion de «El cuerpo en claro»
+
+Referencia: «¿Cuántos kilos levantas de verdad en una flexión?» (El Cuerpo Miente, 740.000 visitas en 3 semanas). Aprendemos de cómo lo hace y le metemos más chicha. No copiamos sus temas ni sus frases.
+
+## Lo que hace bien y repetimos
+
+1. **El hook toca al espectador.** Plantea un problema, un mito o algo de su ego («No te sale ni una flexión. No es que seas débil»). Nada de «¿por qué pasa X?» a secas.
+2. **Cifras concretas y personales.** Cada beat lleva al menos una cifra que el espectador pueda aplicarse: kg, %, minutos, latidos, litros. Se pone en pantalla con `figure`.
+3. **El mecanismo explicado con una metáfora física** (por ejemplo, «tu cuerpo es una tabla con una bisagra»).
+4. **Consecuencia práctica.** Qué cambiar mañana.
+5. **CTA para compartir con un pique.** «Envíaselo a ese amigo que…». Nunca se promete enviar nada.
+6. **Ritmo de unos 4 s por plano.** Una idea por frase y frases cortas.
+
+## La chicha que añadimos (donde les ganamos)
+
+- **Rigor con fuente.** Toda cifra tiene una fuente real y verificable, como PubMed, una revisión o la guía de una sociedad médica. Ellos no citan nada.
+- **El órgano o músculo real se ve trabajando** dentro del personaje: corazón, pulmones, diafragma, estómago… El personaje además hace la acción (sentadilla, curl, correr, beber).
+- **Un dato «no sabías esto» extra** que el vídeo de referencia no tendría: la segunda capa del mecanismo.
+- **Matiz honesto** cuando el mito es medio cierto. Da más credibilidad y más comentarios.
+
+## Formato JSON (claude-studio)
+
+Cada `beat` lleva:
+
+- `text`: 8–18 palabras.
+- `organ`: uno o varios de `brain|heart|lungs|diaphragm|stomach|kidneys|intestines`, o `null`.
+- `organAnimation?`
+- `action`: uno de `talk|explain|point|think|surprised|wave|thumbsUp|flex|bicepsCurl|exhausted|celebrate|drink|run|walk|climb|breathe|nod|shrug` (climb = subir escaleras en el sitio; breathe, nod y shrug son alias de talk, explain y surprised).
+- `narrador: "off"` (nivel guion): narrador en off; el personaje actúa y no habla (sin lipsync; talk→reposo, explain→señalar). Por defecto en los vídeos 3D a partir de ahora: elige acciones físicas (run, walk, climb, flex, drink, exhausted, celebrate, point, surprised).
+- `posture?`: uno de `stand|squat|kneel|sit|hinge|lie`.
+- `reps?`: periodo en segundos (0,8–6) para hacer repeticiones de pie ↔ `posture` (p. ej. sentadillas).
+- `expression`: uno de `neutral|happy|surprised|worried|thinking`.
+- `figure?`: `{ value: "≤8 caracteres", unit?: "≤14", label?: "≤40", tone: good|bad|neutral, at: "palabra donde aparece" }`.
+- `sfx?`: `{ word, src: whoosh|pop|impact|heartbeat|water|success|warning|click .wav }`.
+
+Duración total: 25–40 s de locución, entre 70 y 110 palabras.

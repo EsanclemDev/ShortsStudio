@@ -189,3 +189,13 @@ Producción real mechanism3d `out/desktop-4ef3d9bb…-ec44710a…`: editorial 85
 - **Siguiente paso:**
   - Las escenas 2 a 7 siguen con SUBTITLE_OVERLAP en esta producción. Ajustar la banda en `fitOccupancy` para los planos con corte.
   - Llevar el presentador a una escala relativa al objeto, para que no quede diminuto junto a aparatos grandes.
+
+## 2026-11-29 · Puertas de aceptación (sin créditos)
+
+- **Proyectos anteriores:** los 29 `out/*/video.json` validan con el `VideoSchema` actual (29/0).
+- **Benchmarks con render y auditoría FFmpeg:** freidora `out/bench/airfryer-2026-11-29T10-55-19-829Z-hGKhgJ/airfryer.mp4` y anatomía `out/bench/anatomy-2026-11-29T10-56-53-599Z-6xnERA/anatomy.mp4`: 30,016 s, 1080×1920, 30 fps, audio presente, sin negro inicial ni intervalos negros.
+- **Anatomía usa el autoencuadre de producción:** `tools/benchmarks/anatomy/build.mjs` aplica `camera-director.frameActors`, como `video-generator.cjs`. Sentadilla y estiramiento pasan a encuadre de ejercicio; sus avisos `SUBTITLE_OVERLAP`/`SUBJECT_LARGE` desaparecen (`anatomy-…10-57-05-173Z-akt66g`).
+- **`scene-metrics`, presentador:** los subtítulos sólo cuentan como solapamiento si tapan la cara; las piernas bajo la franja son un plano medio válido, igual que `spatial.actorFraming`. La ocupación grande de un presentador ya no avisa; la pequeña sí. Test nuevo en `desktop/scene-metrics.test.cjs`.
+- **Suites:** check-desktop 417/417, `tools/check.mjs` 45/45, tsc OK.
+- **Pendiente de estas puertas:** comparar píxel a píxel un proyecto antiguo con su render previo (sólo se ha validado el esquema). Rollback de la optimización con el benchmark.
+- **Siguiente:** fuentes técnicas de ingeniería para el canal de objetos (`desktop/research.cjs`).

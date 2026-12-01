@@ -1,0 +1,95 @@
+{
+ "slug": "escaleras-reto-25-7-2",
+ "title": "Qué le pasa a tu corazón al subir escaleras",
+ "hook": "El reto 25-7-2 te deja sin aire. ¿Por qué?",
+ "beats": [
+  {
+   "text": "Medio TikTok hace el reto 25-7-2 del StairMaster, y casi todos acaban sin aire.",
+   "organ": null,
+   "action": "run",
+   "expression": "worried"
+  },
+  {
+   "text": "Subir escaleras gasta unas ocho veces y media la energía de estar en reposo.",
+   "organ": "lungs",
+   "action": "walk",
+   "expression": "surprised",
+   "figure": {
+    "value": "8,6",
+    "unit": "METs",
+    "label": "subir escaleras (reposo = 1)",
+    "tone": "neutral",
+    "at": "ocho"
+   }
+  },
+  {
+   "text": "Tus piernas piden oxígeno, el corazón bombea más deprisa y el diafragma no para.",
+   "organ": [
+    "heart",
+    "diaphragm"
+   ],
+   "organAnimation": "breathing",
+   "action": "exhausted",
+   "expression": "worried"
+  },
+  {
+   "text": "Quien sube escaleras a menudo tiene un 24 % menos de riesgo de morir por cualquier causa.",
+   "organ": "heart",
+   "action": "explain",
+   "expression": "happy",
+   "figure": {
+    "value": "-24",
+    "unit": "%",
+    "label": "mortalidad por cualquier causa",
+    "tone": "good",
+    "at": "24"
+   }
+  },
+  {
+   "text": "Y un 39 % menos de morir por causas del corazón.",
+   "organ": "heart",
+   "action": "point",
+   "expression": "surprised",
+   "figure": {
+    "value": "-39",
+    "unit": "%",
+    "label": "mortalidad cardiovascular",
+    "tone": "good",
+    "at": "39"
+   }
+  },
+  {
+   "text": "Ojo: son estudios observacionales y miden escaleras, no el StairMaster.",
+   "organ": null,
+   "action": "explain",
+   "expression": "thinking"
+  },
+  {
+   "text": "Envíaselo a ese amigo que siempre coge el ascensor.",
+   "organ": null,
+   "action": "point",
+   "expression": "happy"
+  }
+ ],
+ "keywords": [
+  "escaleras",
+  "reto 25-7-2",
+  "StairMaster",
+  "corazón",
+  "pulmones",
+  "ejercicio"
+ ],
+ "description": "Qué le pasa a tu corazón, tus piernas y tus pulmones cuando subes escaleras, y qué dice la ciencia del reto viral 25-7-2.\nSon asociaciones de estudios observacionales, no prueban causa y efecto.\nFuente: Bassett DR et al., Med Sci Sports Exerc 1997 (https://pubmed.ncbi.nlm.nih.gov/9309638/); Paddock S et al., Am J Cardiovasc Drugs 2026, DOI 10.1007/s40256-026-00811-x (https://doi.org/10.1007/s40256-026-00811-x).\n#escaleras #corazon #cuerpohumano #Shorts",
+ "sources": [
+  {
+   "title": "Bassett DR et al. Energy cost of stair climbing and descending on the college alumnus questionnaire. Med Sci Sports Exerc 1997",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/9309638/",
+   "supports": "Subir escaleras cuesta ~8,6 METs (bajar ~2,9), medido por consumo de oxígeno en 20 sujetos"
+  },
+  {
+   "title": "Paddock S et al. Stair climbing and cardiovascular risk reduction: systematic review and meta-analysis. Am J Cardiovasc Drugs 2026",
+   "url": "https://doi.org/10.1007/s40256-026-00811-x",
+   "supports": "9 estudios, ~480.000 personas, asociación observacional: mortalidad cardiovascular RR 0,61 (-39 %) y por cualquier causa RR 0,76 (-24 %)"
+  }
+ ]
+}

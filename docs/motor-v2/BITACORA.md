@@ -194,3 +194,13 @@
 1. Mejoró: al cambiar de acción dentro de un plano (5 de 7 escenas del guion de referencia), el brazo y la mano del personaje realista se funden en 0,35 s siguiendo un arco por IK, en lugar de saltar en un frame.
 2. QA objetiva 40/40, sin frames oscuros; métricas de píxel sin cambios (los muestreos no caen en las ventanas del fundido).
 3. Siguiente paso: fundir también piernas y tronco al cambiar de acción (p. ej. `run` → `talk`), y encuadre que no corte la mano activa en `point` (escena 5); después, pies con zapatilla modelada.
+
+### 2026-12-01 07:10 — iteración no iniciada (fin de ventana)
+
+- La tarea se disparó a las 07:09 y la ventana del encargo termina a las 07:30: no caben los ~45 min de una iteración (medir, implementar, tres puertas en verde, medir y commit). Para no dejar el motor a medias antes de que publique el director (11:00), no se tocó código.
+- Estado: último checkpoint `92cd710` (fundido entre acciones de brazo y agarre); árbol de trabajo de E: sin cambios de esta ejecución.
+
+**Resumen:**
+1. Mejoró: nada en esta ejecución (sin tiempo dentro de la ventana).
+2. QA objetiva: la del último checkpoint, 40/40, sin frames oscuros.
+3. Siguiente paso (si se renueva el encargo): fundir piernas y tronco al cambiar de acción (`run` → `talk`) y encuadre que no corte la mano en `point`.

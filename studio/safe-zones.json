@@ -1,0 +1,14 @@
+{
+ "schemaVersion": 1,
+ "note": "Píxeles que la interfaz de cada plataforma tapa (no poner texto ni la cara). Valores iniciales 2026-11-30; se ajustan con capturas en la fase 3.",
+ "9:16": {
+  "size": [1080, 1920],
+  "youtube": { "top": 220, "bottom": 400, "left": 40, "right": 140 },
+  "instagram": { "top": 220, "bottom": 460, "left": 40, "right": 140 },
+  "tiktok": { "top": 200, "bottom": 480, "left": 40, "right": 160 }
+ },
+ "16:9": {
+  "size": [1920, 1080],
+  "youtube": { "top": 60, "bottom": 120, "left": 60, "right": 60 }
+ }
+}

@@ -1,0 +1,62 @@
+{
+ "slug": "por-que-nos-da-hipo",
+ "title": "¿Por qué nos da hipo? Lo que pasa en tu cuerpo",
+ "hook": "¿Por qué te da hipo?",
+ "beats": [
+  {
+   "text": "¿Por qué te da hipo de repente?",
+   "organ": "lungs",
+   "action": "surprised",
+   "expression": "surprised"
+  },
+  {
+   "text": "Bajo tus pulmones hay un músculo, el diafragma, que te ayuda a respirar.",
+   "organ": [
+    "lungs",
+    "diaphragm"
+   ],
+   "action": "explain",
+   "expression": "neutral",
+   "organAnimation": "breathing"
+  },
+  {
+   "text": "A veces se contrae de golpe, y las cuerdas vocales se cierran: ¡hic!",
+   "organ": [
+    "lungs",
+    "diaphragm"
+   ],
+   "action": "point",
+   "expression": "surprised",
+   "organAnimation": "contract",
+   "sfx": {
+    "word": "hic",
+    "src": "pop.wav"
+   }
+  },
+  {
+   "text": "Comer muy rápido o tomar bebidas con gas puede provocarlo, y casi siempre se pasa solo.",
+   "organ": "stomach",
+   "action": "shrug",
+   "expression": "happy"
+  },
+  {
+   "text": "¿Cuál es tu truco para quitarlo? Cuéntamelo en los comentarios.",
+   "organ": null,
+   "action": "wave",
+   "expression": "happy"
+  }
+ ],
+ "keywords": [
+  "hipo",
+  "diafragma",
+  "pulmones",
+  "hic"
+ ],
+ "description": "Descubre por qué te da hipo y qué hace tu diafragma.\nUn músculo bajo tus pulmones lo explica todo.\n#hipo #cuerpohumano #salud",
+ "sources": [
+  {
+   "title": "MedlinePlus: Hipo",
+   "url": "https://medlineplus.gov/spanish/hiccups.html"
+  }
+ ]
+}

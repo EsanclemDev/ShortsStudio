@@ -1,0 +1,18 @@
+{
+ "schemaVersion": 1,
+ "id": "el-cuerpo-en-claro",
+ "legacyIds": ["elcuerpoenclaro"],
+ "name": "El cuerpo en claro",
+ "youtubeChannelId": "UChY29V-aQquaYnXdY6JT39A",
+ "style": "cartoon3d",
+ "voice": { "provider": "elevenlabs", "ref": "VOICE_MATEO", "model": "eleven_v4" },
+ "editorial": "tools/claude-studio/GUIONES.md",
+ "onScreen": ["character", "anatomy"],
+ "formats": {
+  "short": { "aspect": "9:16", "platforms": ["youtube", "instagram", "tiktok"], "durationSec": [25, 40] },
+  "long": { "aspect": "16:9", "platforms": ["youtube"], "durationSec": [120, 180] }
+ },
+ "schedule": { "short": ["11:00", "19:00"], "tz": "Europe/Madrid" },
+ "gates": { "script": { "min": 85, "target": 90 }, "visual": { "min": 85, "target": 90 } },
+ "budget": { "voicesPerRun": 2, "voiceCharsPerDay": 4000 }
+}

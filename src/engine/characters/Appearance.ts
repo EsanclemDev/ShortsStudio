@@ -6,12 +6,16 @@
 export const AGES=['young','adult','senior'] as const;
 export const BUILDS=['slim','average','stocky'] as const;
 export const FACIAL_HAIR=['none','stubble','mustache','beard'] as const;
+/** realistic: adult proportions (smaller head on a visible neck, slimmer limbs), iris eyes, nose and matte materials. */
+/** Leg length factor of the realistic body over the shared rig: crotch near half the height (Vitruvian canon, ~7.5 heads). */
+export const REALISTIC_LEG_SCALE=1.45;
+export const REALISM=['cartoon','realistic'] as const;
 export const LEGWEAR=['shorts','pants'] as const;
 export type Age=typeof AGES[number];
 export type Build=typeof BUILDS[number];
 export type FacialHair=typeof FACIAL_HAIR[number];
 
-export type AppearanceInput={age?:Age,build?:Build,facialHair?:FacialHair,legwear?:typeof LEGWEAR[number],outfitColor?:string,muscularity?:number,upperBodyMuscularity?:number,lowerBodyMuscularity?:number,shirtColor?:string,shortsColor?:string,hairColor?:string};
+export type AppearanceInput={age?:Age,build?:Build,facialHair?:FacialHair,legwear?:typeof LEGWEAR[number],realism?:typeof REALISM[number],eyeColor?:string,outfitColor?:string,muscularity?:number,upperBodyMuscularity?:number,lowerBodyMuscularity?:number,shirtColor?:string,shortsColor?:string,hairColor?:string};
 export type BodyLook={
  /** Head scale around the head centre (cartoon kids have big heads; adults ≈ 0.88, seniors 0.86). */
  head:number,
@@ -32,6 +36,8 @@ export type BodyLook={
  facialHair:FacialHair,
  /** Crow's-feet/nasolabial lines drawn at 0..1 intensity. */
  lines:number,
+ /** Realistic rendering: smaller head lifted on a neck, iris eyes, nose, matte skin and cloth. */
+ realistic:boolean,neck:number,eyeColor:string,
 };
 const clamp01=(v:number)=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0));
 const RED_COLORS=new Set(['red','crimson','darkred','firebrick','maroon','tomato','indianred']);
@@ -50,12 +56,13 @@ const shade=(hex:string,k:number)=>{const m=/^#?([0-9a-f]{6})$/i.exec(hex);if(!m
 export const shadeColor=(hex:string,k:number)=>shade(hex,k);
 export function bodyLook(a:AppearanceInput={}):BodyLook{
  const age=a.age??'young',build=a.build??'average';
- const head=age==='young'?.82:age==='adult'?.68:.66;
- const torso:[number,number]=build==='slim'?[.88,.9]:build==='stocky'?[1.14,1.12]:[1,1];
- const limb=build==='slim'?.88:build==='stocky'?1.1:1;
+ const realistic=a.realism==='realistic';
+ const head=(age==='young'?.82:age==='adult'?.68:.66)*(realistic?.47:1);
+ const torso0:[number,number]=build==='slim'?[.88,.9]:build==='stocky'?[1.14,1.12]:[1,1],torso:[number,number]=realistic?[torso0[0]*.82,torso0[1]*.9]:torso0;
+ const limb=(build==='slim'?.88:build==='stocky'?1.1:1)*(realistic?.86:1);
  const hairColor=a.hairColor??(age==='senior'?'#c9c6c2':age==='adult'?'#3a2f2a':'#282331');
  const shirt0=a.shirtColor??a.outfitColor??'#2f8f83',shirt=isReddish(shirt0)?MUSCLE_CONTRAST_SHIRT:shirt0;
  const legs=a.shortsColor??(a.outfitColor?shade(a.outfitColor,.55):'#334b79');
  const u=clamp01(a.upperBodyMuscularity??a.muscularity??0),l=clamp01(a.lowerBodyMuscularity??a.muscularity??0);
- return {def:[u,l],upperArm:1+.25*u,forearm:1+.2*u,chest:1+.12*u,thigh:1+.2*l,shin:1+.15*l,head,recession:age==='young'?0:age==='adult'?.45:.8,torso,limb,headForward:age==='senior'?.10:0,hairColor,shirt,legs,pants:(a.legwear??(age==='young'?'shorts':'pants'))==='pants',facialHair:a.facialHair??'none',lines:age==='young'?0:age==='adult'?.35:.8};
+ return {realistic,neck:realistic?.16:0,eyeColor:a.eyeColor??'#5b4030',def:[u,l],upperArm:1+.25*u,forearm:1+.2*u,chest:1+.12*u,thigh:1+.2*l,shin:1+.15*l,head,recession:age==='young'?0:age==='adult'?.45:.8,torso,limb,headForward:age==='senior'?.10:0,hairColor,shirt,legs,pants:(a.legwear??(age==='young'?'shorts':'pants'))==='pants',facialHair:a.facialHair??'none',lines:age==='young'?0:age==='adult'?.35:.8};
 }

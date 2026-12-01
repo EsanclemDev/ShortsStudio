@@ -1,0 +1,211 @@
+// Runner del estudio: avanza un ContentJob por etapas reanudables e idempotentes.
+// Uso:
+//   node tools/studio/run.mjs new --channel el-cuerpo-en-claro --slug <slug> [--format short|long] [--origin <url>] [--why "<texto>"]
+//   node tools/studio/run.mjs show <jobId>
+//   node tools/studio/run.mjs advance <jobId> [--dry-run] [--by director]
+//   node tools/studio/run.mjs score <jobId> script --value 88 [--evaluator claude|gemini] [--note "…"]
+//   node tools/studio/run.mjs score <jobId> visual --judged '{"actionVisible":14,"organClear":14,"narrationMatch":14,"dynamismAesthetics":13}' [--evaluator …]
+//   node tools/studio/run.mjs publish <jobId> (--at <ISO con zona> | --now) (--dry-run | --confirm)
+//   node tools/studio/run.mjs reconcile <jobId> | index
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const studio = require('./studio.cjs'), J = require('./job.cjs'), { objective } = require('./qa.cjs');
+const { VOICE_MATEO } = require('../../desktop/channels.cjs');
+const ROOT = studio.ROOT;
+const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
+const fileHash = f => fs.existsSync(f) ? sha(fs.readFileSync(f)) : null;
+const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+
+function sh(cmd, args, { dry, env } = {}) {
+  const line = [cmd, ...args].join(' ');
+  if (dry) { console.log('[dry-run]', line); return { status: 0, stdout: '' }; }
+  const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ...env }, shell: process.platform === 'win32' && cmd === 'npx', maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) throw Error(`Falló: ${line}\n${(r.stderr || r.stdout || '').slice(-1500)}`);
+  return r;
+}
+
+function args(argv) {
+  const o = { _: [] };
+  for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a.startsWith('--')) { const k = a.slice(2), v = argv[i + 1]; if (v === undefined || v.startsWith('--')) o[k] = true; else { o[k] = v; i++; } } else o._.push(a); }
+  return o;
+}
+
+const paths = job => ({ out: path.join(ROOT, job.outDir), script: job.script && path.join(ROOT, job.script), audio: path.join(ROOT, 'public/audio/claude-studio', job.slug) });
+function narrationOf(script) { return script.beats.map(b => b.text).join(' '); }
+function voiceCached(job) {   // misma huella que build.mjs → voice()
+  const s = readJson(paths(job).script), meta = path.join(paths(job).audio, 'voice.json');
+  const hash = sha(narrationOf(s) + studio.channel(job.channel).voice.model + VOICE_MATEO);
+  return { cached: fs.existsSync(meta) && readJson(meta).hash === hash, chars: narrationOf(s).length };
+}
+
+// ---- etapas ----
+async function advance(job, { dry, by }) {
+  const ch = studio.channel(job.channel), fmt = ch.formats[job.format], P = paths(job);
+  for (let guard = 0; guard < 20; guard++) {
+    const st = job.state;
+    if (st === 'idea') { J.transition(job, 'research', { by }); continue; }
+    if (st === 'research') { J.stage(job, 'research', { status: 'done', origin: job.origin }); J.transition(job, 'script', { by }); continue; }
+    if (st === 'script') {
+      if (!fs.existsSync(P.script)) return stop(job, `Falta el guion ${job.script}`);
+      J.stage(job, 'script', { status: 'done', output: job.script, fingerprint: fileHash(P.script) });
+      J.transition(job, 'script_review', { by }); return stop(job, 'Puntúa el guion: run.mjs score <id> script --value N');
+    }
+    if (st === 'script_review') {
+      if (job.stages.script_review?.fingerprint !== fileHash(P.script)) return stop(job, 'El guion cambió o no está puntuado: score <id> script');
+      return stop(job, 'Esperando nota de guion');
+    }
+    if (st === 'voice') {
+      const v = voiceCached(job);
+      if (!v.cached) studio.assertVoiceBudget(job.channel, v.chars);   // la única etapa de pago: tope por canal y día
+      sh(process.execPath, ['tools/claude-studio/build.mjs', job.script], { dry });
+      if (!v.cached && !dry) studio.recordCost({ canal: job.channel, trabajo: 'studio/' + job.jobId, proveedor: 'elevenlabs', caracteres: v.chars });
+      J.stage(job, 'voice', { status: 'done', cached: v.cached, cost: { provider: 'elevenlabs', units: v.cached ? 0 : v.chars }, fingerprint: fileHash(path.join(P.audio, 'voice.mp3')) });
+      J.transition(job, 'direction', { by }); continue;
+    }
+    if (st === 'direction') {
+      if (job.stages.voice?.status !== 'done' || !fs.existsSync(path.join(P.out, 'props.json'))) sh(process.execPath, ['tools/claude-studio/build.mjs', job.script], { dry });
+      J.stage(job, 'direction', { status: 'done', output: path.join(job.outDir, 'props.json'), fingerprint: fileHash(path.join(P.out, 'props.json')) });
+      J.transition(job, 'visual_qa', { by });
+      const vcName = 'vc-' + new Date().toISOString().replace(/[:.]/g, '-'), vc = path.join(P.out, vcName);   // visual-check no reutiliza carpetas; una por intento
+      sh(process.execPath, ['tools/ai/visual-check.mjs', path.join(job.outDir, 'props.json'), path.join(job.outDir, vcName)], { dry });
+      if (dry) return stop(job, '[dry-run] Capturas y QA objetiva pendientes');
+      const obj = objective({ video: readJson(path.join(P.out, 'props.json')).video, vcDir: vc, platforms: fmt.platforms, aspect: fmt.aspect });
+      fs.mkdirSync(path.join(P.out, 'qa'), { recursive: true }); fs.writeFileSync(path.join(P.out, 'qa', 'visual-objective.json'), JSON.stringify(obj, null, 1));
+      J.stage(job, 'visual_qa', { status: 'pending_judgement', objective: obj.score, propsFingerprint: fileHash(path.join(P.out, 'props.json')), evidence: [path.join(job.outDir, vcName, 'contact-sheet.png'), path.join(job.outDir, 'qa', 'visual-objective.json')] });
+      return stop(job, `QA objetiva ${obj.score}/40. Mira vc/contact-sheet.png y puntúa: score <id> visual --judged '{…}'`);
+    }
+    if (st === 'visual_qa') return stop(job, 'Esperando nota visual');
+    if (st === 'render') {
+      const r = sh(process.execPath, ['tools/claude-studio/render.mjs', job.slug], { dry });
+      if (dry) return stop(job, '[dry-run] render');
+      const line = r.stdout.trim().split('\n').reverse().find(l => l.startsWith(job.slug + ' {')), audit = line ? JSON.parse(line.slice(job.slug.length + 1)) : { issues: ['sin auditoría'] };
+      J.stage(job, 'render', { status: 'done', output: path.join(job.outDir, 'video.mp4'), fingerprint: fileHash(path.join(P.out, 'video.mp4')) });
+      J.transition(job, 'audit', { by }); J.stage(job, 'audit', { status: audit.issues?.length ? 'failed' : 'done', result: audit });
+      if (audit.issues?.length) { J.transition(job, 'direction', { by, note: 'auditoría: ' + JSON.stringify(audit.issues) }); return stop(job, 'La auditoría falló; vuelve a dirección'); }
+      J.transition(job, 'seo', { by }); continue;
+    }
+    if (st === 'seo') {
+      const pub = path.join(P.out, 'publication.json');
+      if (!fs.existsSync(pub)) return stop(job, 'Escribe publication.json (título, descripción, tags) y vuelve a avanzar');
+      const y = readJson(pub).youtube; if (!y?.title || !y?.description) return stop(job, 'publication.json sin título o descripción');
+      J.stage(job, 'seo', { status: 'done', title: y.title, fingerprint: fileHash(pub) });
+      return stop(job, 'Listo para publicar: publish <id> --at <ISO> | --now --confirm');
+    }
+    if (st === 'scheduled' || st === 'published') { reconcile(job); return stop(job, 'Estado: ' + job.state); }
+    return stop(job, 'Nada que avanzar en ' + st);
+  }
+  return stop(job, 'Demasiadas transiciones seguidas');
+}
+let DRY = false;   // en dry-run no se persiste ninguna transición
+function stop(job, msg) { if (!DRY) J.save(job); console.log(`[${job.jobId}] ${job.state}: ${msg}`); return job; }
+
+function score(job, kind, o) {
+  const ch = studio.channel(job.channel), gate = ch.gates[kind], evaluator = o.evaluator ?? 'claude', P = paths(job);
+  let value, detail;
+  if (kind === 'script') {
+    if (job.state !== 'script_review') throw Error('El guion se puntúa en script_review (estado: ' + job.state + ')');
+    // --criteria '{"hook":22,…}' según script@1; --critical "cifra sin fuente" anula la nota. --value queda para notas globales heredadas.
+    const r = studio.rubric('script', 1), critical = o.critical ? String(o.critical).split(';').map(s => s.trim()).filter(Boolean) : [];
+    if (o.criteria) {
+      const c = JSON.parse(o.criteria);
+      for (const k of r.criteria) if (!(c[k.key] >= 0 && c[k.key] <= k.points)) throw Error(`${k.key}: 0–${k.points}`);
+      value = r.criteria.reduce((a, k) => a + c[k.key], 0); detail = c;
+    } else { value = Number(o.value); if (!(value >= 0 && value <= 100)) throw Error('--criteria {…} o --value 0–100'); }
+    if (critical.length) value = 0;
+    fs.mkdirSync(path.join(P.out, 'qa'), { recursive: true });
+    fs.writeFileSync(path.join(P.out, 'qa', `script-${evaluator}.json`), JSON.stringify({ rubric: 'script@1', evaluator, value, criteria: detail ?? null, critical, note: o.note }, null, 1));
+    J.stage(job, 'script_review', { status: 'done', score: { value, rubric: 'script@1', evaluator, critical, note: o.note }, fingerprint: fileHash(P.script) });
+    J.transition(job, value >= gate.min ? 'voice' : 'script', { by: evaluator, note: `guion ${value}` });
+  } else if (kind === 'visual') {
+    if (job.state !== 'visual_qa') throw Error('Lo visual se puntúa en visual_qa (estado: ' + job.state + ')');
+    const r = studio.rubric('visual', 1), judged = JSON.parse(o.judged);
+    for (const c of r.judged) { const v = judged[c.key]; if (!(v >= 0 && v <= c.points)) throw Error(`${c.key}: 0–${c.points}`); }
+    const obj = readJson(path.join(P.out, 'qa', 'visual-objective.json'));
+    if (job.stages.visual_qa?.propsFingerprint !== fileHash(path.join(P.out, 'props.json'))) throw Error('Las props cambiaron desde la QA objetiva: vuelve a avanzar desde dirección');
+    value = obj.score + r.judged.reduce((a, c) => a + judged[c.key], 0); detail = { objective: obj.criteria, judged };
+    fs.writeFileSync(path.join(P.out, 'qa', `visual-${evaluator}.json`), JSON.stringify({ rubric: 'visual@1', evaluator, value, ...detail, note: o.note }, null, 1));
+    J.stage(job, 'visual_qa', { status: 'done', score: { value, rubric: 'visual@1', evaluator, note: o.note } });
+    J.transition(job, value >= gate.min ? 'render' : 'direction', { by: evaluator, note: `visual ${value}` });
+  } else throw Error('score script|visual');
+  return stop(job, `${kind} ${value}/100 (mínimo ${gate.min}, objetivo ${gate.target})`);
+}
+
+function publish(job, o) {
+  if (job.state !== 'seo' || job.stages.seo?.status !== 'done') throw Error('Publicar requiere SEO hecho (estado: ' + job.state + ')');
+  if (!o.confirm && !o['dry-run']) throw Error('Indica --dry-run o --confirm');
+  if (!!o.at === !!o.now) throw Error('Indica --at <ISO> o --now');
+  const dry = !!o['dry-run'], out = job.outDir, P = paths(job), plats = studio.channel(job.channel).formats[job.format].platforms;
+  const has = f => fs.existsSync(path.join(P.out, f));
+  if (plats.includes('youtube') && !has('youtube-publication.json')) {   // idempotente: el ledger de la plataforma manda
+    sh('npx', ['tsx', 'tools/social/publish.ts', out, '--confirm'], { dry });
+    if (o.at) sh('npx', ['tsx', 'tools/social/schedule.ts', out, '--at=' + o.at, '--confirm'], { dry });
+    else sh('npx', ['tsx', 'tools/social/visibility.ts', out, 'public', '--confirm'], { dry });
+  }
+  if (plats.includes('instagram') && !has('instagram-publication.json') && !has('instagram-schedule.json'))
+    sh('node', ['tools/social/instagram/cli.mjs', o.at ? 'schedule' : 'publish', out, ...(o.at ? ['--at=' + o.at] : []), '--confirm'], { dry });
+  if (plats.includes('tiktok') && !has('tiktok-publication.json')) sh('npx', ['tsx', 'tools/social/tiktok/cli.ts', 'publish', out, '--confirm'], { dry });
+  if (dry) return stop(job, '[dry-run] publicación');
+  J.transition(job, 'scheduled', { by: o.by ?? 'claude', note: o.at ? 'programado ' + o.at : 'publicado ya' });
+  reconcile(job); return stop(job, 'Publicación lanzada');
+}
+
+// Lee los ledgers de cada plataforma (fuente de verdad) y actualiza la ficha.
+function reconcile(job) {
+  const P = paths(job), rd = f => { try { return readJson(path.join(P.out, f)); } catch { return null; } };
+  const yt = rd('youtube-publication.json'), ig = rd('instagram-publication.json'), igq = rd('instagram-schedule.json'), tt = rd('tiktok-publication.json');
+  const pubs = {};
+  if (yt) { const s = yt.status ?? {}; pubs.youtube = { id: yt.id, url: yt.url, state: s.privacyStatus === 'public' || Date.parse(s.publishAt) <= Date.now() ? 'published' : s.publishAt ? 'scheduled' : 'private', publishAt: s.publishAt }; }
+  if (ig) pubs.instagram = { id: ig.mediaId, state: ig.state === 'published' ? 'published' : ig.state };
+  else if (igq) pubs.instagram = { state: 'queued', at: igq.at };
+  if (tt) pubs.tiktok = { state: tt.status?.status === 'PUBLISH_COMPLETE' ? 'published' : 'inbox' };
+  job.publications = pubs;
+  const plats = studio.channel(job.channel).formats[job.format].platforms;
+  const done = plats.every(p => ['published', 'inbox'].includes(pubs[p]?.state));
+  if (job.state === 'scheduled' && done) J.transition(job, 'published', { by: 'reconcile' });
+  return job;
+}
+
+// Índice derivado: fichas + producciones heredadas (sólo lectura) → studio/index.json y vista para E:\Operaciones.
+function index() {
+  const jobs = J.list().map(j => (reconcile(j), J.save(j), j));
+  const covered = new Set(jobs.map(j => path.resolve(ROOT, j.outDir)));
+  const legacy = [];
+  for (const root of ['tools/claude-studio/out', 'out']) {
+    const abs = path.join(ROOT, root); if (!fs.existsSync(abs)) continue;
+    for (const d of fs.readdirSync(abs)) {
+      const dir = path.join(abs, d); if (covered.has(dir) || !fs.existsSync(path.join(dir, 'youtube-publication.json'))) continue;
+      const fake = { channel: 'el-cuerpo-en-claro', format: 'short', outDir: path.relative(ROOT, dir), slug: d, state: 'legacy' };
+      try { reconcile(fake); } catch {}
+      legacy.push({ slug: d, outDir: fake.outDir, publications: fake.publications, legacy: true });
+    }
+  }
+  const idx = { generatedAt: new Date().toISOString(), jobs: jobs.map(j => ({ jobId: j.jobId, channel: j.channel, format: j.format, slug: j.slug, outDir: j.outDir, state: j.state, origin: j.origin, scores: { script: j.stages.script_review?.score?.value ?? null, visual: j.stages.visual_qa?.score?.value ?? null, objective: j.stages.visual_qa?.objective ?? null }, publications: j.publications, metrics: j.metrics, cost: Object.values(j.stages).reduce((a, s) => a + (s.cost?.units ?? 0), 0) })), legacy };
+  fs.writeFileSync(path.join(studio.STUDIO, 'index.json'), JSON.stringify(idx, null, 1));
+  try { const v = path.join(studio.OPS_DIR, 'vistas'); fs.mkdirSync(v, { recursive: true }); fs.writeFileSync(path.join(v, 'contenido.json'), JSON.stringify(idx, null, 1)); } catch (e) { console.warn('Sin vista en OPS:', e.message); }
+  console.log(`índice: ${idx.jobs.length} fichas, ${legacy.length} heredadas`); return idx;
+}
+
+export async function main(argv = process.argv.slice(2)) {
+  const o = args(argv), [cmd, id, kind] = o._, by = o.by ?? 'claude';
+  if (cmd === 'new') {
+    const format = o.format ?? 'short';
+    const job = J.create({ channel: o.channel, slug: o.slug, format, origin: o.origin ? { ref: o.origin, why: o.why ?? null } : null, outDir: `tools/claude-studio/out/${o.slug}`, script: `tools/claude-studio/scripts/${o.slug}.json`, by });
+    console.log(job.jobId); return job;
+  }
+  if (cmd === 'index') return index();
+  if (!id) throw Error('Falta jobId');
+  const job = J.load(id);
+  if (cmd === 'show') { console.log(JSON.stringify(job, null, 1)); return job; }
+  DRY = !!o['dry-run'];
+  if (cmd === 'advance') return advance(job, { dry: DRY, by });
+  if (cmd === 'score') return score(job, kind, o);
+  if (cmd === 'publish') return publish(job, { ...o, by });
+  if (cmd === 'reconcile') return stop(reconcile(job), 'reconciliado');
+  throw Error('Comando desconocido: ' + cmd);
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) main().catch(e => { console.error(e.message); process.exitCode = 1; });

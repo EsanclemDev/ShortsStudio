@@ -1,0 +1,17 @@
+{
+ "schemaVersion": 1,
+ "id": "asiescomofunciona3d",
+ "legacyIds": [],
+ "name": "Así es como funciona 3D",
+ "style": "mechanism3d",
+ "voice": { "provider": "elevenlabs", "ref": "VOICE_MATEO", "model": "eleven_v4" },
+ "editorial": "docs/produccion/prompt-canal-asiescomofunciona3d.md",
+ "onScreen": ["object", "generated", "character"],
+ "formats": {
+  "short": { "aspect": "9:16", "platforms": ["youtube"], "durationSec": [25, 45] },
+  "long": { "aspect": "16:9", "platforms": ["youtube"], "durationSec": [120, 180] }
+ },
+ "schedule": { "short": [], "tz": "Europe/Madrid" },
+ "gates": { "script": { "min": 85, "target": 90 }, "visual": { "min": 85, "target": 90 } },
+ "budget": { "voicesPerRun": 2, "voiceCharsPerDay": 4000 }
+}

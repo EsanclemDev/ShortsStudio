@@ -1,4 +1,5 @@
 import {execFileSync} from 'node:child_process';
+import {createRequire} from 'node:module';
 import {copyFile, mkdir, writeFile} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -92,6 +93,8 @@ function createVideo() {
 export async function build(outputDir = benchmarkDir) {
   const video = createVideo();
   const props = {video};
+  // Same autoencuadre the production pipeline applies (video-generator.cjs), so the benchmark measures the engine.
+  createRequire(import.meta.url)('../../../desktop/camera-director.cjs').frameActors(props, {aspect: video.width / video.height});
   await mkdir(outputDir, {recursive: true});
   for (const [name, value] of Object.entries({video, props})) {
     await writeFile(join(outputDir, name + '.json'), JSON.stringify(value, null, 2) + '\n');

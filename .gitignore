@@ -70,3 +70,11 @@ build
 # Audio generado (producción y fixtures de benchmark, se regeneran)
 /public/audio/long-*/
 /tools/benchmarks/*/fixture-audio.wav
+
+# Fichas de trabajo del estudio (estado local, con historial)
+/studio/jobs/
+/studio/index.json
+/studio/panel/
+
+# Voces generadas por la línea propia (audio derivado, se regenera desde caché)
+/public/audio/claude-studio/

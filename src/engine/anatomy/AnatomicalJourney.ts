@@ -2,7 +2,7 @@
 import type {SceneConfig,Track} from '../director/VideoTypes';
 type Vec=[number,number,number];
 export const anatomicalAnchors={brain:[0,.80,0],heart:[.025,.59,0],lungs:[0,.60,0],stomach:[.045,.51,0],muscle:[-.13,.53,0]} as const;
-import {placeOrgan,placeBrainCartoon3D} from './AnatomicalPlacement';
+import {placeOrgan,placeBrainCartoon3D,placeTorsoOrganCartoon3D} from './AnatomicalPlacement';
 export type JourneyTarget=keyof typeof anatomicalAnchors;
 export type JourneyStep={time:number;target:JourneyTarget|'body';distance?:number;opacity?:number};
 /** Organ properties the journey animates itself; other organ tracks (e.g. color, intensity) are kept so the organ can show a state change during the dive. */
@@ -23,7 +23,7 @@ export function compileJourney(scene:SceneConfig,hostId:string,organs:Partial<Re
   if(!e||seen.has(id)||e.type!=='anatomy'||e.props.type!==key||e.start||e.end!==undefined||e.tracks?.some(t=>journeyOwned.includes(t.property.split('.')[0])))throw Error('Journey requires a matching built-in organ without transform/opacity tracks: '+key);
   seen.add(id);
   if(key==='muscle')throw Error('Muscle journey is not supported yet');
-  const placement=host.props.visualStyle==='cartoon3d'&&key==='brain'?placeBrainCartoon3D(p,size):placeOrgan(key,p,size,appearance?.upperBodyMuscularity??appearance?.muscularity??0);
+  const placement=host.props.visualStyle==='cartoon3d'?(key==='brain'?placeBrainCartoon3D(p,size):placeTorsoOrganCartoon3D(key,p,size)):placeOrgan(key,p,size,appearance?.upperBodyMuscularity??appearance?.muscularity??0);
   targets.set(key,placement.target);distances.set(key,placement.distance);
   e.props.position=placement.position;
   e.props.scale=placement.scale;e.props.rotation=[0,0,0];e.props.opacity=0;

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {resolveFrame,entityEndFrame} from '../../src/engine/director/timeline/TimelineEngine';
 import {validateVideo} from '../../src/engine/director/VideoValidator';
+import {characterSpan} from '../../src/engine/director/timeline/Continuity';
 import {compileJourney} from '../../src/engine/anatomy/AnatomicalJourney';
 import type {SceneConfig} from '../../src/engine/director/VideoTypes';
 /** Scene boundaries off the frame grid must not drop entities on the scene's last frame (float rounding of end-start). */
@@ -22,4 +23,12 @@ assert.deepEqual(props,['color','opacity']);
 const brain=out.entities.find(e=>e.id==='brain')!.props as {position:number[];scale:number};const k=3.2/3.4,centreY=brain.position[1]+1.05*brain.scale;
 assert.ok(Math.abs(centreY-2.72*k)<.63*k*.5,'brain centre '+centreY+' outside the cartoon3d head');
 assert.throws(()=>compileJourney({...scene,entities:[scene.entities[0],{...scene.entities[1],tracks:[{property:'opacity',keyframes:[{time:0,value:1}]}]}]} as SceneConfig,'host',{brain:'brain'},[{time:0,target:'body'},{time:1.6,target:'brain'}]));
+// Continuous presenter across scenes whose boundaries round differently (8.78→263, 12.86→386, 4.08 s→122):
+// the span must reach the scene's own last frame and chain into the next scene.
+{const pres={id:'p',type:'character',props:{visualStyle:'cartoon3d',action:'talk'}};
+ const v=validateVideo({schemaVersion:1,id:'c',title:'c',fps:30,width:1080,height:1920,duration:16,scenes:[
+  {id:'a',environment:'studio',start:0,end:8.78,entities:[pres]},{id:'b',environment:'studio',start:8.78,end:12.86,entities:[pres]},{id:'c',environment:'studio',start:12.86,end:16,entities:[pres]}]});
+ const span=characterSpan(v as any,v.scenes[1] as any,'p')!;
+ assert.equal(span.end,480,'presenter span must chain to the video end');
+ assert.ok(resolveFrame(v as any,385).entities.some(e=>e.id==='p'),'presenter on the last frame of scene b');}
 console.log('timeline-boundary-smoke OK');

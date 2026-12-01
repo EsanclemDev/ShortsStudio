@@ -1,11 +1,11 @@
 import type {VideoConfig} from '../VideoTypes';
-import {toFrame,resolveFrame} from './TimelineEngine';
+import {toFrame,resolveFrame,entityEndFrame} from './TimelineEngine';
 import {sampleTrack} from './KeyframeEngine';
 type Scene=VideoConfig['scenes'][number];
 type Vec=[number,number,number];
 export function characterSpan(video:VideoConfig,scene:Scene,id:string){
  const scenes=video.scenes, i=scenes.indexOf(scene), fps=video.fps;
- const interval=(s:Scene)=>{const e=s.entities.find(e=>e.id===id&&e.type==='character');return e?{start:toFrame(s.start,fps)+toFrame(e.start??0,fps),end:toFrame(s.start,fps)+toFrame(e.end??s.end-s.start,fps)}:undefined;};
+ const interval=(s:Scene)=>{const e=s.entities.find(e=>e.id===id&&e.type==='character');return e?{start:toFrame(s.start,fps)+toFrame(e.start??0,fps),end:toFrame(s.start,fps)+entityEndFrame(e.end,s.start,s.end,fps)}:undefined;};// same rounding as the scene, or the last frame drops and the chain breaks
  const current=interval(scene);if(!current)return undefined;
  let {start,end}=current;
  for(let j=i-1;j>=0;j--){const p=interval(scenes[j]);if(!p||p.end!==start)break;start=p.start;}

@@ -9,7 +9,7 @@ async function run({ file, orchestrator, quit }) {
   const log = async (entry) => { const line = JSON.stringify({ at: new Date().toISOString(), ...entry }); console.log(line); await fs.appendFile(file + '.log.jsonl', line + '\n'); };
   const results = [];
   try {
-    const spec = JSON.parse(await fs.readFile(file, 'utf8'));
+    const spec = JSON.parse((await fs.readFile(file, 'utf8')).replace(/^﻿/, ''));
     const jobs = Array.isArray(spec.jobs) ? spec.jobs : [];
     if (!jobs.length) throw Error('Sin trabajos en ' + file);
     for (const [i, job] of jobs.entries()) {

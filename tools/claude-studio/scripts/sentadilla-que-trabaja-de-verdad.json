@@ -1,0 +1,118 @@
+{
+ "slug": "sentadilla-que-trabaja-de-verdad",
+ "title": "Qué trabaja de verdad cuando haces sentadillas",
+ "hook": "Crees que la sentadilla es solo de piernas",
+ "beats": [
+  {
+   "text": "Crees que la sentadilla es solo de piernas. Error.",
+   "organ": null,
+   "action": "point",
+   "posture": "squat",
+   "expression": "surprised",
+   "reps": 1.8
+  },
+  {
+   "text": "Con tu peso y a ritmo alto, gastas 6,5 veces la energía del reposo.",
+   "organ": null,
+   "action": "talk",
+   "posture": "squat",
+   "expression": "neutral",
+   "figure": {
+    "value": "6,5",
+    "unit": "veces",
+    "label": "energía respecto al reposo",
+    "tone": "good",
+    "at": "6,5"
+   },
+   "reps": 1.8
+  },
+  {
+   "text": "Con barra, lenta o explosiva, sube a unas 5 veces.",
+   "organ": null,
+   "action": "explain",
+   "posture": "squat",
+   "expression": "neutral",
+   "figure": {
+    "value": "5",
+    "unit": "veces",
+    "label": "sentadilla con peso",
+    "tone": "neutral",
+    "at": "5"
+   },
+   "reps": 1.8
+  },
+  {
+   "text": "Tus piernas piden oxígeno y tu corazón acelera para llevárselo.",
+   "organ": [
+    "heart",
+    "lungs"
+   ],
+   "organAnimation": "breathing",
+   "action": "explain",
+   "posture": "stand",
+   "expression": "worried",
+   "sfx": {
+    "word": "corazón",
+    "src": "heartbeat.wav"
+   }
+  },
+  {
+   "text": "En esfuerzo vigoroso, tu pulso llega al 70–85 % de tu máximo.",
+   "organ": "heart",
+   "action": "point",
+   "expression": "neutral",
+   "figure": {
+    "value": "85",
+    "unit": "% máx",
+    "label": "pulso vigoroso: 70–85 % del máximo",
+    "tone": "bad",
+    "at": "70–85"
+   }
+  },
+  {
+   "text": "Tu máximo es unos 220 menos tu edad: a los 30, 190 latidos.",
+   "organ": "heart",
+   "action": "think",
+   "expression": "thinking",
+   "figure": {
+    "value": "190",
+    "unit": "lpm",
+    "label": "máximo a los 30 años",
+    "tone": "neutral",
+    "at": "190"
+   }
+  },
+  {
+   "text": "Ojo: son medias generales, no medidas en sentadillas; tu pulso real varía.",
+   "organ": null,
+   "action": "explain",
+   "expression": "thinking"
+  },
+  {
+   "text": "Envíaselo a ese amigo que nunca hace día de pierna.",
+   "organ": null,
+   "action": "thumbsUp",
+   "expression": "happy"
+  }
+ ],
+ "keywords": [
+  "sentadilla",
+  "corazón",
+  "pulmones",
+  "pulso",
+  "piernas"
+ ],
+ "description": "Cuánto trabaja tu cuerpo de verdad en una sentadilla.\nTu corazón también entrena.\n#sentadillas #corazon #cuerpohumano",
+ "sources": [
+  {
+   "title": "Compendium of Physical Activities: Conditioning exercise (02052 squats 5,0 MET; 02057 peso corporal alta intensidad 6,5 MET)",
+   "url": "https://pacompendium.com/conditioning-exercise",
+   "supports": "6,5 veces y 5 veces el gasto en reposo (METs)"
+  },
+  {
+   "title": "American Heart Association: Target heart rates",
+   "url": "https://www.heart.org/en/healthy-living/fitness/fitness-basics/target-heart-rates",
+   "supports": "70–85 % del máximo en esfuerzo vigoroso; máximo ≈ 220 − edad (190 a los 30)"
+  }
+ ]
+}

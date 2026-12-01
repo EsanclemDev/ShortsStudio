@@ -1,0 +1,17 @@
+{
+ "id": "visual", "version": 1,
+ "objective": [
+  { "key": "noBlack", "points": 10, "desc": "Sin PIXEL_BLACK ni PIXEL_DARK_START (frame-evidence)" },
+  { "key": "safeZones", "points": 10, "desc": "Texto fuera de las zonas seguras de las plataformas destino" },
+  { "key": "subjectFraming", "points": 10, "desc": "Sujeto dentro de su caja, sin cortes de cabeza" },
+  { "key": "legibility", "points": 10, "desc": "Subtítulos y cifras legibles (contraste y tamaño)" }
+ ],
+ "judged": [
+  { "key": "actionVisible", "points": 15, "desc": "La acción pedida se ve" },
+  { "key": "organClear", "points": 15, "desc": "Órgano o mecanismo claro y bien situado" },
+  { "key": "narrationMatch", "points": 15, "desc": "Lo que se ve corresponde a lo que se dice" },
+  { "key": "dynamismAesthetics", "points": 15, "desc": "Dinamismo y estética" }
+ ],
+ "evaluators": ["claude", "gemini"],
+ "compareOnlyWithin": ["rubric", "version", "evaluator"]
+}

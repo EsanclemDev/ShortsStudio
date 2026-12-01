@@ -1,0 +1,13 @@
+{
+ "id": "script", "version": 1,
+ "criteria": [
+  { "key": "hook", "points": 25, "desc": "Hook que toca al espectador y engancha con el origen (viral/tendencia)" },
+  { "key": "figures", "points": 25, "desc": "≥3 cifras con fuente verificada (frase de la fuente guardada)" },
+  { "key": "duration", "points": 10, "desc": "25–40 s de locución (70–110 palabras) en short" },
+  { "key": "mechanism", "points": 15, "desc": "Mecanismo explicado con metáfora física y segunda capa" },
+  { "key": "nuance", "points": 10, "desc": "Matiz honesto cuando la evidencia es incierta u observacional" },
+  { "key": "cta", "points": 10, "desc": "CTA de compartir/comentar sin promesas" },
+  { "key": "rhythm", "points": 5, "desc": "Una idea por frase, frases cortas" }
+ ],
+ "critical": ["cifra sin fuente", "promesa en el CTA"]
+}

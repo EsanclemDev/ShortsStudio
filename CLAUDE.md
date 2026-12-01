@@ -85,7 +85,7 @@ review-fix/check.cjs     ⚠ Dependencia en tiempo de ejecución de visual-quali
 assets/components/<id>/  Catálogo de componentes procedurales generados (JSON). No son assets externos.
 ```
 
-Las demás carpetas de la raíz (`adaptive-repair/`, `quality-*/`, `video-generator-fix/`, `.quality-gate-*-backup-*`, `*.tar.gz`…) son paquetes de parches ya aplicados o backups. Están fuera del `include` de TypeScript. No editarlas ni borrarlas; el código vivo está en `src/`, `desktop/`, `tools/`, `scripts/` y `review-fix/check.cjs`.
+Los paquetes de parches ya aplicados, los instaladores `install-*.cjs`, los backups `.quality-gate-*`, los tarballs y los README antiguos se movieron a `archive/` el 2026-11-30 (ver `archive/README.md`). No editarlos, ejecutarlos ni borrarlos. El código vivo está en `src/`, `desktop/`, `tools/`, `scripts/`, `review-fix/` y `review-batch/`. El rediseño del estudio está en `docs/rediseno/`.
 
 ### Pipeline autónomo (`desktop/orchestrator.cjs`)
 
