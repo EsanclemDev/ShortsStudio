@@ -125,3 +125,25 @@
 1. Mejoró: manos realistas con agarre por acción (puño, mano abierta e índice al señalar) en lugar de una pose única.
 2. QA objetiva 40/40, sin frames oscuros; el cambio se limita a las manos (≤ 554 píxeles por frame).
 3. Siguiente paso: hombros/deltoides continuos con el tronco y encuadre que no corte la mano activa en `point` (escena 5); después, transición suave entre agarres.
+
+## 2026-12-01 04:40, iteración 6: trapecio y cuello del personaje realista
+- **Qué:** `src/engine/characters/SculptedTorso.ts` + `CartoonCharacter3D.tsx`. Sólo con `appearance.realism: 'realistic'` (el cartoon por defecto no cambia):
+  - el perfil del tronco (lathe) ya no se cierra en una meseta horizontal en los hombros: sube estrechándose del hombro al cuello (trapecio), con la parte alta del tronco en 1,07 en lugar de 1,03;
+  - la barra que unía cuello y hombro era horizontal (radio 0,10→0,115 a la altura del cuello) y dibujaba una línea de hombros plana; ahora es un trapecio en pendiente (0,06 junto al cuello → 0,10 en el hombro, 0,11 más baja);
+  - el cuello pasa de cilindro recto (r 0,10) a tronco de cono que se ensancha en la base (0,125 → 0,092) y nace ligeramente por detrás.
+- **Por qué:** era lo que más delataba el muñeco en los planos medios, después de las manos: cuello de tubo sobre una línea de hombros recta (PLAN, punto 4, «cuello y trapecio»).
+- **Medida** (escaleras-reto-25-7-2, 35 capturas en `scratchpad/antes-6` y `despues-6a`):
+  - visual: en plano medio (004-3) la línea de hombros cae hacia el cuello y el cuello se asienta en el tronco como en un cuello redondo de camiseta; sin regresiones en el contact sheet;
+  - pixel-metrics: luminancia, contraste y bordes iguales (±0,1/±0,001), motion mediana 9,03 → 9,00, sin frames oscuros;
+  - QA objetiva (`tools/studio/qa.cjs`): 40/40 antes y después.
+- **Capturas:** `docs/motor-v2/capturas/06-trapecio-cuello/` (`antes-*` y `despues-*`: contact sheet, frames 001-3 y 004-3; `comparativa-trapecio.png`, antes a la izquierda).
+- **Pruebas:** `tools/ai/sculpted-torso-smoke.ts` ampliado (el perfil se estrecha del hombro al cuello y la pendiente del trapecio es plausible). Resultados: tsc OK, check-desktop PASSED, tools/check.mjs 51/51.
+- **Riesgos:**
+  - el lathe es simétrico: la pendiente del trapecio también aparece por delante (lee como cuello de camiseta, aceptable de frente; en perfil puro no se ha revisado de cerca);
+  - con brazos muy levantados la barra del trapecio sigue al hombro y puede verse más inclinada.
+- **Nota de medida:** no se volvió a ejecutar `build.mjs` (el script no ha cambiado desde que se generó `props.json`), para no reescribir la carpeta con ledgers. El clon de C: sigue sin `docs/motor-v2`; se trabaja en E:.
+
+**Resumen:**
+1. Mejoró: hombros en pendiente hacia el cuello (trapecio) y cuello que se ensancha en la base, en lugar de cuello de tubo sobre hombros planos (sólo modo realista).
+2. QA objetiva 40/40, sin frames oscuros; métricas de píxel sin cambios relevantes.
+3. Siguiente paso: deltoides continuo con el brazo (quitar la esfera del hombro que se ve como hombrera) y encuadre que no corte la mano activa en `point` (escena 5).

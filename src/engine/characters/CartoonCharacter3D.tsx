@@ -236,7 +236,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    </group>;})}
   <group position={[PIVOT[0]+upper.offset[0],PIVOT[1]+upper.offset[1],PIVOT[2]+upper.offset[2]]} rotation={[upper.lean,upper.twist,0]}><group position={[-PIVOT[0],-PIVOT[1],-PIVOT[2]]}>
    {/* Realistic: the smaller head sits on a visible neck instead of resting on the trunk. */}
-   {look.neck>0&&limb([0,2.06,-.02],[0,2.10+look.neck,-.02],.1,skin,skinAlpha('torso'))}
+   {look.neck>0&&(look.realistic?taper([0,2.04,-.05],[0,2.10+look.neck,-.015],.125,.092,skin,skinAlpha('torso')):limb([0,2.06,-.02],[0,2.10+look.neck,-.02],.1,skin,skinAlpha('torso')))}
    <group position={[0,headCenterY(look.head)+look.neck,0]} rotation={headRotation} scale={look.head}>
     {look.realistic?<>{ballH([0,.02,0],[.52,.64,.55],skin)}{ballH([0,-.34,.09],[.41,.27,.42],skin)}</>:ballH([0,0,0],[.57,.63,.49],skin)}
     {/* Hair cap recedes up and back with age (entradas); a thin fringe ring keeps the silhouette. */}
@@ -283,7 +283,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
     {abs>0&&ball([0,1.57,Dp*.84],[.012*abs,.25*abs,.04*abs],cut)}
    </>;})()}
    {shown.filter(m=>m.f.space==='upper').map(m=>drawMuscle(m))}
-   {[-1,1].map((sign,i)=>{const selected=sign===selSign;const arm=arms[i];return <group key={sign}>{look.realistic&&<>{taper([sign*.07,2.1,-.03],[arm.shoulder[0]*.92,arm.shoulder[1]+.06,arm.shoulder[2]],.1,.115,shirt,skinAlpha('torso'))}{ball(arm.shoulder,[.135,.125,.13].map(v=>v*look.limb/.86*look.upperArm) as V3,shirt,skinAlpha('upperArm',sign))}</>}
+   {[-1,1].map((sign,i)=>{const selected=sign===selSign;const arm=arms[i];return <group key={sign}>{look.realistic&&<>{taper([sign*.09,2.15,-.05],[arm.shoulder[0]*.86,arm.shoulder[1]+.04,arm.shoulder[2]-.01],.06,.1,shirt,skinAlpha('torso'))}{ball(arm.shoulder,[.135,.125,.13].map(v=>v*look.limb/.86*look.upperArm) as V3,shirt,skinAlpha('upperArm',sign))}</>}
     {look.realistic?taper(arm.shoulder,arm.elbow,.13*look.limb*look.upperArm,.095*look.limb*look.upperArm,shirt,skinAlpha('upperArm',sign)):segment(arm.shoulder,arm.elbow,.135*look.limb*look.upperArm,shirt,skinAlpha('upperArm',sign))}{look.def[0]>.05&&<>{ball(arm.shoulder,[.17+.08*look.def[0],.15+.07*look.def[0],.17+.08*look.def[0]],shade(shirt,1.08),skinAlpha('upperArm',sign))}{segment(lerp3(arm.shoulder,arm.elbow,.35),lerp3(arm.shoulder,arm.elbow,.8),(.135+.07*look.def[0])*look.limb,shade(shirt,1.05),skinAlpha('upperArm',sign))}{segment(lerp3(arm.elbow,arm.hand,.12),lerp3(arm.elbow,arm.hand,.5),(.105+.045*look.def[0])*look.limb,skin,skinAlpha('forearm',sign))}</>}{look.realistic?taper(arm.elbow,arm.hand,.09*look.limb*look.forearm,.06*look.limb*look.forearm,skin,skinAlpha('forearm',sign)):segment(arm.elbow,arm.hand,.105*look.limb*look.forearm,skin,skinAlpha('forearm',sign))}{look.realistic?hand(arm.elbow,arm.hand,sign,selected,skin,skeletonOn?Math.min(opacity,.4):opacity):ball(arm.hand,[.13,.15,.12],skin,skeletonOn?Math.min(opacity,.4):opacity)}
     {action==='thumbsUp'&&selected&&ball([arm.hand[0],arm.hand[1]+.14,arm.hand[2]],[.055,.12,.055],skin)}
     {action==='drink'&&selected&&<group position={[arm.hand[0],arm.hand[1]+.06,arm.hand[2]+.12]} rotation={[.25,0,-sign*.23]}><mesh><cylinderGeometry args={[.115,.115,.32,24]}/>{mat(drinkContainer==='energyCan'?'#203642':'#49a9df')}</mesh><mesh position={[0,.18,0]}><cylinderGeometry args={[.07,.09,.055,20]}/>{mat('#f5f8fa')}</mesh></group>}
