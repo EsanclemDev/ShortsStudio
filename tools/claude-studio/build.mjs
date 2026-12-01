@@ -83,10 +83,18 @@ const ORGAN_WORD = { lungs: /^pulmon/, heart: /^corazon/, stomach: /^estomago/, 
 // Pecho-cabeza: la coronilla (HEAD_TOP, antes de LIFT) queda bajo la franja reservada arriba (topFrac del alto; más con cifra en pantalla)
 // y el órgano por encima de los subtítulos (≤ 62 % desde arriba). Con órganos bajos (riñones, intestino) el plano se abre lo justo en vez de cortar la cabeza.
 export const HEAD_TOP = 2.7 * SIZE / 3.4;
-export function organPush(wide, wideLook, center, h, at, d, topFrac = 0.12) {
+// Muñeco 2D (Character3D): plano de alto SIZE centrado en SIZE/2−0,45 que cubre el viewBox y∈[−50,1050]; las puntas del pelo llegan a y≈28 y
+// la QA (spatial.actorShape) mide la cabeza hasta 0,94·SIZE−0,45 (y≈16, margen de rebote): se usa esa. En coordenadas de organPush (antes de FLAT_DY).
+// Su cabeza es enorme: la franja superior (interfaz de la app, cifra) puede tapar las puntas del pelo pero no la cara, que empieza en la frente (y≈110).
+const flatY = y => SIZE * 0.5 - 0.45 + (500 - y) * SIZE / 1100 - FLAT_DY;
+// La QA da a la caja del muñeco un fondo de ±0,2·SIZE: la esquina delantera, más cerca de la cámara, proyecta más alta.
+export const HEAD_2D = { top: 0.94 * SIZE - 0.45 - FLAT_DY, face: flatY(110), z: 0.2 * SIZE };
+// head.top: coronilla (nunca fuera de cuadro); head.face: lo que no puede tapar la franja superior (por defecto, la coronilla); head.z: profundidad de la coronilla.
+export function organPush(wide, wideLook, center, h, at, d, topFrac = 0.12, { top: headTop = HEAD_TOP, face: faceTop = headTop, z: headZ = center[2] } = {}) {
   const tan = Math.tan(20 * Math.PI / 180), t0 = T(Math.min(Math.max(0.3, at), Math.max(0.3, d - 1.2))), t1 = T(Math.min(d, t0 + 0.9));
-  const H0 = 2 * tan * Math.max(2.4, 2 * h / tan), H = topFrac == null ? H0 : Math.max(H0, (HEAD_TOP - center[1]) / (0.62 - topFrac)), dist = H / (2 * tan);
-  const lookY = topFrac == null ? center[1] : Math.max(center[1], HEAD_TOP + topFrac * H - H / 2);
+  const crown = headTop + tan * Math.max(0, 0.15 + headZ - center[2]);   // el plano se estrecha hacia la cámara: acercamiento final lento (0,15) y coronilla por delante del órgano
+  const H0 = 2 * tan * Math.max(2.4, 2 * h / tan), H = topFrac == null ? H0 : Math.max(H0, (faceTop - center[1]) / (0.62 - topFrac), (crown - center[1]) / 0.62), dist = H / (2 * tan);
+  const lookY = topFrac == null ? center[1] : Math.max(center[1], faceTop + topFrac * H - H / 2, crown - H / 2);
   center = [center[0], lookY, center[2]];
   const close = [center[0] + wide[0] * 0.15, center[1] + 0.05, center[2] + dist];
   return { mode: 'static', position: wide, lookAt: wideLook, tracks: [
@@ -166,7 +174,7 @@ export function compose(script, words, audioBase) {
       const o = organs.at(-1), pl = entities.at(-1).props, [mn, mx] = BOUNDS[o];
       const center = mx.map((n, k) => pl.position[k] + (n + mn[k]) / 2 * pl.scale + (flat ? (k === 1 ? -FLAT_DY : 0) : (k === 1 ? ORGAN_DY : k === 0 ? ORGAN_DX : 0)));
       const w = words.find(x => x.startMs / 1000 >= start && x.startMs / 1000 < end && ORGAN_WORD[o]?.test(tokens(x.text)[0] ?? ''));
-      camera = organPush([side * 0.22, 2.5 + dy, 5.4], [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], center, (mx[1] - mn[1]) * pl.scale, w ? w.startMs / 1000 - start : d * 0.3, d, flat ? null : b.figure ? 0.27 : 0.12);   // shortcut: HEAD_TOP medido sólo en el realista; el 2D sigue con el acercamiento antiguo   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
+      camera = organPush([side * 0.22, 2.5 + dy, 5.4], [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], center, (mx[1] - mn[1]) * pl.scale, w ? w.startMs / 1000 - start : d * 0.3, d, b.figure ? 0.27 : 0.12, flat ? HEAD_2D : undefined);   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
     } else if (moving) {
       camera = action === 'climb' ? shot([side * 0.5, 1.7 + dy, 10.2], [side * 0.3, 1.65 + dy, 9.4], [0, (flat ? 2.15 : 1.25) + dy + top, 0], d)   // subir: cuerpo entero y peldaños bajo los pies
         : shot([side, 1.75 + dy, 7.6], [side * 0.6, 1.7 + dy, 6.9], [0, 1.6 + dy + top, 0], d);   // plano general: la acción de piernas se ve entera, pies incluidos
