@@ -4,10 +4,10 @@ import {useCurrentFrame,useVideoConfig} from 'remotion';
 import {Quaternion,Vector3} from 'three';
 import type {entityProps} from '../director/schemas/EntitySchema';
 import {armTarget,solveArm,type V3} from './ArticulatedPose';
-import {PIVOT,SEAT_TOP,LIE_HEIGHT,STRETCH_POSTURES,CALF_WALL_Z,stretchHands,type Posture,type BodyPose,headCenterY,landmark,lerp3,localToUpper,resolvePosture,climbStep,stairStep,STAIR,seatPose,touchPlan,defaultPostureDuration,applyStartle,startleEnvelope} from './BodyPosture';
+import {PIVOT,SEAT_TOP,LIE_HEIGHT,STRETCH_POSTURES,CALF_WALL_Z,stretchHands,type Posture,type BodyPose,headCenterY,landmark,lerp3,localToUpper,upperToLocal,resolvePosture,climbStep,stairStep,STAIR,seatPose,touchPlan,defaultPostureDuration,applyStartle,startleEnvelope} from './BodyPosture';
 import {locomotionState,type LocomotionState} from './Locomotion';
 import {liftFrame,BAR_HALF,PLATE_X,PLATE_RADIUS,BENCH,type LiftFrame} from './LiftExercise';
-import {bodyLook,shadeColor as shade,REALISTIC_LEG_SCALE} from './Appearance';
+import {bodyLook,shadeColor as shade,REALISTIC_LEG_SCALE,type BodyLook} from './Appearance';
 import {RealisticMaterial,surfaceKind} from './RealisticMaterial';
 import {TORSO_BASE,TORSO_PROFILE,torsoPoints,deltoidCap,UPPER_ARM_RADII} from './SculptedTorso';
 import {gripFor,handShape} from './RealisticHand';
@@ -191,7 +191,7 @@ const soleY=(l:{ankle:V3,toe:V3})=>l.toe[1]+soleBottom(l.ankle,l.toe);
  * on it so the shoe tip touches without crossing the floor, and a trunk resting on a support (supportK: lying, bench)
  * sinks by backGap so the realistic back rests on it, while planted feet are re-solved by two-bone IK onto the floor. Bone lengths are exact. Pure, so testable.
  */
-export function realisticLegs(rig:BodyPose,K:number,groundK:number,supportK:number,kneeR:number,backGap=0):{pose:BodyPose,legLift:number}{
+export function realisticLegs(rig:BodyPose,K:number,groundK:number,supportK:number,kneeR:number,backGap=0,surface?:number):{pose:BodyPose,legLift:number}{
  if(K===1)return {pose:rig,legLift:0};
  const scaled=rig.legs.map(l=>{const knee=lerp3(l.hip,l.knee,K),ankle:V3=[knee[0]+(l.ankle[0]-l.knee[0])*K,knee[1]+(l.ankle[1]-l.knee[1])*K,knee[2]+(l.ankle[2]-l.knee[2])*K];return {...l,knee,ankle,toe:vadd(ankle,vsub(l.toe,l.ankle))};}) as BodyPose['legs'];
  // On stairs both feet leave the floor in turn: lift from the floor-level ankle so the body does not bob with the steps.
@@ -211,6 +211,13 @@ export function realisticLegs(rig:BodyPose,K:number,groundK:number,supportK:numb
    let lo=0,hi=.8;for(let k=0;k<24;k++){const m=(lo+hi)/2;if(soleY(at(m))+legLift<0)lo=m;else hi=m;}
    return at(hi);
   }
+  // Legs resting on the support (lying): the longer leg swings up rigidly around the hip until knee and heel clear the surface.
+  if(surface!==undefined&&supportK>0&&kneeW[i]<=0&&o.toe[1]>RIG_TOE_FLOOR+.02){
+   const low=(q:typeof l)=>Math.min(q.knee[1]-kneeR,q.ankle[1]-kneeR*2/3,soleY(q))+legLift-surface;if(low(l)>=0)return l;
+   const at=(a:number)=>{const r=(p:V3)=>vadd(l.hip,rotate(vsub(p,l.hip),[1,0,0],-a));return {...l,knee:r(l.knee),ankle:r(l.ankle),toe:r(l.toe)};};
+   let lo=0,hi=.8;for(let k=0;k<24;k++){const m=(lo+hi)/2;if(low(at(m))<0)lo=m;else hi=m;}
+   return at(hi*supportK);
+  }
   const ik=kneeW[i]>0||o.toe[1]>RIG_TOE_FLOOR+.02?0:Math.max(supportK,w);
   if(ik<=0||Math.abs(soleY(l)+legLift)<.003)return l;
   // Planted foot of a supported body: two-bone IK (lengths ×K) puts the sole on the floor with the same foot angle.
@@ -223,6 +230,19 @@ export function realisticLegs(rig:BodyPose,K:number,groundK:number,supportK:numb
 }
 /** Depth the realistic trunk back lacks versus the cartoon one that defines the support contact (trunk half-depth .27·torso depth; the lathe trunk is squashed to 0.8 of its profile). */
 export const realisticBackGap=(cartoonDepth:number,realDepth:number)=>.27*(cartoonDepth-.8*realDepth*Math.max(...TORSO_PROFILE.map(p=>p[0])));
+/**
+ * Realistic supine body on its bed (posture lie, surface h): sink of the settled trunk (lathe back line and pelvis shell)
+ * down to h, pillow height (and z of the skull's lowest point) that fills the gap under the smaller realistic head, and the bed extent along z. Pure.
+ */
+export function realisticLieSupport(look:BodyLook,K:number,h=LIE_HEIGHT){
+ const p=resolvePosture('lie',undefined,1,{lieHeight:h}),up={offset:p.offset,lean:p.lean},D=.27*look.torso[1],hy=headCenterY(look.head)+look.neck,a=look.headForward;
+ const trunk=Math.min(1.11+p.offset[1]-.03-.34*.22,...TORSO_PROFILE.map(([r,y])=>upperToLocal([0,TORSO_BASE+y,-r*D*.8],up)[1]));
+ // Skull and hair cap of the realistic head (head frame, rotated by the resting head pitch).
+ const head=([[.02,0,.64,.55],[.24,-.06,.47,.55]] as const).flatMap(([cy,cz,ry,rz])=>Array.from({length:72},(_,k)=>{const f=k/72*2*Math.PI,y=(cy+ry*Math.cos(f))*look.head,z=(cz+rz*Math.sin(f))*look.head;
+  return upperToLocal([0,hy+y*Math.cos(a)-z*Math.sin(a),y*Math.sin(a)+z*Math.cos(a)],up);})).reduce((m,q)=>q[1]<m[1]?q:m);
+ const headZ=head[2],toeZ=Math.max(...p.legs.map(l=>l.hip[2]+K*(l.ankle[2]-l.hip[2])+l.toe[2]-l.ankle[2]));
+ return {gap:trunk-h,pillow:head[1]-trunk,headZ,zHead:headZ-.38,zFeet:toeZ+.22};
+}
 /** Realistic seat top above the floor (the seated body is lifted by its own legLift): under the realistic pelvis shell or the thigh roots, whichever is lower, so the glutes rest on it. */
 export function realisticSeatTop(seated:BodyPose,K:number,limbR:number,thigh:number):number{
  const pelvis=1.11+seated.offset[1]-.03-.34*.22,thighs=seated.legs[0].hip[1]-.05+limbR-limbR*thigh*1.15;
@@ -235,7 +255,9 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const {t,sceneT}=clock;
  const {pose:rigPose,upper,arms,bounce,legSwing,groundK,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
  const K=look.realistic?REALISTIC_LEG_SCALE:1,supportK=lift?.bench?1:postureWeight(x=>x==='lie',posture,postureFrom,settle);
- const {pose,legLift}=realisticLegs(rigPose,K,groundK,supportK,LIMB_R*look.limb*look.thigh*.78,realisticBackGap(bodyLook({...appearance,realism:undefined}).torso[1],look.torso[1])),stairs=rigPose.stairs;
+ // Realistic lying: the trunk rests on the bed top (lieHeight) and the longer legs lie on it; the cartoon is unchanged.
+ const lieH=lieHeight??LIE_HEIGHT,bed=K!==1&&!lift?.bench&&(posture==='lie'||postureFrom==='lie')?realisticLieSupport(look,K,lieH):undefined;
+ const {pose,legLift}=realisticLegs(rigPose,K,groundK,supportK,LIMB_R*look.limb*look.thigh*.78,bed?bed.gap:realisticBackGap(bodyLook({...appearance,realism:undefined}).torso[1],look.torso[1]),bed?lieH:undefined),stairs=rigPose.stairs;
  const laugh=mood==='laugh',smile=mood==='happy'||laugh,wide=mood==='surprised',confused=mood==='confused';
  // Lying at rest before a startle the eyes stay closed (asleep); the startle opens them.
  const asleep=lying&&startleK<.05&&(startleAt===undefined||clock.sceneT<startleAt)&&!expression;
@@ -386,6 +408,13 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    <mesh position={[0,BENCH.top-.06,0]}><boxGeometry args={[BENCH.width,.12,BENCH.zFront-BENCH.zBack]}/>{mat(seatColor)}</mesh>
    {[-1,1].map(e=><mesh key={e} position={[0,(BENCH.top-.12)/2,e*(BENCH.zFront-BENCH.zBack)*.38]}><boxGeometry args={[.12,BENCH.top-.12,.12]}/>{mat('#3f4756')}</mesh>)}
   </group>}
+  {/* Realistic bed (seat:false when the scene brings its own): mattress top at lieHeight, base on the floor, pillow up to the head.
+     The body lies down in place, so the bed fades in with the lying weight instead of cutting through the standing legs. */}
+  {bed&&seat&&supportK>.01&&(()=>{const m=Math.min(.2,lieH),len=bed.zFeet-bed.zHead,zc=(bed.zFeet+bed.zHead)/2,a=opacity*supportK;return <group position={[0,-legLift,0]}>
+   {m>.02&&<mesh position={[0,lieH-m/2,zc]} receiveShadow><boxGeometry args={[1.3,m,len]}/>{mat('#e8e4dc',a)}</mesh>}
+   {lieH-m>.01&&<mesh position={[0,(lieH-m)/2,zc]} receiveShadow castShadow><boxGeometry args={[1.38,lieH-m,len+.06]}/>{mat(seatColor,a)}</mesh>}
+   {bed.pillow>.02&&<mesh position={[0,lieH+bed.pillow/2-.015,bed.headZ]} scale={[.36,bed.pillow/2+.015,.22]}><sphereGeometry args={[1,28,16]}/>{mat('#f6f3ec',a)}</mesh>}
+  </group>;})()}
   {seat&&(posture==='calfStretch'||postureFrom==='calfStretch')&&<group position={[0,0,CALF_WALL_Z+.05]}>{/* Open support (wall bars): palms on the top rail, the body stays visible from the front. */}
    {[-1,1].map(e=><mesh key={e} position={[e*.85,1.05,0]}><cylinderGeometry args={[.05,.05,2.1,14]}/>{mat('#9aa3b2')}</mesh>)}
    {[.75,1.80+pose.offset[1]].map((y,i)=><mesh key={'r'+i} position={[0,y,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.045,.045,1.8,14]}/>{mat('#c8ccd6')}</mesh>)}

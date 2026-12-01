@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
-import {cartoonRig,realisticLegs,realisticSeatTop,realisticBackGap,postureWeight,LIMB_R} from '../../src/engine/characters/CartoonCharacter3D';
+import {cartoonRig,realisticLegs,realisticSeatTop,realisticBackGap,realisticLieSupport,postureWeight,LIMB_R} from '../../src/engine/characters/CartoonCharacter3D';
 import {REALISTIC_LEG_SCALE,bodyLook} from '../../src/engine/characters/Appearance';
 import {soleBottom,SOLE_DROP} from '../../src/engine/characters/RealisticShoe';
-import {seatPose,type Posture} from '../../src/engine/characters/BodyPosture';
+import {seatPose,upperToLocal,headCenterY,LIE_HEIGHT,type Posture} from '../../src/engine/characters/BodyPosture';
+import {TORSO_BASE,TORSO_PROFILE} from '../../src/engine/characters/SculptedTorso';
 // Personaje realista (piernas ×REALISTIC_LEG_SCALE): pies en el suelo, asiento bajo los glúteos con la base en el suelo, tumbado sobre el apoyo; el cartoon no cambia.
 const K=REALISTIC_LEG_SCALE,look=bodyLook({realism:'realistic'}),LR=LIMB_R*look.limb,kR=LR*look.thigh*.78,gap=realisticBackGap(bodyLook({}).torso[1],look.torso[1]);
 assert.ok(gap>.05&&gap<.1,`espalda realista menos profunda que la cartoon (${gap.toFixed(3)})`);
-const at=(posture:Posture,s:number)=>{const r=cartoonRig({posture,postureFrom:'stand',appearance:{realism:'realistic'}},{t:s,ts:s,sceneT:s});return {r,...realisticLegs(r.pose,K,r.groundK,postureWeight(x=>x==='lie',posture,'stand',r.settle),kR,gap)};};
+const at=(posture:Posture,s:number,lieHeight=LIE_HEIGHT)=>{const r=cartoonRig({posture,postureFrom:'stand',lieHeight,appearance:{realism:'realistic'}},{t:s,ts:s,sceneT:s}),bed=posture==='lie'?realisticLieSupport(look,K,lieHeight):undefined;return {r,bed,...realisticLegs(r.pose,K,r.groundK,postureWeight(x=>x==='lie',posture,'stand',r.settle),kR,bed?bed.gap:gap,bed?lieHeight:undefined)};};
 const sole=(x:ReturnType<typeof at>)=>Math.min(...x.pose.legs.map(l=>l.toe[1]+soleBottom(l.ankle,l.toe)))+x.legLift;
 const len=(a:number[],b:number[])=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 assert.ok(Math.abs(soleBottom([0,.281,.02],[0,.211,.12])+.09)<.002,'zapatilla plana: suela a −0,09 del dedo');
@@ -18,7 +19,7 @@ for(const posture of ['stand','sit','sitCrossLegs','squat','lie'] as const){
  // Al empezar (de pie) y en cualquier punto de un cambio con los pies en el suelo, la suela toca el suelo.
  assert.ok(Math.abs(sole(start))<.003,`${posture} t=0: suela en el suelo (${sole(start).toFixed(3)})`);
  if(posture!=='lie'){for(const x of [mid,end])assert.ok(Math.abs(sole(x))<.003,`${posture}: suela en el suelo (${sole(x).toFixed(3)})`);}
- else {assert.ok(Math.abs(end.legLift+gap)<1e-9,'tumbado: la espalda realista baja hasta el apoyo');assert.ok(sole(end)>.4,'tumbado: pies sobre la cama, no en el suelo');}
+ else assert.ok(sole(end)>.4,'tumbado: pies sobre la cama, no en el suelo');
 }
 for(const posture of ['sit','sitCrossLegs'] as const){
  const end=at(posture,3),seated=seatPose(posture)!,top=realisticSeatTop(seated,K,LR,look.thigh);
@@ -26,6 +27,19 @@ for(const posture of ['sit','sitCrossLegs'] as const){
  assert.ok(Math.abs(Math.min(pelvis,thigh)-top)<.005,`${posture}: asiento tocando glúteos (hueco ${(Math.min(pelvis,thigh)-top).toFixed(3)})`);
  assert.ok(top>.52,'asiento realista más alto que el del cartoon (piernas más largas)');
 }
+// Tumbado en su cama (varias alturas): tronco (torso esculpido y pelvis, muestreados en anillo completo) apoyado en el colchón,
+// rodillas, tobillos y talones sin atravesarlo, cabeza sobre la almohada, cama que cubre de la cabeza a los pies y longitudes exactas.
+const W=.49*look.torso[0]*look.chest,D=.27*look.torso[1],hy=headCenterY(look.head)+look.neck;
+for(const h of [.3,LIE_HEIGHT,.9])for(const s of [0,.6,1.2,3]){const x=at('lie',s,h),up=x.r.upper,lift=x.legLift,bed=x.bed!;
+ x.pose.legs.forEach((l,i)=>{const o=x.r.pose.legs[i];assert.ok(Math.abs(len(l.hip,l.knee)-K*len(o.hip,o.knee))<1e-9&&Math.abs(len(l.knee,l.ankle)-K*len(o.knee,o.ankle))<1e-9&&Math.abs(len(l.ankle,l.toe)-len(o.ankle,o.toe))<1e-9,`tumbado t=${s}: longitudes`);});
+ if(x.r.settle<1)continue;
+ let trunk=1.11+x.pose.offset[1]-.03-.34*.22;for(const [r,y] of TORSO_PROFILE)for(let k=0;k<48;k++){const a=k/48*2*Math.PI;trunk=Math.min(trunk,upperToLocal([Math.cos(a)*r*W,TORSO_BASE+y,Math.sin(a)*r*D*.8],up)[1]);}
+ assert.ok(Math.abs(trunk+lift-h)<.003,`tumbado h=${h}: tronco sobre el colchón (hueco ${(trunk+lift-h).toFixed(3)})`);
+ for(const l of x.pose.legs){const low=Math.min(l.knee[1]-kR,l.ankle[1]-kR*2/3,l.toe[1]+soleBottom(l.ankle,l.toe))+lift-h;assert.ok(low>-.003&&low<.06,`tumbado h=${h}: pierna apoyada sin atravesar (${low.toFixed(3)})`);
+  assert.ok(l.toe[2]<bed.zFeet&&l.toe[2]>0,'la cama llega a los pies');}
+ let head=Infinity;for(const [cy,cz,ry,rz] of [[.02,0,.64,.55],[.24,-.06,.47,.55]])for(let k=0;k<72;k++){const f=k/72*2*Math.PI;head=Math.min(head,upperToLocal([0,hy+(cy+ry*Math.cos(f))*look.head,(cz+rz*Math.sin(f))*look.head],up)[1]);}
+ assert.ok(Math.abs(head+lift-(h+bed.pillow))<.01,`tumbado h=${h}: cabeza sobre la almohada (${(head+lift-h-bed.pillow).toFixed(3)})`);
+ assert.ok(bed.pillow>.05&&bed.pillow<.2&&bed.zHead<upperToLocal([0,hy,0],up)[2]-.2,'almohada y cabecero bajo la cabeza');}
 // Cartoon (K=1): pose idéntica y sin elevación.
 for(const posture of ['stand','sit','squat','lie'] as const){const r=cartoonRig({posture},{t:3,ts:3,sceneT:3}),c=realisticLegs(r.pose,1,r.groundK,1,kR);assert.equal(c.pose,r.pose);assert.equal(c.legLift,0);}
 // De pie el realista sigue igual que antes: elevación = toe·(K−1)… − SOLE_DROP.
