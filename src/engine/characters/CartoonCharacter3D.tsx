@@ -308,7 +308,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    <mesh position={[0,(top-.10)/2,0]}><cylinderGeometry args={[.06,.07,top-.10,16]}/>{mat('#3f4756')}</mesh>
    <mesh position={[0,.02,0]}><cylinderGeometry args={[.28,.30,.04,28]}/>{mat('#3f4756')}</mesh>
   </group>;})()}
-  {look.realistic?<group position={hipCenter} scale={[1,1,.72]}><mesh position={[0,.12,0]} renderOrder={ro(skinAlpha('pelvis'))}><cylinderGeometry args={[.3,.34,.3,32,1,true]}/>{mat(shorts,skinAlpha('pelvis'))}</mesh><mesh position={[0,-.03,0]} scale={[1,.22,1]} renderOrder={ro(skinAlpha('pelvis'))}><sphereGeometry args={[.34,32,16]}/>{mat(shorts,skinAlpha('pelvis'))}</mesh></group>:ball(hipCenter,[.38,.24,.29],shorts,skinAlpha('pelvis'))}
+  {look.realistic?<group position={hipCenter} scale={[1,1,.72]}><mesh position={[0,.12,0]} renderOrder={ro(skinAlpha('pelvis'))}><cylinderGeometry args={[.25,.34,.3,32,1,true]}/>{mat(shorts,skinAlpha('pelvis'))}</mesh><mesh position={[0,.27,0]} scale={[1,.34,1]} renderOrder={ro(skinAlpha('pelvis'))}><sphereGeometry args={[.25,32,16]}/>{mat(shorts,skinAlpha('pelvis'))}</mesh><mesh position={[0,-.03,0]} scale={[1,.22,1]} renderOrder={ro(skinAlpha('pelvis'))}><sphereGeometry args={[.34,32,16]}/>{mat(shorts,skinAlpha('pelvis'))}</mesh></group>:ball(hipCenter,[.38,.24,.29],shorts,skinAlpha('pelvis'))}
   {shown.filter(m=>m.f.region==='pelvis').map(m=>drawMuscle(m))}
   {pose.legs.map((leg,i)=>{const sign=i?1:-1;const swing=sign*legSwing;const rel=(p:V3):V3=>[p[0]-leg.hip[0],p[1]-leg.hip[1],p[2]-leg.hip[2]];
    return <group key={sign} position={leg.hip} rotation={[swing,0,0]}>
