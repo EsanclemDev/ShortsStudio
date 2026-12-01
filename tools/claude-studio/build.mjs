@@ -19,7 +19,7 @@ const CHANNEL = studio.channel('el-cuerpo-en-claro');
 const FPS = 30, SIZE = 3.4, MODEL = 'eleven_v4';
 // Personaje realista: piernas ×REALISTIC_LEG_SCALE (src/engine/characters/Appearance.ts) → el cuerpo de pie sube (1.45−1)·(HIP_Y−ANKLE_Y); órganos y cámara suben lo mismo.
 const REALISTIC_LEG_SCALE = 1.45, LIFT = ((REALISTIC_LEG_SCALE - 1) * (1.08 - 0.33) - 0.121) * SIZE / 3.4;   // 0.121: SOLE_DROP (RealisticShoe.ts), la suela apoya en el suelo
-const ORGAN_DY = 0.15;   // el pecho del torso realista queda más alto que el del cartoon para el que se calibró place()
+const ORGAN_DY = 0.15, ORGAN_DX = 0.04;   // el pecho del torso realista queda más alto que el del cartoon para el que se calibró place()
 const ACTION = { talk: 'talk', explain: 'explain', point: 'point', think: 'explain', surprised: 'surprised', wave: 'wave', breathe: 'talk', nod: 'explain', shrug: 'surprised', thumbsUp: 'thumbsUp', flex: 'flex', bicepsCurl: 'bicepsCurl', exhausted: 'exhausted', celebrate: 'celebrate', drink: 'drink', run: 'run', walk: 'walk', climb: 'climb' };
 const EXPRESSION = { neutral: 'neutral', happy: 'happy', surprised: 'surprised', worried: 'confused', thinking: 'focused', focused: 'focused' };
 const ANIM = { heart: 'heartbeat', lungs: 'breathing', stomach: 'contract', intestines: 'contract', kidneys: 'float', brain: 'float' };
@@ -141,7 +141,7 @@ export function compose(script, words, audioBase) {
       tracks: camera.tracks.map(t => ({ ...t, keyframes: t.keyframes.map(f => ({ ...f, value: f.value.map((v, k) => k ? v : v + 1.6) })) })) };
     camera = { ...camera, position: camera.position.map((v, k) => k === 1 ? v + LIFT : v), lookAt: camera.lookAt.map((v, k) => k === 1 ? v + LIFT : v),
       tracks: camera.tracks.map(t => ({ ...t, keyframes: t.keyframes.map(f => ({ ...f, value: Array.isArray(f.value) ? f.value.map((v, k) => k === 1 ? v + LIFT : v) : f.value })) })) };
-    for (const e of entities) if (e.type === 'anatomy' && e.props.position) e.props.position = e.props.position.map((v, k) => k === 1 ? v + LIFT + ORGAN_DY : v);
+    for (const e of entities) if (e.type === 'anatomy' && e.props.position) e.props.position = e.props.position.map((v, k) => k === 1 ? v + LIFT + ORGAN_DY : k === 0 ? v + ORGAN_DX : v);
     const scene = { id: 'scene-' + (i + 1), start: Math.round(start * 1000) / 1000, end: Math.round(end * 1000) / 1000, presentation: 'clean', look: 'cinematic',
       accent: ACCENT[i % ACCENT.length], environment: 'studio', camera,
       transition: { type: 'cut', durationInFrames: 1 }, entities };
