@@ -147,3 +147,25 @@
 1. Mejoró: hombros en pendiente hacia el cuello (trapecio) y cuello que se ensancha en la base, en lugar de cuello de tubo sobre hombros planos (sólo modo realista).
 2. QA objetiva 40/40, sin frames oscuros; métricas de píxel sin cambios relevantes.
 3. Siguiente paso: deltoides continuo con el brazo (quitar la esfera del hombro que se ve como hombrera) y encuadre que no corte la mano activa en `point` (escena 5).
+
+## 2026-12-01 05:20, iteración 7: deltoides continuo con el brazo (personaje realista)
+- **Qué:** `src/engine/characters/SculptedTorso.ts` + `CartoonCharacter3D.tsx`. Sólo con `appearance.realism: 'realistic'` (el cartoon por defecto no cambia):
+  - se quita la esfera del hombro (radio ≈ 1,2 × el del brazo), que se leía como una hombrera con un escalón al empezar el brazo;
+  - en su lugar, `deltoidCap(shoulder, elbow, s)` (función pura): un casquete cónico desde lo alto del hombro hasta el 45 % del brazo, un 6 % más ancho que el brazo en el hombro, que termina justo dentro del brazo (×0,985) para fundirse sin anillo;
+  - `UPPER_ARM_RADII` comparte los radios del brazo entre el brazo y el deltoides.
+- **Por qué:** era el siguiente paso de la iteración 6; en plano medio el hombro era lo más «muñeco» tras arreglar trapecio y cuello.
+- **Medida** (escaleras-reto-25-7-2, 35 capturas en `scratchpad/antes-7` y `despues-7b`; `despues-7` y `despues-7c` son variantes descartadas):
+  - visual: el hombro cae en una sola curva del trapecio al brazo, sin hombrera ni escalón. Con el extremo un 5 % más ancho que el brazo se veía un anillo a media altura (descartado); con ×0,93 aparecía una faceta oscura más grande (descartado);
+  - pixel-metrics: motion mediana 9,00 → 9,01, peor escena 4,90 → 4,88, sin avisos ni frames oscuros;
+  - QA objetiva (`tools/studio/qa.cjs`): 40/40 antes y después.
+- **Capturas:** `docs/motor-v2/capturas/07-deltoides/` (`antes-*` y `despues-*`: contact sheet, frames 001-3 y 004-3; `comparativa-hombros.png`: zoom ×3, antes arriba).
+- **Pruebas:** `tools/ai/sculpted-torso-smoke.ts` ampliado (deltoides ≤ 8 % más ancho que el brazo, se estrecha hacia el codo, termina a media altura justo dentro del brazo, nace en lo alto del hombro). Resultados: tsc OK, check-desktop 439/439, tools/check.mjs 51/51.
+- **Riesgos:**
+  - en el lado en sombra queda una leve faceta donde el cono del deltoides y el del brazo tienen distinta pendiente (visible sólo con zoom);
+  - con el brazo muy levantado el casquete sigue al húmero; no se ha revisado de cerca en `celebrate`/`wave` alto.
+- **Nota de medida:** no se volvió a ejecutar `build.mjs` (script sin cambios desde que se generó `props.json`), para no reescribir la carpeta con ledgers. El clon de C: sigue sin `docs/motor-v2`; se trabaja en E:.
+
+**Resumen:**
+1. Mejoró: hombro continuo (deltoides que fluye en el brazo) en lugar de la esfera-hombrera (sólo modo realista).
+2. QA objetiva 40/40, sin frames oscuros; métricas de píxel sin cambios relevantes.
+3. Siguiente paso: encuadre que no corte la mano activa en `point` (escena 5) y transición suave entre agarres de mano; después, pies con zapatilla modelada.

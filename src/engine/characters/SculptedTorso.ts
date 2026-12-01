@@ -16,3 +16,16 @@ export const TORSO_PROFILE:readonly (readonly [number,number])[]=[
 // Same array per width: R3F compares geometry args by reference, so the lathe is built once, not every frame.
 const cache=new Map<number,Vector2[]>();
 export const torsoPoints=(W:number)=>{let p=cache.get(W);if(!p){p=TORSO_PROFILE.map(([r,y])=>new Vector2(r*W,y));cache.set(W,p);}return p;};
+
+type P3=[number,number,number];
+/** Upper-arm radius (× limb·upperArm scale) at the shoulder and at the elbow of the realistic arm. */
+export const UPPER_ARM_RADII=[.13,.095] as const;
+/**
+ * Realistic deltoid: a short tapered cap from just above the shoulder joint to ~45 % down the upper arm,
+ * barely wider than the arm (≤ 8 %) so it reads as muscle flowing into the arm, not as a round shoulder pad.
+ */
+export const deltoidCap=(shoulder:P3,elbow:P3,s:number)=>{const t=.45,[r0,r1]=UPPER_ARM_RADII;return {
+ a:[shoulder[0],shoulder[1]+.015*s,shoulder[2]] as P3,
+ b:shoulder.map((v,i)=>v+(elbow[i]-v)*t) as P3,
+ ra:r0*1.06*s,rb:(r0+(r1-r0)*t)*.985*s,// ends just inside the arm: no ring where it meets it
+};};
