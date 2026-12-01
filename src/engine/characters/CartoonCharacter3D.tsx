@@ -248,10 +248,26 @@ export function realisticLieSupport(look:BodyLook,K:number,h=LIE_HEIGHT){
  const headZ=head[2],toeZ=Math.max(...p.legs.map(l=>l.hip[2]+K*(l.ankle[2]-l.hip[2])+l.toe[2]-l.ankle[2]));
  return {gap:trunk-h,pillow:head[1]-trunk,headZ,zHead:headZ-.38,zFeet:toeZ+.22};
 }
+/**
+ * Realistic thigh root (proximal ball of the thigh taper, relative to the hip joint): the femoral head sits in the pelvis, so the
+ * root offset turns with the pelvis frame (hip flexion no longer leaves it behind the tilted seat), and its radius shrinks (never
+ * below 70 %) so its back stays inside the pelvis shell: no second buttock or crease under the glutes. Standing, the centre is unchanged. Pure.
+ */
+export function realisticThighRoot(look:BodyLook,pose:Pick<BodyPose,'offset'>,pelvis:{lean:number,yaw:number,rise:number},hip:V3):{center:V3,radius:number}{
+ const LR=LIMB_R*look.limb,R=LR*look.thigh*1.15,h=LR-.05,cl=Math.cos(pelvis.lean),sl=Math.sin(pelvis.lean),cy=Math.cos(pelvis.yaw),sy=Math.sin(pelvis.yaw);
+ const center:V3=[0,h*cl,h*sl];// Rx(lean)·Ry(yaw)·[0,h,0]
+ // Root centre in the rest pelvis frame: inverse Euler XYZ of (hip − pivot), plus the unrotated offset.
+ const d=[hip[0]-PIVOT[0]-pose.offset[0],hip[1]-PIVOT[1]-pose.offset[1]-pelvis.rise,hip[2]-PIVOT[2]-pose.offset[2]];
+ const y1=d[1]*cl+d[2]*sl,z1=-d[1]*sl+d[2]*cl,qx=d[0]*cy-z1*sy,qz=d[0]*sy+z1*cy,y=y1+h+PIVOT[1]-TORSO_BASE;
+ const p=PELVIS_PROFILE,i=p.findIndex(q=>q[1]>=y);if(i<=0)return {center,radius:R};
+ const [r0,y0]=p[i-1],[r1,y2]=p[i],W=.49*look.torso[0]*look.chest,rx=(r0+(r1-r0)*(y-y0)/(y2-y0))*W,rz=rx/W*PELVIS_DEPTH*.27*look.torso[1]*.8;
+ if(Math.abs(qx)>=rx)return {center,radius:R};
+ return {center,radius:Math.max(.7*R,Math.min(R,qz+rz*Math.sqrt(1-(qx/rx)**2)-.006))};// .006: the shell narrows above and below the centre
+}
 /** Realistic seat top above the floor (the seated body is lifted by its own legLift): under the realistic pelvis shell or the thigh roots, whichever is lower, so the glutes rest on it. */
 export function realisticSeatTop(seated:BodyPose,K:number,look:BodyLook):number{
- const limbR=LIMB_R*look.limb,thigh=look.thigh,pelvis=realisticPelvisLow(look,seated),thighs=seated.legs[0].hip[1]-.05+limbR-limbR*thigh*1.15;
- return Math.min(pelvis,thighs)+realisticLegs(seated,K,0,0,limbR*thigh*.78).legLift;
+ const limbR=LIMB_R*look.limb,pelvis=realisticPelvisLow(look,seated),root=realisticThighRoot(look,seated,{lean:seated.lean,yaw:0,rise:0},seated.legs[0].hip),thighs=seated.legs[0].hip[1]+root.center[1]-root.radius;
+ return Math.min(pelvis,thighs)+realisticLegs(seated,K,0,0,limbR*look.thigh*.78).legLift;
 }
 // No wall-clock animations: all geometry and acting depend on the exact render frame.
 export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,locomotion,skeleton,impactWave,painHighlight,workout})=>{
@@ -319,7 +335,8 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    return <group key={sign} position={leg.hip} rotation={[swing,0,0]}>
     {(()=>{
      const th=skinAlpha('thigh',sign),sh=skinAlpha('shin',sign),k=kneeCap[i]*.125;
-     const hip:V3=[0,-.05+LR,0],knee=rel(leg.knee),ankle=rel(leg.ankle);
+     const root=look.realistic?realisticThighRoot(look,pose,pelvis,leg.hip):undefined;
+     const hip:V3=root?root.center:[0,-.05+LR,0],knee=rel(leg.knee),ankle=rel(leg.ankle);
      // Realistic: the shin reaches the ankle so the trouser hem sinks into the sneaker collar (no floating foot).
      const shinEnd=look.realistic?ankle:lerp3(ankle,knee,LR/SHIN_LEN);
      const quadStart=lerp3(hip,knee,.3),quadEnd=lerp3(hip,knee,.85);
@@ -330,7 +347,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
       ?Math.max(0,Math.min(r,Math.min(a[1],b[1])-support-.0005))
       :r;
      return <>
-      {look.realistic?taper(hip,knee,supportedRadius(hip,knee,LR*look.thigh*1.15),supportedRadius(hip,knee,LR*look.thigh*.78),legSkin,th):limb(hip,knee,supportedRadius(hip,knee,LR*look.thigh),legSkin,th)}
+      {look.realistic?taper(hip,knee,supportedRadius(hip,knee,root!.radius),supportedRadius(hip,knee,LR*look.thigh*.78),legSkin,th):limb(hip,knee,supportedRadius(hip,knee,LR*look.thigh),legSkin,th)}
       {look.def[1]>.05&&<>
        {segment(quadStart,quadEnd,supportedRadius(quadStart,quadEnd,LR*(1+.5*look.def[1])),shade(legSkin,1.12),th)}
        {segment(calfStart,calfEnd,supportedRadius(calfStart,calfEnd,LR*(1+.4*look.def[1])),shade(legSkin,1.1),sh)}

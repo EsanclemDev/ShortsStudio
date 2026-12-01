@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cartoonRig,realisticLegs,realisticSeatTop,realisticBackGap,realisticLieSupport,realisticPelvisLow,postureWeight,LIMB_R} from '../../src/engine/characters/CartoonCharacter3D';
+import {cartoonRig,realisticLegs,realisticSeatTop,realisticBackGap,realisticLieSupport,realisticPelvisLow,realisticThighRoot,postureWeight,LIMB_R} from '../../src/engine/characters/CartoonCharacter3D';
 import {REALISTIC_LEG_SCALE,bodyLook} from '../../src/engine/characters/Appearance';
 import {soleBottom,SOLE_DROP} from '../../src/engine/characters/RealisticShoe';
 import {seatPose,upperToLocal,headCenterY,LIE_HEIGHT,PIVOT,POSTURES,BODY_LANDMARKS,type Posture} from '../../src/engine/characters/BodyPosture';
@@ -23,7 +23,7 @@ for(const posture of ['stand','sit','sitCrossLegs','squat','lie'] as const){
 }
 for(const posture of ['sit','sitCrossLegs'] as const){
  const end=at(posture,3),seated=seatPose(posture)!,top=realisticSeatTop(seated,K,look);
- const pelvis=realisticPelvisLow(look,end.pose)+end.legLift,thigh=end.pose.legs[0].hip[1]-.05+LR-LR*look.thigh*1.15+end.legLift;
+ const root=realisticThighRoot(look,end.pose,end.r.pelvis,end.pose.legs[0].hip),pelvis=realisticPelvisLow(look,end.pose)+end.legLift,thigh=end.pose.legs[0].hip[1]+root.center[1]-root.radius+end.legLift;
  assert.ok(Math.abs(Math.min(pelvis,thigh)-top)<.005,`${posture}: asiento tocando glúteos (hueco ${(Math.min(pelvis,thigh)-top).toFixed(3)})`);
  assert.ok(top>.52,'asiento realista más alto que el del cartoon (piernas más largas)');
 }
@@ -96,4 +96,28 @@ for(const s of [0,.5,1,1.5]){const r=cartoonRig({workout:{reps:3,period:2,exerci
   assert.ok(Math.abs(len(l.hip,l.knee)-K*len(o.hip,o.knee))<1e-6&&Math.abs(len(l.knee,l.ankle)-K*len(o.knee,o.ankle))<1e-6,'banco: longitudes ×K');});
  const c=realisticLegs(r.pose,1,r.groundK,1,kR);assert.equal(c.pose,r.pose);assert.equal(c.legLift,0);}
 for(const posture of ['kneel','hipFlexorStretch'] as const){const r=cartoonRig({posture},{t:3,ts:3,sceneT:3}),c=realisticLegs(r.pose,1,r.groundK,0,kR);assert.equal(c.pose,r.pose);assert.equal(c.legLift,0);}
+// Raíz del muslo realista (bola proximal): gira con la pelvis y su cara posterior queda dentro de la pelvis esculpida (sin segundo glúteo
+// ni pliegue bajo las nalgas) de pie, sentado, arrodillado, en sentadilla, bisagra, banco, peso muerto y al andar/correr con giro de caderas.
+{
+ const RB=LR*look.thigh*1.15,PW=.49*look.torso[0]*look.chest,zs=PELVIS_DEPTH*.27*look.torso[1]*.8;
+ const rAt=(y:number)=>{const p=PELVIS_PROFILE;if(y<p[0][1]||y>p[p.length-1][1])return 0;for(let i=1;i<p.length;i++)if(y<=p[i][1]){const [r0,y0]=p[i-1],[r1,y1]=p[i];return r0+(r1-r0)*(y-y0)/(y1-y0);}return 0;};
+ const back=(input:Parameters<typeof cartoonRig>[0],s:number,name:string)=>{
+  const r=cartoonRig({...input,appearance:{realism:'realistic'}},{t:s,ts:s,sceneT:s}),{pose}=realisticLegs(r.pose,K,r.groundK,r.lift?.bench?1:0,kR,gap),f=r.pelvis;
+  const cl=Math.cos(f.lean),sl=Math.sin(f.lean),cy=Math.cos(f.yaw),sy=Math.sin(f.yaw);let worst=0;
+  for(const leg of pose.legs){const t=realisticThighRoot(look,pose,f,leg.hip);
+   assert.ok(t.radius>=.7*RB-1e-9&&t.radius<=RB+1e-9,`${name}: radio de la raíz del muslo entre 70 y 100 %`);
+   assert.ok(Math.abs(Math.hypot(...t.center)-(LR-.05))<1e-9&&Math.abs(Math.atan2(t.center[2],t.center[1])-f.lean)<1e-9,`${name}: la raíz gira con la pelvis`);
+   for(let a=0;a<24;a++)for(let b=1;b<12;b++){const th=a/24*2*Math.PI,ph=b/12*Math.PI,q=[leg.hip[0]+t.center[0]+t.radius*Math.sin(ph)*Math.cos(th),leg.hip[1]+t.center[1]+t.radius*Math.cos(ph),leg.hip[2]+t.center[2]+t.radius*Math.sin(ph)*Math.sin(th)];
+    const d=[q[0]-PIVOT[0]-pose.offset[0],q[1]-PIVOT[1]-pose.offset[1]-f.rise,q[2]-PIVOT[2]-pose.offset[2]];
+    const y1=d[1]*cl+d[2]*sl,z1=-d[1]*sl+d[2]*cl,x=d[0]*cy-z1*sy,z=d[0]*sy+z1*cy,rr=rAt(y1+PIVOT[1]-TORSO_BASE)*PW;
+    if(z>=0||rr<=0||Math.abs(x)>rr*.75)continue;// sólo la cara posterior (el muslo sale de la pelvis por abajo y por los lados)
+    worst=Math.max(worst,(Math.hypot(x/rr,z/(rr*zs/PW))-1)*rr*zs/PW);}}
+  assert.ok(worst<.002,`${name} t=${s}: raíz del muslo fuera de la pelvis por detrás (${worst.toFixed(3)})`);
+ };
+ for(const s of [0,.4,3])for(const posture of ['stand','sit','kneel','squat','hinge','sitCrossLegs'] as const)back({posture,postureFrom:'stand'},s,posture);
+ for(const exercise of ['benchPress','deadlift','squat'] as const)for(const s of [0,.25,.5,.75])back({workout:{reps:2,period:1,exercise}},s,exercise);
+ for(const gait of ['walk','run'] as const)for(const s of [.1,.3,.5,.7])back({locomotion:{gait,end:5}},s,gait);
+ // De pie sin inclinar: la raíz está donde estaba (sólo se ajusta el radio).
+ const st=realisticThighRoot(look,{offset:[0,0,0]},{lean:0,yaw:0,rise:0},[.24,PIVOT[1],0]);assert.deepEqual(st.center,[0,LR-.05,0]);
+}
 console.log('realistic-poses-smoke OK');
