@@ -352,3 +352,22 @@
 1. Mejoró: órganos con aspecto húmedo en el look cinematográfico, el realista apoya bien sentado, en sentadilla y tumbado, y la publicación parcial ya no atasca la ficha.
 2. check-desktop 3× más rápido (97 → 31 s) con salida idéntica; suites en verde y sin frames oscuros.
 3. Siguiente: smokes en paralelo, rodilla y banco del realista, y acercamiento al órgano sin cortar la cabeza también en 2D.
+
+## 2026-12-01 14:35, iteración 17: smokes en paralelo, rodilla y banco del realista, y acercamiento 2D sin cortar la cabeza
+- **Qué** (3 subagentes en paralelo):
+  - **Procesos** (`tools/check.mjs`): los pasos (tsc + 57 smokes) se ejecutan con concurrencia `max(2, hilos − 2)`, `--jobs N` para ajustarla (`--jobs 1` = serie); salida por paso, resumen y `out/checks/latest.json` iguales; `--fail-fast` deja de lanzar pasos y espera a los que están en curso. Ningún smoke escribe en rutas fijas compartidas (se revisó uno a uno), así que ninguno va forzado en serie;
+  - **Realista arrodillado y banco** (`CartoonCharacter3D.realisticLegs`): en posturas de rodilla el apoyo pasa de la suela a la rótula; la tibia pivota con el pie hasta que la punta toca el suelo (ángulo de tobillo conservado). Con el tronco apoyado (banco o tumbado) el cuerpo baja la diferencia de espesor de espalda realista y los pies se recolocan en el suelo con IK de dos huesos; el banco se compensa como la silla;
+  - **2D** (`build.mjs` → `HEAD_2D`, `organPush`): la regla de coronilla dentro del plano se aplica también al muñeco 2D; la franja superior puede tapar el pelo pero no la cara, y la coronilla debe caber también tras el último acercamiento lento. El realista sale idéntico byte a byte (dos guiones regenerados).
+- **Medida:**
+  - tools/check.mjs **131 s → 32 s** (58/58); check-desktop 31 s (444/444); tsc OK;
+  - arrodillado: rótula +0,117 → 0; `hipFlexorStretch`: rodilla +0,129 y pie delantero +0,236 → 0 y 0; press de banca: banco flotando +0,097 y hueco espalda–banco ~0,08 → apoyados. Cartoon idéntico (cmp de frames);
+  - 2D (escaleras-reto-25-7-2 en 2D, props regeneradas en scratch con `compose()` y captions en caché): QA objetiva **34 → 40/40** (`subjectFraming` 4 → 10). El órgano ocupa menos (16–19 % → 11–12 % del alto), a cambio de ver cara y órgano a la vez;
+  - realista (props antiguas de escaleras-reto-25-7-2): 35/35 capturas en 39 s, sin frames oscuros; 34/40 sin cambios (props anteriores a la regla de encuadre).
+- **Capturas:** `docs/motor-v2/capturas/18-realista-rodilla-banco/` (zoom antes/después de arrodillado, banco y flexor), `docs/motor-v2/capturas/19-2d-organo-cabeza/`.
+- **Pruebas:** `realistic-poses-smoke` ampliado (rótula y punta en el suelo fotograma a fotograma, espalda sobre el banco, longitudes exactas), `organ-push-framing.test.cjs` con caso 2D.
+- **Riesgos:** check.mjs en paralelo usa ~10 procesos tsx + tsc (con otros agentes cargando la máquina, bajar con `--jobs`); `lie` realista también baja ~0,08 (sin captura con cama); en 2D el órgano del acercamiento es más pequeño y la base del diafragma roza los subtítulos; `HEAD_2D` depende de la caja que estima la QA (`spatial.actorShape`).
+
+**Resumen:**
+1. Mejoró: la suite de smokes tarda 4× menos, el realista apoya la rodilla y la espalda donde toca, y el 2D ya no corta la cabeza al acercarse al órgano (QA 40/40).
+2. Suites en verde, sin frames oscuros, cartoon de la app idéntico.
+3. Siguiente: órgano más grande en los acercamientos 2D, material húmedo en músculos y nervios, y reutilizar el bundle de Remotion en las capturas de QA.
