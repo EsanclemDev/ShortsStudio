@@ -18,4 +18,12 @@ assert.equal((wet as Record<string,unknown>).transmission,undefined);
 // El shader sólo suma luz y no depende del tiempo: determinista.
 assert.match(RIM_GLSL,/gl_FragColor\.rgb\+=/);assert.doesNotMatch(RIM_GLSL,/time|random/i);
 assert.deepEqual(organMaterialProps(base,true),wet,'mismas entradas, mismas salidas');
+// Músculo (emisión = color, vertexColors) y nervio (emisión negra, coat .5): idénticos al material de siempre sin el look; húmedos con él.
+const muscle={color:'#ef4444',activity:0,roughness:.42,metalness:.02,alpha:.6,emissiveIntensity:.5,vertexColors:true};
+assert.deepEqual(organMaterialProps(muscle,false),{color:'#ef4444',roughness:.42,metalness:.02,emissive:'#ef4444',emissiveIntensity:.5,transparent:true,opacity:.6,depthWrite:false,vertexColors:true});
+const nerve={color:'#efcf8f',emissive:'#000000',emissiveIntensity:1,coat:.5,roughness:.5,metalness:.02,alpha:1};
+assert.deepEqual(organMaterialProps(nerve,false),{color:'#efcf8f',roughness:.5,metalness:.02,emissive:'#000000',emissiveIntensity:1,transparent:false,opacity:1,depthWrite:true,vertexColors:false});
+assert.equal(organMaterialProps(muscle,true).clearcoat,WET_ORGAN.clearcoat);
+assert.ok(organMaterialProps(nerve,true).clearcoat!>0&&organMaterialProps(nerve,true).clearcoat!<WET_ORGAN.clearcoat,'vaina más mate que un órgano');
+assert.equal(organMaterialProps(nerve,true).emissive,'#000000');
 console.log('organ-wet-material-smoke OK');

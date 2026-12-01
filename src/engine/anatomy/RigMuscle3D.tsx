@@ -3,6 +3,7 @@ import {BackSide,BufferGeometry,Color,Float32BufferAttribute,Matrix4,Vector3} fr
 import type {V3} from '../characters/ArticulatedPose';
 import {LAYER,layerOrder} from '../characters/RenderLayers';
 import {bulge,type MuscleFrame} from './MuscleRig';
+import {AnatomyMaterial} from './AnatomyMaterial';
 
 /**
  * Fusiform muscle mesh in unit space: axis +Y from 0 (origin) to 1 (insertion), radius 1 at the belly.
@@ -55,7 +56,7 @@ export const RigMuscle3D:React.FC<{frame:MuscleFrame;base?:V3;color:string;activ
    <meshBasicMaterial color={xray?'#ffffff':dark} side={BackSide} transparent opacity={(xray?.55:.9)*visibility} depthWrite={false}/>
   </mesh>
   <mesh geometry={geometry} matrix={m} matrixAutoUpdate={false} renderOrder={bodyOrder}>
-   <meshStandardMaterial key={transparent?"t":"o"} color={tint} vertexColors roughness={.42} metalness={.02} emissive={tint} emissiveIntensity={(xray?.4:.18)+1.15*activation} transparent={transparent} opacity={visibility} depthWrite={!transparent}/>
+   <AnatomyMaterial key={transparent?"t":"o"} color={tint} vertexColors roughness={.42} metalness={.02} emissiveIntensity={(xray?.4:.18)+1.15*activation} opacity={visibility}/>
   </mesh>
  </group>;
 };

@@ -1,5 +1,6 @@
 import React,{useMemo} from 'react';
-import {AdditiveBlending,BufferGeometry,Color,DoubleSide,Float32BufferAttribute} from 'three';
+import {AdditiveBlending,BufferGeometry,Color,DoubleSide,Float32BufferAttribute,type Side} from 'three';
+import {AnatomyMaterial} from '../AnatomyMaterial';
 import {compressionAt,fascicleAt,fascicleLayout,hash01,nerveLength,nerveRadius0,nerveRadiusAt,pulsesAt,xOf,type NerveConfig} from '../PeripheralNerve';
 
 /**
@@ -34,7 +35,8 @@ export const PeripheralNerve3D:React.FC<{config:NerveConfig;time:number;opacity?
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[L,R,aq,cut,layout,config.compression?.at,config.compression?.width]);
  const alpha=(k:number)=>Math.min(1,k*opacity);
- const std=(c:string,k=1,extra:Record<string,unknown>={})=><meshStandardMaterial color={c} roughness={.5} metalness={.02} transparent={alpha(k)<1} opacity={alpha(k)} depthWrite={alpha(k)>=1} {...extra}/>;
+ // Plain emissive (black, 1) = the old material; coat .5: myelin sheath wetter than dry tissue but duller than an organ.
+ const std=(c:string,k=1,extra:{side?:Side,emissive?:string,emissiveIntensity?:number}={})=><AnatomyMaterial color={c} roughness={.5} metalness={.02} emissive="#000000" emissiveIntensity={1} coat={.5} opacity={alpha(k)} {...extra}/>;
  const xc=xOf(config,at),rNow=nerveRadiusAt(config,at,a),ramp=config.compression?Math.min(1,a/Math.max(.01,config.compression.amount??.7)):0;
  // Compressor touches the nerve top at the narrowed radius; before contact it hovers slightly above.
  const gap=.16*(1-ramp);
