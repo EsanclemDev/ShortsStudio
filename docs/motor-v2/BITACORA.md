@@ -99,3 +99,29 @@
 1. Mejoró: manos realistas con palma, dedos articulados y pulgar en lugar de manoplas (sólo modo realista).
 2. QA objetiva 40/40, sin frames oscuros; bordes y movimiento ligeramente al alza.
 3. Siguiente paso: poses de mano por acción (puño en flex/bicepsCurl/climb, mano abierta en wave/explain, agarre con objetos) y hombros/deltoides continuos con el tronco.
+
+## 2026-12-01 03:10, iteración 5: agarres de mano por acción (personaje realista)
+- **Qué:** `src/engine/characters/RealisticHand.ts` + `CartoonCharacter3D.tsx`. Sólo con `appearance.realism: 'realistic'`, la mano ya no tiene una única pose relajada:
+  - `HandGrip`: `relaxed | open | fist | point`, con flexión de falanges, separación de dedos y pulgar propios de cada agarre;
+  - `gripFor(action, selected)`, función pura: puño en `run`, `flex`, `bicepsCurl(Fatigue)`, `climb` y `lift` (ambas manos) y en `drink` y `thumbsUp` (mano activa); mano abierta en `celebrate`, `surprised` y `dance` (ambas) y en `explain`, `wave` y `talk` (mano activa); índice extendido con el resto en puño en `point` (mano activa);
+  - el resto de acciones sigue con la pose relajada de la iteración 4.
+- **Por qué:** era el siguiente paso de la iteración 4. Un gesto de señalar con la mano relajada no se lee como señalar.
+- **Medida** (escaleras-reto-25-7-2, 35 capturas en `scratchpad/antes-5` y `despues-5`):
+  - visual: en la escena 7 (`point`) el índice queda extendido y el resto de dedos recogidos; en las escenas 4 y 6 (`explain`) la mano activa se abre. Las escenas de andar y de cansancio no cambian, como se esperaba. En la escena 5 (`point`) la mano activa queda fuera de cuadro (encuadre, no mano);
+  - píxeles cambiados (más de 8 niveles) en los frames centrales: 001-3: 223, 004-3: 554, 006-3: 328, 007-3: 368, y 0 en el resto. Es un cambio local en la mano;
+  - QA objetiva (`tools/studio/qa.cjs`): 40/40 antes y después; sin frames oscuros.
+- **Capturas:** `docs/motor-v2/capturas/05-agarres-mano/`:
+  - `antes-*` y `despues-*`: contact sheet y frames 004-3 y 007-3;
+  - `comparativa-senalar.png`: zoom ×6 de la mano, con el antes a la izquierda;
+  - `comparativa-explicar.png`.
+- **Pruebas:** `tools/ai/realistic-hand-smoke.ts`, ampliado con el puño recogido, la mano abierta más extendida, el índice extendido con el resto en puño, el alcance de cada agarre y el mapeo de `gripFor`. Resultados: tsc OK, check-desktop PASSED, tools/check.mjs 51/51.
+- **Riesgos:**
+  - el agarre cambia de golpe al cambiar de acción, sin transición: entre acciones de una misma escena podría verse un salto;
+  - con `drink` el puño no se adapta al diámetro de la botella;
+  - el pulgar del puño no se ha revisado de cerca con el brazo colgando.
+- **Nota de medida:** no se volvió a ejecutar `build.mjs`. El script no ha cambiado desde que se generó `props.json` (23:46, frente a 01:09), y así no se reescribe la carpeta que tiene ledgers.
+
+**Resumen:**
+1. Mejoró: manos realistas con agarre por acción (puño, mano abierta e índice al señalar) en lugar de una pose única.
+2. QA objetiva 40/40, sin frames oscuros; el cambio se limita a las manos (≤ 554 píxeles por frame).
+3. Siguiente paso: hombros/deltoides continuos con el tronco y encuadre que no corte la mano activa en `point` (escena 5); después, transición suave entre agarres.
