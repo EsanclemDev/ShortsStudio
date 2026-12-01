@@ -98,15 +98,20 @@ for(const s of [0,.5,1,1.5]){const r=cartoonRig({workout:{reps:3,period:2,exerci
 for(const posture of ['kneel','hipFlexorStretch'] as const){const r=cartoonRig({posture},{t:3,ts:3,sceneT:3}),c=realisticLegs(r.pose,1,r.groundK,0,kR);assert.equal(c.pose,r.pose);assert.equal(c.legLift,0);}
 // Raíz del muslo realista (bola proximal): gira con la pelvis y su cara posterior queda dentro de la pelvis esculpida (sin segundo glúteo
 // ni pliegue bajo las nalgas) de pie, sentado, arrodillado, en sentadilla, bisagra, banco, peso muerto y al andar/correr con giro de caderas.
-{
- const RB=LR*look.thigh*1.15,PW=.49*look.torso[0]*look.chest,zs=PELVIS_DEPTH*.27*look.torso[1]*.8;
+// Su cara anterior conserva la línea del muslo completo (sin cuello entre cadera y cuádriceps), también con piernas musculadas.
+for(const m of [0,.8,1]){
+ const appearance={realism:'realistic' as const,muscularity:m,lowerBodyMuscularity:m},lk=bodyLook(appearance),LRm=LIMB_R*lk.limb,h=LRm-.05;
+ const RB=LRm*lk.thigh*1.15,PW=.49*lk.torso[0]*lk.chest,zs=PELVIS_DEPTH*.27*lk.torso[1]*.8;
  const rAt=(y:number)=>{const p=PELVIS_PROFILE;if(y<p[0][1]||y>p[p.length-1][1])return 0;for(let i=1;i<p.length;i++)if(y<=p[i][1]){const [r0,y0]=p[i-1],[r1,y1]=p[i];return r0+(r1-r0)*(y-y0)/(y1-y0);}return 0;};
  const back=(input:Parameters<typeof cartoonRig>[0],s:number,name:string)=>{
-  const r=cartoonRig({...input,appearance:{realism:'realistic'}},{t:s,ts:s,sceneT:s}),{pose}=realisticLegs(r.pose,K,r.groundK,r.lift?.bench?1:0,kR,gap),f=r.pelvis;
+  name=`${name} (musculatura ${m})`;
+  const r=cartoonRig({...input,appearance},{t:s,ts:s,sceneT:s}),{pose}=realisticLegs(r.pose,K,r.groundK,r.lift?.bench?1:0,LRm*lk.thigh*.78,gap),f=r.pelvis;
   const cl=Math.cos(f.lean),sl=Math.sin(f.lean),cy=Math.cos(f.yaw),sy=Math.sin(f.yaw);let worst=0;
-  for(const leg of pose.legs){const t=realisticThighRoot(look,pose,f,leg.hip);
-   assert.ok(t.radius>=.7*RB-1e-9&&t.radius<=RB+1e-9,`${name}: radio de la raíz del muslo entre 70 y 100 %`);
-   assert.ok(Math.abs(Math.hypot(...t.center)-(LR-.05))<1e-9&&Math.abs(Math.atan2(t.center[2],t.center[1])-f.lean)<1e-9,`${name}: la raíz gira con la pelvis`);
+  for(const leg of pose.legs){const t=realisticThighRoot(lk,pose,f,leg.hip),k=RB-t.radius;
+   assert.ok(t.radius>=.8*RB-1e-9&&t.radius<=RB+1e-9,`${name}: radio de la raíz del muslo entre 80 y 100 % (${(t.radius/RB).toFixed(2)})`);
+   // Centro = Rx(lean)·Ry(yaw)·[0,h,k]: gira con la pelvis y avanza lo que encoge, así el frente queda donde el muslo completo.
+   const c=[k*sy,h*cl-k*cy*sl,h*sl+k*cy*cl];
+   assert.ok(t.center.every((v,i)=>Math.abs(v-c[i])<1e-9),`${name}: la raíz gira con la pelvis y avanza lo que encoge`);
    for(let a=0;a<24;a++)for(let b=1;b<12;b++){const th=a/24*2*Math.PI,ph=b/12*Math.PI,q=[leg.hip[0]+t.center[0]+t.radius*Math.sin(ph)*Math.cos(th),leg.hip[1]+t.center[1]+t.radius*Math.cos(ph),leg.hip[2]+t.center[2]+t.radius*Math.sin(ph)*Math.sin(th)];
     const d=[q[0]-PIVOT[0]-pose.offset[0],q[1]-PIVOT[1]-pose.offset[1]-f.rise,q[2]-PIVOT[2]-pose.offset[2]];
     const y1=d[1]*cl+d[2]*sl,z1=-d[1]*sl+d[2]*cl,x=d[0]*cy-z1*sy,z=d[0]*sy+z1*cy,rr=rAt(y1+PIVOT[1]-TORSO_BASE)*PW;
@@ -117,7 +122,9 @@ for(const posture of ['kneel','hipFlexorStretch'] as const){const r=cartoonRig({
  for(const s of [0,.4,3])for(const posture of ['stand','sit','kneel','squat','hinge','sitCrossLegs'] as const)back({posture,postureFrom:'stand'},s,posture);
  for(const exercise of ['benchPress','deadlift','squat'] as const)for(const s of [0,.25,.5,.75])back({workout:{reps:2,period:1,exercise}},s,exercise);
  for(const gait of ['walk','run'] as const)for(const s of [.1,.3,.5,.7])back({locomotion:{gait,end:5}},s,gait);
- // De pie sin inclinar: la raíz está donde estaba (sólo se ajusta el radio).
- const st=realisticThighRoot(look,{offset:[0,0,0]},{lean:0,yaw:0,rise:0},[.24,PIVOT[1],0]);assert.deepEqual(st.center,[0,LR-.05,0]);
 }
+// Glúteo continuo: en la sección sagital (la que se ve de perfil en bisagra y peso muerto) el fondo de la pelvis esculpida es convexo
+// y su pendiente gira poco entre tramos (sin disco plano ni esquina; el perfil anterior giraba 0,63 rad en un vértice).
+{const D=PELVIS_DEPTH*.27*look.torso[1]*.8,p=PELVIS_PROFILE.slice(0,PELVIS_PROFILE.findIndex(q=>q[0]>=.93)+1),ang=p.slice(1).map((q,i)=>Math.atan2(q[1]-p[i][1],(q[0]-p[i][0])*D));
+ ang.slice(1).forEach((a,i)=>{assert.ok(a>ang[i],'fondo de la pelvis convexo');assert.ok(a-ang[i]<.35,`fondo de la pelvis sin esquina (giro ${(a-ang[i]).toFixed(2)} rad)`);});}
 console.log('realistic-poses-smoke OK');

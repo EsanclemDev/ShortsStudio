@@ -250,8 +250,9 @@ export function realisticLieSupport(look:BodyLook,K:number,h=LIE_HEIGHT){
 }
 /**
  * Realistic thigh root (proximal ball of the thigh taper, relative to the hip joint): the femoral head sits in the pelvis, so the
- * root offset turns with the pelvis frame (hip flexion no longer leaves it behind the tilted seat), and its radius shrinks (never
- * below 70 %) so its back stays inside the pelvis shell: no second buttock or crease under the glutes. Standing, the centre is unchanged. Pure.
+ * root offset turns with the pelvis frame (hip flexion no longer leaves it behind the tilted seat). When its back would leave the pelvis
+ * shell, half the overshoot shrinks the radius (never below 70 %) and half slides the ball forward in the pelvis frame: the back stays
+ * inside (no second buttock or crease under the glutes) while the front keeps the full thigh line (no neck under muscular hips). Pure.
  */
 export function realisticThighRoot(look:BodyLook,pose:Pick<BodyPose,'offset'>,pelvis:{lean:number,yaw:number,rise:number},hip:V3):{center:V3,radius:number}{
  const LR=LIMB_R*look.limb,R=LR*look.thigh*1.15,h=LR-.05,cl=Math.cos(pelvis.lean),sl=Math.sin(pelvis.lean),cy=Math.cos(pelvis.yaw),sy=Math.sin(pelvis.yaw);
@@ -262,7 +263,8 @@ export function realisticThighRoot(look:BodyLook,pose:Pick<BodyPose,'offset'>,pe
  const p=PELVIS_PROFILE,i=p.findIndex(q=>q[1]>=y);if(i<=0)return {center,radius:R};
  const [r0,y0]=p[i-1],[r1,y2]=p[i],W=.49*look.torso[0]*look.chest,rx=(r0+(r1-r0)*(y-y0)/(y2-y0))*W,rz=rx/W*PELVIS_DEPTH*.27*look.torso[1]*.8;
  if(Math.abs(qx)>=rx)return {center,radius:R};
- return {center,radius:Math.max(.7*R,Math.min(R,qz+rz*Math.sqrt(1-(qx/rx)**2)-.006))};// .006: the shell narrows above and below the centre
+ const k=Math.min(.3*R,Math.max(0,R-qz-rz*Math.sqrt(1-(qx/rx)**2)+.006)/2);// .006: the shell narrows above and below the centre
+ return {center:[center[0]+k*sy,center[1]-k*cy*sl,center[2]+k*cy*cl],radius:R-k};// forward = Rx(lean)·Ry(yaw)·[0,0,1]
 }
 /** Realistic seat top above the floor (the seated body is lifted by its own legLift): under the realistic pelvis shell or the thigh roots, whichever is lower, so the glutes rest on it. */
 export function realisticSeatTop(seated:BodyPose,K:number,look:BodyLook):number{

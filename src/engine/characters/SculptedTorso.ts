@@ -34,9 +34,11 @@ export const deltoidCap=(shoulder:P3,elbow:P3,s:number)=>{const t=.45,[r0,r1]=UP
  * Realistic pelvis/trousers below the trunk, same units as TORSO_PROFILE (radius / shoulder half-width, height above TORSO_BASE):
  * closed seat → widest at the hip joints (covers the thigh roots) → waist band just outside the shirt, then tucked inside it.
  * Drawn with the trunk's elliptical section squashed by PELVIS_DEPTH, so lying down it sits about as deep as the back.
+ * The seat is a superellipse quarter (n = 2.5, 0.13 deep) from the hip line to the axis: one continuous glute curve, no flat
+ * disc or corner when the pelvis tilts (hinge, deadlift).
  */
 export const PELVIS_PROFILE:readonly (readonly [number,number])[]=[
- [0,-.145],[.45,-.14],[.72,-.12],[.86,-.08],[.93,-.02],[.92,.04],[.86,.10],[.76,.16],[.685,.20],[.66,.215],[.5,.235],
+ [0,-.15],[.265,-.148],[.453,-.141],[.608,-.13],[.733,-.114],[.829,-.095],[.893,-.071],[.926,-.041],[.93,-.02],[.92,.04],[.86,.10],[.76,.16],[.685,.20],[.66,.215],[.5,.235],
 ];
 /** Pelvis depth relative to the trunk section (z radius = r·PELVIS_DEPTH·0.8·trunk depth). */
 export const PELVIS_DEPTH=.85;
