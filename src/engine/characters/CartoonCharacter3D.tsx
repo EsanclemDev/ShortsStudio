@@ -11,6 +11,7 @@ import {bodyLook,shadeColor as shade,REALISTIC_LEG_SCALE} from './Appearance';
 import {RealisticMaterial,surfaceKind} from './RealisticMaterial';
 import {TORSO_BASE,torsoPoints,deltoidCap,UPPER_ARM_RADII} from './SculptedTorso';
 import {gripFor,handShape} from './RealisticHand';
+import {SHOE_PARTS,SOLE_DROP,shoeQuaternion,type ShoeTone} from './RealisticShoe';
 import {useEntityAppearFrame} from '../director/timeline/EntityClock';
 import {LEG_MUSCLE_GROUPS,MUSCLE_COLOR,muscleActivation,muscleFrames,muscleVisibility,type BodyRegion,type MuscleFrame,type MuscleRig} from '../anatomy/MuscleRig';
 import {RigMuscle3D} from '../anatomy/RigMuscle3D';
@@ -178,10 +179,11 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const frame=useCurrentFrame(),{fps}=useVideoConfig(),appear=useEntityAppearFrame();
  const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset});
  const {t,sceneT}=clock;
- const {pose:rigPose,upper,arms,bounce,legSwing,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
+ const {pose:rigPose,upper,arms,bounce,legSwing,groundK,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
  // Realistic proportions (Vitruvian canon): legs longer than the shared rig by REALISTIC_LEG_SCALE, same joint angles; the whole body is lifted so the feet stay on the ground.
  const K=look.realistic?REALISTIC_LEG_SCALE:1,pose:typeof rigPose=K===1?rigPose:{...rigPose,legs:rigPose.legs.map(l=>{const knee=lerp3(l.hip,l.knee,K),ankle:V3=[knee[0]+(l.ankle[0]-l.knee[0])*K,knee[1]+(l.ankle[1]-l.knee[1])*K,knee[2]+(l.ankle[2]-l.knee[2])*K];return {...l,knee,ankle,toe:[ankle[0]+l.toe[0]-l.ankle[0],ankle[1]+l.toe[1]-l.ankle[1],ankle[2]+l.toe[2]-l.ankle[2]] as V3};}) as typeof rigPose.legs};
- const legLift=K===1?0:Math.max(0,Math.min(...rigPose.legs.map(l=>l.toe[1]))-Math.min(...pose.legs.map(l=>l.toe[1])));
+ // Standing realistic body also drops by SOLE_DROP so the sneaker sole rests on the floor (weighted by groundK: continuous across posture changes).
+ const legLift=K===1?0:Math.max(0,Math.min(...rigPose.legs.map(l=>l.toe[1]))-Math.min(...pose.legs.map(l=>l.toe[1])))-SOLE_DROP*groundK;
  const laugh=mood==='laugh',smile=mood==='happy'||laugh,wide=mood==='surprised',confused=mood==='confused';
  // Lying at rest before a startle the eyes stay closed (asleep); the startle opens them.
  const asleep=lying&&startleK<.05&&(startleAt===undefined||clock.sceneT<startleAt)&&!expression;
@@ -192,6 +194,8 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const mat=(color:string,alpha=opacity)=>look.realistic?<RealisticMaterial key={(alpha<1?"t":"o")+color} color={color} kind={surfaceKind(color,skinColors,eyeColors)} opacity={alpha}/>:<meshStandardMaterial key={alpha<1?"t":"o"} color={color} roughness={.48} transparent={alpha<1} opacity={alpha} depthWrite={alpha>=1}/>;
  // Stable per-part draw order: translucent skin parts are layered by declaration order, never by camera distance.
  let skinSeq=0;const ro=(alpha:number)=>partLayer(alpha,LAYER.skin,skinSeq++).renderOrder;
+ // Realistic sneaker tones from the single shoe colour: darker cap/heel/collar/laces, white midsole, grey rubber outsole.
+ const shoeTones:Record<ShoeTone,string>={upper:shoe,cap:shade(shoe,.93),heel:shade(shoe,.86),collar:shade(shoe,.62),lace:shade(shoe,.78),midsole:'#fbfaf6',outsole:'#8b9099'};
  const ball=(p:V3,s:V3,color:string,alpha=opacity)=><mesh position={p} scale={s} renderOrder={ro(alpha)}><sphereGeometry args={[1,28,20]}/>{mat(color,alpha)}</mesh>;
  const segment=(a:V3,b:V3,r:number,color:string,alpha=opacity)=>{const delta=new Vector3(...b).sub(new Vector3(...a)),distance=delta.length();const q=new Quaternion().setFromUnitVectors(new Vector3(0,1,0),delta.normalize());return <mesh position={a.map((v,i)=>(v+b[i])/2) as V3} quaternion={q} renderOrder={ro(alpha)}><capsuleGeometry args={[r,Math.max(.001,distance-2*r),8,16]}/>{mat(color,alpha)}</mesh>;};
  // Limb whose hemispherical ends are centred on the joints: two limbs sharing a joint overlap seamlessly at any angle.
@@ -230,7 +234,8 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
     {(()=>{
      const th=skinAlpha('thigh',sign),sh=skinAlpha('shin',sign),k=kneeCap[i]*.125;
      const hip:V3=[0,-.05+LR,0],knee=rel(leg.knee),ankle=rel(leg.ankle);
-     const shinEnd=lerp3(ankle,knee,LR/SHIN_LEN);
+     // Realistic: the shin reaches the ankle so the trouser hem sinks into the sneaker collar (no floating foot).
+     const shinEnd=look.realistic?ankle:lerp3(ankle,knee,LR/SHIN_LEN);
      const quadStart=lerp3(hip,knee,.3),quadEnd=lerp3(hip,knee,.85);
      const calfStart=lerp3(knee,ankle,.12),calfEnd=lerp3(knee,ankle,.5);
      const support=(lieHeight??LIE_HEIGHT)-leg.hip[1]-bounce;
@@ -249,7 +254,9 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
      </>;
     })()}
     {shown.filter(m=>(m.f.region==='thigh'||m.f.region==='shin')&&m.f.sign===sign).map(m=>drawMuscle(m,leg.hip))}
-    {ball(rel(leg.toe),look.realistic?[.13,.085,.26]:[.20,.12,.29],shoe,skeletonOn?Math.min(opacity,.4):opacity)}
+    {look.realistic
+     ?<group position={rel(leg.toe)} quaternion={shoeQuaternion(leg.ankle,leg.toe)}>{SHOE_PARTS.map((q,j)=><React.Fragment key={j}>{ball(q.center,q.radii,shoeTones[q.tone],skeletonOn?Math.min(opacity,.4):opacity)}</React.Fragment>)}</group>
+     :ball(rel(leg.toe),[.20,.12,.29],shoe,skeletonOn?Math.min(opacity,.4):opacity)}
    </group>;})}
   <group position={[PIVOT[0]+upper.offset[0],PIVOT[1]+upper.offset[1],PIVOT[2]+upper.offset[2]]} rotation={[upper.lean,upper.twist,0]}><group position={[-PIVOT[0],-PIVOT[1],-PIVOT[2]]}>
    {/* Realistic: the smaller head sits on a visible neck instead of resting on the trunk. */}

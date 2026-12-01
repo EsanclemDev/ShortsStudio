@@ -18,7 +18,7 @@ const CHANNEL = studio.channel('el-cuerpo-en-claro');
 
 const FPS = 30, SIZE = 3.4, MODEL = 'eleven_v4';
 // Personaje realista: piernas ×REALISTIC_LEG_SCALE (src/engine/characters/Appearance.ts) → el cuerpo de pie sube (1.45−1)·(HIP_Y−ANKLE_Y); órganos y cámara suben lo mismo.
-const REALISTIC_LEG_SCALE = 1.45, LIFT = (REALISTIC_LEG_SCALE - 1) * (1.08 - 0.33) * SIZE / 3.4;
+const REALISTIC_LEG_SCALE = 1.45, LIFT = ((REALISTIC_LEG_SCALE - 1) * (1.08 - 0.33) - 0.121) * SIZE / 3.4;   // 0.121: SOLE_DROP (RealisticShoe.ts), la suela apoya en el suelo
 const ACTION = { talk: 'talk', explain: 'explain', point: 'point', think: 'explain', surprised: 'surprised', wave: 'wave', breathe: 'talk', nod: 'explain', shrug: 'surprised', thumbsUp: 'thumbsUp', flex: 'flex', bicepsCurl: 'bicepsCurl', exhausted: 'exhausted', celebrate: 'celebrate', drink: 'drink', run: 'run', walk: 'walk', climb: 'climb' };
 const EXPRESSION = { neutral: 'neutral', happy: 'happy', surprised: 'surprised', worried: 'confused', thinking: 'focused', focused: 'focused' };
 const ANIM = { heart: 'heartbeat', lungs: 'breathing', stomach: 'contract', intestines: 'contract', kidneys: 'float', brain: 'float' };

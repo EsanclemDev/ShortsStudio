@@ -243,3 +243,21 @@
 1. Mejoró: regla general de cámara que mantiene en cuadro las manos de todas las acciones de la escena (travelling lateral antes que alejar); la mano de `point` ya no se corta.
 2. QA objetiva 40/40, sin frames oscuros; métricas de píxel estables (peor escena 5,00).
 3. Siguiente paso: pies con zapatilla modelada (suela, puntera, talón) en el modo realista.
+
+## 2026-12-01 08:00, iteración 11: zapatilla modelada y pie apoyado en el suelo (modo realista)
+- **Qué:**
+  - `src/engine/characters/RealisticShoe.ts` (nuevo, puro): zapatilla de elipsoides en el marco del pie (suela de goma, entresuela blanca, empeine, puntera, contrafuerte de talón, cuello acolchado y tres cordones) y `shoeQuaternion(tobillo, dedo)`, que orienta la zapatilla según el pie (de pie no gira; de rodillas o con la puntera estirada sí);
+  - `CartoonCharacter3D.tsx` (sólo `realism: 'realistic'`): dibuja la zapatilla en vez del elipsoide único; los tonos salen del color de zapato (`shoeColor`). La espinilla llega hasta el tobillo (antes terminaba 0,19 u por encima y el pie flotaba separado del pantalón). El cuerpo de pie baja `SOLE_DROP = 0,121` ponderado por `groundK` (continuo en cambios de postura), porque la suela quedaba 0,12 u sobre el suelo;
+  - la nueva altura se propaga a `desktop/spatial.cjs` (`actorShape` realista de pie) y al `LIFT` de `tools/claude-studio/build.mjs` (cámara y órganos).
+- **Por qué:** pendiente 3 del encargo. Al medir de cerca salieron dos defectos previos más graves que la forma del zapato: el hueco entre pantalón y pie y el pie flotando sobre el suelo.
+- **Medida** (composición de scratch: plano bajo de pies de frente, paso de `walk` y plano general; perfil a ras de suelo; guion de referencia con la cámara bajada 0,121 en la copia, como haría el nuevo `LIFT`):
+  - antes: elipsoide blanco separado del pantalón y suspendido sobre su sombra; después: zapatilla con suela, puntera y talón, pantalón metido en el cuello y suela plana apoyada;
+  - guion completo: QA objetiva 40/40; pixel-metrics motion mediana 8,36, peor 4,96, sin avisos; órganos siguen en el torso.
+- **Capturas:** `docs/motor-v2/capturas/11-zapatillas/` (`antes-despues-v1.png`: arriba antes, abajo primera versión con la espinilla corta; `antes-perfil-flotando.png`: perfil con la suela inclinada y flotando antes de corregir el apoyo; `despues-pies.png`: frente, paso, general y perfil finales; `despues-contact-sheet.png`).
+- **Pruebas:** `tools/ai/realistic-shoe-smoke.ts` (nuevo, registrado): piezas presentes, suela a −0,09, de pie la suela toca el suelo, sin giro de pie, giro con la puntera atrás. `camera-subject-framing.test.cjs` actualizado a la nueva altura (+0,2165). tsc OK, check-desktop 440/440, tools/check.mjs 53/53.
+- **Riesgos:** los vídeos ya montados con el `LIFT` anterior siguen bien (sólo cambia la altura del cuerpo 0,12 u, la cámara queda algo alta) y **la próxima ejecución de `build.mjs` mueve la cámara y los órganos 0,121 u hacia abajo**; en sentadilla, sentado y tumbado `groundK` es 0, así que no se aplica el descenso (pendiente 8 revisará esas posturas).
+
+**Resumen:**
+1. Mejoró: zapatilla modelada (suela, puntera, talón, cordones), pantalón unido al pie y suela apoyada en el suelo en el personaje realista.
+2. QA objetiva 40/40, sin frames oscuros; métricas de píxel estables.
+3. Siguiente paso: cara y actuación (expresiones sutiles, mirada dirigida, micro-movimientos).

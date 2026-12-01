@@ -1,0 +1,28 @@
+import {Quaternion,Vector3} from 'three';
+import type {V3} from './ArticulatedPose';
+
+export type ShoeTone='upper'|'cap'|'heel'|'collar'|'lace'|'midsole'|'outsole';
+export type ShoePart={center:V3,radii:V3,tone:ShoeTone};
+/** Ankle→toe of the standing rig foot (stand posture): the shoe is modelled in this pose, +z forward, y up. */
+const FLAT=new Vector3(0,-.07,.10).normalize();
+/** Standing toe landmark (0.211) minus the sole depth below it (0.09): how far a standing realistic body sinks so the sole touches the floor. */
+export const SOLE_DROP=.121;
+/**
+ * Procedural sneaker in the foot's local frame, centred on the toe landmark (same footprint as the old single
+ * ellipsoid: ±0.14 wide, ±0.28 long, sole bottom ≈ −0.09): outsole, white midsole, upper, toe cap, heel counter,
+ * padded collar and three laces. Ellipsoids only, so it shades like the rest of the realistic body.
+ */
+export const SHOE_PARTS:readonly ShoePart[]=[
+ {center:[0,-.064,.005],radii:[.142,.026,.28],tone:'outsole'},
+ {center:[0,-.038,0],radii:[.138,.036,.272],tone:'midsole'},
+ {center:[0,.004,-.035],radii:[.118,.072,.215],tone:'upper'},
+ {center:[0,-.012,.155],radii:[.112,.052,.10],tone:'cap'},
+ {center:[0,.022,-.185],radii:[.108,.078,.075],tone:'heel'},
+ {center:[0,.075,-.115],radii:[.088,.026,.085],tone:'collar'},
+ ...[0,1,2].map(i=>({center:[0,.07-i*.016,-.02+i*.055] as V3,radii:[.07,.012,.016] as V3,tone:'lace' as const})),
+];
+/** Rotation taking the flat-foot shoe to the current ankle→toe direction (pointed toes, kneeling, lying). */
+export function shoeQuaternion(ankle:V3,toe:V3):Quaternion{
+ const d=new Vector3(toe[0]-ankle[0],toe[1]-ankle[1],toe[2]-ankle[2]);
+ return d.lengthSq()<1e-12?new Quaternion():new Quaternion().setFromUnitVectors(FLAT,d.normalize());
+}

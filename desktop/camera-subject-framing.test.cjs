@@ -97,7 +97,7 @@ test('initial framing repairs only failing actor scenes and keeps the AI angle',
 
 test('realistic standing actor is taller (legs ×1.45) and gestures stay in frame',()=>{
  const base=spatial.actorShape({visualStyle:'cartoon3d'},3.4),tall=spatial.actorShape({visualStyle:'cartoon3d',appearance:{realism:'realistic'}},3.4),top=s=>Math.max(...s.head.map(p=>p[1]));
- assert.ok(Math.abs(top(tall)-top(base)-.3375)<1e-9,'cabeza 0,3375 más alta a size 3,4');
+ assert.ok(Math.abs(top(tall)-top(base)-(.3375-.121))<1e-9,'cabeza 0,2165 más alta a size 3,4 (piernas ×1,45, suela en el suelo)');
  assert.equal(Math.min(...tall.body.map(p=>p[1])),Math.min(...base.body.map(p=>p[1])),'los pies siguen en el suelo');
  assert.deepEqual(spatial.actorShape({visualStyle:'cartoon3d',posture:'sit',appearance:{realism:'realistic'}},3.4),spatial.actorShape({visualStyle:'cartoon3d',posture:'sit'},3.4),'sentado sin cambios');
  // Plano cerrado con la mano que señala fuera por la derecha (point → talk): la regla mueve la cámara lo mínimo.

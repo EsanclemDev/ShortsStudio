@@ -40,8 +40,8 @@ function actorShape(pr,size){
  const k=size/3.4,names=[...new Set([pr.posture??'stand',pr.postureFrom].filter(p=>POSES[p]))],poses=names.map(p=>POSES[p]);if(pr.bodyTouch&&LOWER.has(pr.bodyTouch)&&(pr.posture??'stand')==='stand'){poses.push([POSES.squat[0],POSES.squat[1]+.6]);names.push('squat');}
  const headBox=box([-.68,2.09,-.56],[.68,3.41,.56]),arms=armCloud(pr),upperLocal=[...headBox,...box([-.5,WAIST,-.33],[.5,2.3,.33]),...arms.filter(p=>p[1]>=WAIST)],bodyLocal=[...headBox,...box([-.5,1,-.33],[.5,2.3,.33]),...arms];
  const head=poses.flatMap(([o,l])=>headBox.map(p=>lean(p,o,l))),upper=poses.flatMap(([o,l])=>upperLocal.map(p=>lean(p,o,l))),legs=names.flatMap(n=>box(...LEGS[n]));if(pr.seat!==false&&names.some(n=>n.startsWith('sit')))legs.push(...box([-.36,0,-.66],[.36,.52,.06]));
- // Realistic standing body (appearance.realism): legs ×1.45 between ankle (0.33) and hip (1.08), so everything above the hip rises 0.3375 (mirrors REALISTIC_LEG_SCALE in Appearance.ts).
- const tall=pr.appearance?.realism==='realistic'&&names.every(n=>n==='stand'),up=y=>!tall||y<=.33?y:y<1.08?.33+(y-.33)*1.45:y+.3375;
+ // Realistic standing body (appearance.realism): legs ×1.45 between ankle (0.33) and hip (1.08), so everything above the hip rises 0.3375, then the body sinks SOLE_DROP 0.121 so the sneaker sole touches the floor (mirrors Appearance.ts and RealisticShoe.ts).
+ const tall=pr.appearance?.realism==='realistic'&&names.every(n=>n==='stand'),up=y=>!tall?y:y<=.33?y*(1-.121/.33):(y<1.08?.33+(y-.33)*1.45:y+.3375)-.121;
  const body=[...poses.flatMap(([o,l])=>bodyLocal.map(p=>lean(p,o,l))),...legs],sc=p=>[p[0]*k,up(p[1])*k,p[2]*k];return {head:head.map(sc),upper:upper.map(sc),body:body.map(sc)};
 }
 // Root displacement (character-local units, along facing) of locomotion travel:'forward' at entity time t.
