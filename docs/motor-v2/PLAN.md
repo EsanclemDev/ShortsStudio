@@ -65,3 +65,12 @@ Prioridad por impacto visual (reordénala si las capturas dicen otra cosa):
   - [C] Medir c=6 frente a c=4 con la máquina libre y el bundle fijado (la pérdida de PSNR era código distinto).
   - [A] Pelvis que siga también `extraLean`/twist; revisar press de banca, `hinge` y `squat` con la pelvis nueva.
   - [A] `RealisticMaterial`: `key={kind}` si se confirma el arrastre.
+
+### Estado tras la iteración 20 (2026-12-01)
+- Hecho: suites más rápidas (check-desktop 17→11 s, check.mjs 28→16 s, tsc 14→10 s), caché de staging (freidora 6,7→4,5 s), caché por huella del runner (QA y render), `organAside` por defecto en 2D, pelo bajo la cifra, hook sin pisar la cara, raíz del muslo/pelvis realista, banco musculado, cabeza realista en el modelo espacial (QA 40/40), tráquea bajo la barbilla.
+- Siguientes:
+  - [A/B] Regla de la banda del hook también en el plano de partida y en escenas sin órgano (`shot()`); botella de `drink` en el modelo espacial.
+  - [A] `keepGestures` cuando la cámara lleva pista de `lookAt` (manos que rozan el borde lateral en el plano cerrado).
+  - [C] `mechanism-smoke`: stills en paralelo sobre un bundle compartido (sin carrera de rspack).
+  - [C] Medir c=6 frente a c=4 con la máquina libre (pendiente).
+  - [A] Comparación de renders con tolerancia ±1 nivel en escenas con `GaitGround` (no determinismo de ANGLE, no del código).
