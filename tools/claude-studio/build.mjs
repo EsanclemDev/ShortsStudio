@@ -124,7 +124,7 @@ export function compose(script, words, audioBase) {
     const facing = moving && !b.organ ? (action === 'climb' ? 1.3 : 0.7) * (i % 2 ? -1 : 1) : 0;
     const presenter = flat ? {
       id: 'presenter', type: 'character', start: 0,
-      props: { visualStyle: 'cartoon2d', action: act2d(action), size: SIZE, position: [0, 0, 0] },
+      props: { visualStyle: 'cartoon2d', action: act2d(action), size: SIZE, position: [0, 0, 0], appearance: { lineStyle: 'clean' } },   // 2D profesional: línea limpia, sombra en 2 tonos y squash & stretch
       tracks: [{ property: 'action', keyframes: [{ time: 0, value: act2d(action) }, ...(d > 3 && !moving ? [{ time: d / 2, value: act2d(action) === 'idle' ? 'thumbsUp' : 'idle', easing: 'step' }] : [])] }],
     } : {
       id: 'presenter', type: 'character', start: 0,

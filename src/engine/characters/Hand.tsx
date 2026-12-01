@@ -3,10 +3,15 @@ import type { HandGesture } from "./Character";
 
 type HandProps = {
   gesture: HandGesture;
+  /** Línea limpia (sin halo blanco ni cera) con el tono de piel del personaje. */
+  clean?: boolean;
+  skin?: string;
 };
 
 export const Hand: React.FC<HandProps> = ({
   gesture,
+  clean = false,
+  skin = "#ffba80",
 }) => {
   const shapes: Record<HandGesture, string> = {
     fist: `
@@ -69,6 +74,7 @@ export const Hand: React.FC<HandProps> = ({
 
   return (
     <g strokeLinejoin="round" strokeLinecap="round">
+      {clean ? <path d={shape} fill={skin} stroke="#111111" strokeWidth={7} /> : <>
       <path
         d={shape}
         fill="#ffba80"
@@ -87,7 +93,7 @@ export const Hand: React.FC<HandProps> = ({
       <path
         d={shape}
         fill="url(#crayon)"
-      />
+      /></>}
 
       {gesture === "thumbsUp" && (
         <path

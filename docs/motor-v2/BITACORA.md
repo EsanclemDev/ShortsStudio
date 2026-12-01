@@ -317,3 +317,22 @@
 1. Mejoró: la cámara cinematográfica acelera y frena con suavidad y los planos cerrados ganan profundidad de campo determinista.
 2. Sin frames oscuros ni cambio de brillo; suites en verde.
 3. Siguiente paso: personaje 2D profesional (pendiente 6).
+
+## 2026-12-01 13:10, iteración 15: personaje 2D profesional (`appearance.lineStyle: 'clean'`)
+- **Qué:**
+  - `Character.tsx` / `Hand.tsx`: estilo `clean` (opcional; `sticker` sigue por defecto, la app no cambia): sin halo blanco ni textura de cera, línea de tinta de 7 px, extremidades con piel y contorno (antes palos negros), y **sombreado cel en 2 tonos** para camiseta, pantalón, cabeza, pelo y zapatillas (la forma en tono de sombra violeta al 30 % y encima la misma forma desplazada hacia la luz, recortada a sí misma; general para cualquier forma);
+  - `SquashStretch.ts` (nuevo, puro): aplasta al tocar el suelo y estira con la velocidad a partir del bote vertical de la pose (`offsetY`), con área conservada y pies anclados; `Character3D.tsx` lo aplica sólo en `clean` y rasteriza la textura al doble (2016×2640) para que los primeros planos no se pixelen;
+  - esquema (`appearance.lineStyle`), catálogo de capacidades y `tools/claude-studio/build.mjs` (el modo 2D usa `clean`, con los mismos planos).
+- **Por qué:** pendiente 6 del encargo (PLAN.md punto 8).
+- **Medida** (props.json de `escaleras-reto-25-7-2-2d` copiado a scratch y la misma copia con `lineStyle: 'clean'`; sin ejecutar build.mjs):
+  - antes: textura de cera que se pixela y titila en los acercamientos, halo blanco grueso, brazos y piernas de palo; después: línea limpia, volumen por sombra en 2 tonos, extremidades con piel;
+  - pixel-metrics: motion mediana 29,4 → 23,5 (la cera generaba ruido entre frames), brillo y contraste iguales, mismos avisos `BOTTOM_BUSY` que antes; sin frames oscuros.
+  - QA objetiva: 34/40 antes y después (idéntica: `subjectFraming` sólo depende de props; las escenas 2–5 son los acercamientos al órgano que cortan la cabeza, ya anotado en la iteración 14).
+- **Capturas:** `docs/motor-v2/capturas/15-2d-profesional/` (`antes/despues-contact-sheet.png`, `antes-despues-primer-plano.png`).
+- **Pruebas:** `tools/ai/clean-2d-smoke.ts` (nuevo, registrado): sticker intacto, clean sin cera ni halo, recortes de sombra en las 6 formas, squash < 0,97 y stretch > 1,02 en `run`, acotado, área conservada, determinismo, esquema. tsc OK, check-desktop 442/442, tools/check.mjs 56/56.
+- **Riesgos:** rasterizar al doble cuesta más por frame en el 2D limpio; los brazos no llevan sombra propia (sólo contorno); el acercamiento al órgano en 2D sigue cortando la cabeza (el cambio de encuadre `HEAD_TOP` en build.mjs que está sin commitear en el árbol no es de esta iteración y sólo cubre el realista).
+
+**Resumen:**
+1. Mejoró: el personaje 2D tiene línea limpia, sombreado en 2 tonos, extremidades con volumen y squash & stretch, nítido en primeros planos.
+2. Sin frames oscuros; QA objetiva igual que antes (34/40 por los planos de órgano); suites en verde.
+3. Siguiente paso: órganos con material húmedo/translúcido integrado con la luz cinematográfica (pendiente 7).

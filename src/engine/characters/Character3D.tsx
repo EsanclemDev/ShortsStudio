@@ -25,6 +25,7 @@ import {
   getCharacterPose,
   type CharacterAction,
 } from "../animations/characterAnimations";
+import { squashStretch } from "./SquashStretch";
 
 type Character3DProps = {
   action?: CharacterAction;
@@ -70,8 +71,11 @@ export const Character3D: React.FC<Character3DProps> = ({
     ...characterProps
   } = getCharacterPose(action, time, workout);
 
-  const textureWidth = 1008;
-  const textureHeight = 1320;
+  // Estilo limpio: textura al doble (sin pixelar en primeros planos) y squash & stretch del bote vertical.
+  const clean = appearance?.lineStyle === "clean";
+  const squash = clean ? squashStretch((t) => getCharacterPose(action, t, workout).offsetY, time) : { sx: 1, sy: 1 };
+  const textureWidth = clean ? 2016 : 1008;
+  const textureHeight = clean ? 2640 : 1320;
 
   const canvas = useMemo(() => {
     const element = document.createElement("canvas");
@@ -80,7 +84,7 @@ export const Character3D: React.FC<Character3DProps> = ({
     element.height = textureHeight;
 
     return element;
-  }, []);
+  }, [textureWidth, textureHeight]);
 
   const texture = useMemo(() => {
     const result = new THREE.CanvasTexture(canvas);
@@ -226,7 +230,7 @@ export const Character3D: React.FC<Character3DProps> = ({
       <mesh
         position={[
           0,
-          size * 0.5 - 0.45 - offsetY * 0.004,
+          size * 0.5 - 0.45 - offsetY * 0.004 + (squash.sy - 1) * size * 0.45 * scale,   // los pies se quedan en el suelo al aplastar
           0,
         ]}
         rotation={[
@@ -234,7 +238,7 @@ export const Character3D: React.FC<Character3DProps> = ({
           0,
           -THREE.MathUtils.degToRad(rotation),
         ]}
-        scale={[scale, scale, 1]}
+        scale={[scale * squash.sx, scale * squash.sy, 1]}
         castShadow={false}
       >
         <planeGeometry args={[planeWidth, size]} />

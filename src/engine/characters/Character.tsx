@@ -24,6 +24,8 @@ export type CharacterAppearance = {
   skinColor?: string;
   hairColor?: string;
   hairStyle?: "spiky" | "short";
+  /** 2D: sticker (por defecto, halo blanco y textura de cera) o clean (línea de tinta limpia y sombreado en 2 tonos). */
+  lineStyle?: "sticker" | "clean";
 };
 export type CharacterProps = {
   appearance?: CharacterAppearance;
@@ -50,6 +52,8 @@ objectOffsetX?: number;
 objectOffsetY?: number;
 bottleOpen?: boolean;
 };
+
+const SHADE = "#2b1d5c";   // sombra fría (violeta) mezclada al 30 %: el segundo tono
 
 export const Character: React.FC<CharacterProps> = ({
   appearance = {},
@@ -85,7 +89,8 @@ bottleOpen = false,
   const blue = appearance.shortsColor ?? "#1464ff";
   const yellow = appearance.shoeColor ?? "#ffda00";
 
-  const sticker = {
+  const clean = appearance.lineStyle === "clean";
+  const sticker = clean ? {} : {
     stroke: "#ffffff",
     strokeWidth: 26,
     strokeLinejoin: "round" as const,
@@ -95,10 +100,34 @@ bottleOpen = false,
 
   const outline = {
     stroke: ink,
-    strokeWidth: 9,
+    strokeWidth: clean ? 7 : 9,
     strokeLinejoin: "round" as const,
     strokeLinecap: "round" as const,
   };
+  // Sombreado cel en 2 tonos: la forma en tono de sombra y encima la misma forma desplazada hacia la luz (arriba-izquierda), recortada a sí misma.
+  const cel = (id: string, shape: (p: React.SVGProps<SVGPathElement & SVGEllipseElement>) => React.ReactElement, fill: string, dx = -16, dy = -12) => clean ? (
+    <g>
+      <clipPath id={id}>{shape({})}</clipPath>
+      <g clipPath={`url(#${id})`}>
+        {shape({ fill })}
+        {shape({ fill: SHADE, opacity: 0.3 })}
+        {shape({ fill, transform: `translate(${dx} ${dy})` })}
+      </g>
+      {shape({ fill: "none", ...outline })}
+    </g>
+  ) : null;
+  // Extremidad: tinta exterior y piel interior en clean; palo de tinta con halo blanco en sticker.
+  const limb = (d: string, w: number, m: number) => clean ? (
+    <>
+      <path d={d} stroke={ink} strokeWidth={w + 22 + m} strokeLinecap="round" fill="none" />
+      <path d={d} stroke={skin} strokeWidth={w + 8 + m} strokeLinecap="round" fill="none" />
+    </>
+  ) : (
+    <>
+      <path d={d} stroke="white" strokeWidth={w + 20 + m} strokeLinecap="round" fill="none" />
+      <path d={d} stroke={ink} strokeWidth={w + m} strokeLinecap="round" fill="none" />
+    </>
+  );
 
   const shoe =
     "M -15 -12 Q -35 -22 -42 8 " +
@@ -167,21 +196,7 @@ bottleOpen = false,
         rotate(${legAngle})`}
     >
       {/* Muslo */}
-      <path
-        d={`M 0 0 L ${side * 12} 95`}
-        stroke="white"
-        strokeWidth={36 + 42 * legs}
-        strokeLinecap="round"
-        fill="none"
-      />
-
-      <path
-        d={`M 0 0 L ${side * 12} 95`}
-        stroke={ink}
-        strokeWidth={16 + 42 * legs}
-        strokeLinecap="round"
-        fill="none"
-      />
+      {limb(`M 0 0 L ${side * 12} 95`, 16, 42 * legs)}
 
       {legs > 0 && <path d={`M 0 0 L ${side * 12} 95`} stroke={skin} strokeWidth={Math.max(0, 42 * legs - 2)} strokeLinecap="round" fill="none" />}
       {/* Rodilla y pantorrilla */}
@@ -189,21 +204,7 @@ bottleOpen = false,
         transform={`translate(${side * 12} 95)
           rotate(${kneeAngle})`}
       >
-        <path
-          d={`M 0 0 L ${side * 13} 95`}
-          stroke="white"
-          strokeWidth={36 + 30 * legs}
-          strokeLinecap="round"
-          fill="none"
-        />
-
-        <path
-          d={`M 0 0 L ${side * 13} 95`}
-          stroke={ink}
-          strokeWidth={16 + 30 * legs}
-          strokeLinecap="round"
-          fill="none"
-        />
+        {limb(`M 0 0 L ${side * 13} 95`, 16, 30 * legs)}
 
         {legs > 0 && <path d={`M 0 0 L ${side * 13} 95`} stroke={skin} strokeWidth={Math.max(0, 30 * legs - 2)} strokeLinecap="round" fill="none" />}
         {/* Zapatilla */}
@@ -212,9 +213,10 @@ bottleOpen = false,
             rotate(${-(legAngle + kneeAngle) * 0.5})
             scale(${-side} 1)`}
         >
+          {clean ? cel(`shoe${side}`, (p) => <path d={shoe} {...p} />, yellow, 16 * side, -10) : <>
           <path d={shoe} fill={yellow} {...sticker} />
           <path d={shoe} fill={yellow} {...outline} />
-          <path d={shoe} fill="url(#crayon)" />
+          <path d={shoe} fill="url(#crayon)" /></>}
 
           <path
             d="M -80 39 Q -20 53 35 32"
@@ -238,14 +240,16 @@ bottleOpen = false,
 
 
       {/* Pantalón */}
+      {clean ? cel("shorts", (p) => <path d={shorts} {...p} />, blue) : <>
       <path d={shorts} fill={blue} {...sticker} />
       <path d={shorts} fill={blue} {...outline} />
-      <path d={shorts} fill="url(#crayon)" />
+      <path d={shorts} fill="url(#crayon)" /></>}
 
       {/* Camiseta */}
+      {clean ? cel("shirt", (p) => <path d={shirt} {...p} />, red) : <>
       <path d={shirt} fill={red} {...sticker} />
       <path d={shirt} fill={red} {...outline} />
-      <path d={shirt} fill="url(#crayon)" />
+      <path d={shirt} fill="url(#crayon)" /></>}
 
       {muscle > 0 && (
         <g fill="none" stroke={ink} strokeLinecap="round" strokeLinejoin="round" opacity={muscle * .85}>
@@ -265,6 +269,7 @@ bottleOpen = false,
 
       {/* Cabeza */}
       <g transform={`rotate(${headTilt} 300 340)`}>
+        {clean ? cel("head", (p) => <ellipse cx="300" cy="220" rx="160" ry="145" {...p} />, skin, -22, -14) : <>
         <ellipse
           cx="300"
           cy="220"
@@ -289,16 +294,17 @@ bottleOpen = false,
           rx="154"
           ry="139"
           fill="url(#crayon)"
-        />
+        /></>}
 
         <ellipse cx="300" cy="220" rx="154" ry="139" fill="#ef3030" opacity={flush * 0.88} />
         {flush > 0.45 && (
           <path d="M 412 170 Q 389 205 410 211 Q 431 205 412 170 Z" fill="#7dd3fc" stroke="#111" strokeWidth={3} opacity={Math.min(1, (flush - 0.45) * 3)} />
         )}
         {/* Pelo */}
+        {clean ? cel("hair", (p) => <path d={hair} {...p} />, appearance.hairColor ?? "#2a2320", -12, -10) : <>
         <path d={hair} fill={appearance.hairColor ?? ink} {...sticker} />
         <path d={hair} fill={appearance.hairColor ?? ink} {...outline} />
-        <path d={hair} fill="url(#crayon)" />
+        <path d={hair} fill="url(#crayon)" /></>}
 
         {/* Cejas */}
         <path
@@ -395,21 +401,7 @@ bottleOpen = false,
         rotate(${armAngle})`}
     >
       {/* Brazo superior */}
-      <path
-        d={`M 0 0 L ${side * 65} 80`}
-        stroke="white"
-        strokeWidth={34 + 35 * muscle}
-        strokeLinecap="round"
-        fill="none"
-      />
-
-      <path
-        d={`M 0 0 L ${side * 65} 80`}
-        stroke={ink}
-        strokeWidth={14 + 35 * muscle}
-        strokeLinecap="round"
-        fill="none"
-      />
+      {limb(`M 0 0 L ${side * 65} 80`, 14, 35 * muscle)}
 
       {muscle > 0 && <path d={`M 0 0 L ${side * 65} 80`} stroke={skin} strokeWidth={Math.max(0, 35 * muscle - 2)} strokeLinecap="round" fill="none" />}
       {/* Codo */}
@@ -418,21 +410,7 @@ bottleOpen = false,
           rotate(${elbowAngle})`}
       >
         {/* Antebrazo */}
-        <path
-          d={`M 0 0 L ${-side * 30} 70`}
-          stroke="white"
-          strokeWidth={34 + 35 * muscle}
-          strokeLinecap="round"
-          fill="none"
-        />
-
-        <path
-          d={`M 0 0 L ${-side * 30} 70`}
-          stroke={ink}
-          strokeWidth={14 + 35 * muscle}
-          strokeLinecap="round"
-          fill="none"
-        />
+        {limb(`M 0 0 L ${-side * 30} 70`, 14, 35 * muscle)}
 
         {muscle > 0 && <path d={`M 0 0 L ${-side * 30} 70`} stroke={skin} strokeWidth={Math.max(0, 26 * muscle - 2)} strokeLinecap="round" fill="none" />}
         {/* Mano */}
@@ -461,7 +439,7 @@ bottleOpen = false,
             </g>
           )}
           <g transform={`scale(${side} 1)`}>
-            <Hand gesture={gesture} />
+            <Hand gesture={gesture} clean={clean} skin={skin} />
           </g>
         </g>
       </g>
