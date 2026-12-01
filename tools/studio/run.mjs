@@ -35,7 +35,7 @@ function args(argv) {
   return o;
 }
 
-const paths = job => ({ out: path.join(ROOT, job.outDir), script: job.script && path.join(ROOT, job.script), audio: path.join(ROOT, 'public/audio/claude-studio', job.slug) });
+const paths = job => ({ out: path.resolve(ROOT, job.outDir), script: job.script && path.join(ROOT, job.script), audio: path.join(ROOT, 'public/audio/claude-studio', job.slug) });
 function narrationOf(script) { return script.beats.map(b => b.text).join(' '); }
 function voiceCached(job) {   // misma huella que build.mjs → voice()
   const s = readJson(paths(job).script), meta = path.join(paths(job).audio, 'voice.json');
@@ -136,27 +136,35 @@ function score(job, kind, o) {
   return stop(job, `${kind} ${value}/100 (mínimo ${gate.min}, objetivo ${gate.target})`);
 }
 
-function publish(job, o) {
-  if (job.state !== 'seo' || job.stages.seo?.status !== 'done') throw Error('Publicar requiere SEO hecho (estado: ' + job.state + ')');
+export function publish(job, o, run = sh) {
+  const retry = job.state === 'scheduled' && job.stages.publish?.status === 'partial';   // reintento: sólo lo que falló
+  if (!retry && (job.state !== 'seo' || job.stages.seo?.status !== 'done')) throw Error('Publicar requiere SEO hecho (estado: ' + job.state + ')');
   if (!o.confirm && !o['dry-run']) throw Error('Indica --dry-run o --confirm');
   if (!!o.at === !!o.now) throw Error('Indica --at <ISO> o --now');
   const dry = !!o['dry-run'], out = job.outDir, P = paths(job), plats = studio.channel(job.channel).formats[job.format].platforms;
   const has = f => fs.existsSync(path.join(P.out, f));
-  if (plats.includes('youtube') && !has('youtube-publication.json')) {   // idempotente: el ledger de la plataforma manda
-    sh('npx', ['tsx', 'tools/social/publish.ts', out, '--confirm'], { dry });
-    if (o.at) sh('npx', ['tsx', 'tools/social/schedule.ts', out, '--at=' + o.at, '--confirm'], { dry });
-    else sh('npx', ['tsx', 'tools/social/visibility.ts', out, 'public', '--confirm'], { dry });
-  }
-  if (plats.includes('instagram') && !has('instagram-publication.json') && !has('instagram-schedule.json'))
-    sh('node', ['tools/social/instagram/cli.mjs', o.at ? 'schedule' : 'publish', out, ...(o.at ? ['--at=' + o.at] : []), '--confirm'], { dry });
-  if (plats.includes('tiktok') && !has('tiktok-publication.json')) sh('npx', ['tsx', 'tools/social/tiktok/cli.ts', 'publish', out, '--confirm'], { dry });
+  const steps = {   // idempotente: el ledger de la plataforma manda
+    youtube: () => { if (has('youtube-publication.json')) return;
+      run('npx', ['tsx', 'tools/social/publish.ts', out, '--confirm'], { dry });
+      if (o.at) run('npx', ['tsx', 'tools/social/schedule.ts', out, '--at=' + o.at, '--confirm'], { dry });
+      else run('npx', ['tsx', 'tools/social/visibility.ts', out, 'public', '--confirm'], { dry }); },
+    instagram: () => { if (!has('instagram-publication.json') && !has('instagram-schedule.json'))
+      run('node', ['tools/social/instagram/cli.mjs', o.at ? 'schedule' : 'publish', out, ...(o.at ? ['--at=' + o.at] : []), '--confirm'], { dry }); },
+    tiktok: () => { if (!has('tiktok-publication.json')) run('npx', ['tsx', 'tools/social/tiktok/cli.ts', 'publish', out, '--confirm'], { dry }); },
+  };
+  const errors = {};
+  for (const p of plats) { try { steps[p]?.(); } catch (e) { errors[p] = String(e.message).slice(0, 500); } }
   if (dry) return stop(job, '[dry-run] publicación');
-  J.transition(job, 'scheduled', { by: o.by ?? 'claude', note: o.at ? 'programado ' + o.at : 'publicado ya' });
-  reconcile(job); return stop(job, 'Publicación lanzada');
+  const failed = Object.keys(errors);
+  J.stage(job, 'publish', { status: failed.length ? 'partial' : 'done', errors, pending: failed });
+  if (job.state === 'seo') J.transition(job, 'scheduled', { by: o.by ?? 'claude', note: (o.at ? 'programado ' + o.at : 'publicado ya') + (failed.length ? ' (parcial, fallan: ' + failed.join(',') + ')' : '') });
+  reconcile(job); stop(job, failed.length ? 'Publicación parcial; reintenta: ' + failed.join(', ') : 'Publicación lanzada');
+  if (failed.length) throw Error('Publicación parcial, fallan: ' + failed.map(p => `${p} (${errors[p].slice(0, 120)})`).join('; '));
+  return job;
 }
 
 // Lee los ledgers de cada plataforma (fuente de verdad) y actualiza la ficha.
-function reconcile(job) {
+export function reconcile(job) {
   const P = paths(job), rd = f => { try { return readJson(path.join(P.out, f)); } catch { return null; } };
   const yt = rd('youtube-publication.json'), ig = rd('instagram-publication.json'), igq = rd('instagram-schedule.json'), tt = rd('tiktok-publication.json');
   const pubs = {};
@@ -167,6 +175,7 @@ function reconcile(job) {
   job.publications = pubs;
   const plats = studio.channel(job.channel).formats[job.format].platforms;
   const done = plats.every(p => ['published', 'inbox'].includes(pubs[p]?.state));
+  if (job.state === 'seo' && Object.keys(pubs).length) J.transition(job, 'scheduled', { by: 'reconcile', note: 'ledgers de publicación presentes' });   // ficha atascada tras publicación parcial
   if (job.state === 'scheduled' && done) J.transition(job, 'published', { by: 'reconcile' });
   return job;
 }

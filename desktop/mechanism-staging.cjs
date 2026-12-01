@@ -245,8 +245,13 @@ function cameraOutside(scene,subject,raw={},catalog=[]){const comp=componentOf(s
  const c=scene.camera??{},keys=[c.position,...(c.tracks??[]).filter(t=>t.property==='position').flatMap(t=>t.keyframes.map(k=>k.value))].filter(isVec);
  const segs=keys.length>1?keys.slice(1).flatMap((b,j)=>Array.from({length:11},(_,s)=>add(keys[j],mul(sub(b,keys[j]),s/10)))):keys;return segs.every(p=>!inside(p,box));}
 /** Puntos (esquinas por pieza) del componente en mundo, con la misma transformación que GeneratedEntity. */
-function componentWorldPoints(e,raw={},catalog=[],{time=null}={}){const comp=componentOf(e,raw,catalog);if(!comp?.parts?.length)return null;const byId=new Map(comp.parts.map(p=>[p.id,p]));
- const per=new Map(comp.parts.map(q=>[q.id,corners(localBox(q,byId))]));
+// Esquinas locales por pieza, cacheadas por contenido: encuadre y métricas las piden cientos de veces por escena.
+const LOCAL_CORNERS=new Map();
+function partCorners(comp){const key=JSON.stringify(comp.parts);let hit=LOCAL_CORNERS.get(key);
+ if(!hit){const byId=new Map(comp.parts.map(p=>[p.id,p]));hit=comp.parts.map(q=>[q.id,corners(localBox(q,byId))]);if(LOCAL_CORNERS.size>64)LOCAL_CORNERS.clear();LOCAL_CORNERS.set(key,hit);}
+ return new Map(hit);}
+function componentWorldPoints(e,raw={},catalog=[],{time=null}={}){const comp=componentOf(e,raw,catalog);if(!comp?.parts?.length)return null;
+ const per=partCorners(comp);
  // Vista en corte (MechanismRig): las piezas de carcasa se recortan por el plano; los puntos más allá se proyectan sobre él.
  const c=e.props?.mechanism?.cutaway;if(c&&time!=null){const s0=c.start??0,e0=c.end??s0+1.2,x=Math.max(0,Math.min(1,(time-s0)/Math.max(1e-6,e0-s0))),progress=c.open?1:x*x*(3-2*x);
   if(progress>0){const all=boundsOf([...per.values()].flat()),i={x:0,y:1,z:2}[c.axis??'z'],sign=c.side==='negative'?-1:1,lo=all.min[i],hi=all.max[i],cut=(sign>0?hi:lo)-sign*(hi-lo)*(c.depth??.5)*progress;
