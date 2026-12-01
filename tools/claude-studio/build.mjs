@@ -19,6 +19,7 @@ const CHANNEL = studio.channel('el-cuerpo-en-claro');
 const FPS = 30, SIZE = 3.4, MODEL = 'eleven_v4';
 // Personaje realista: piernas ×REALISTIC_LEG_SCALE (src/engine/characters/Appearance.ts) → el cuerpo de pie sube (1.45−1)·(HIP_Y−ANKLE_Y); órganos y cámara suben lo mismo.
 const REALISTIC_LEG_SCALE = 1.45, LIFT = ((REALISTIC_LEG_SCALE - 1) * (1.08 - 0.33) - 0.121) * SIZE / 3.4;   // 0.121: SOLE_DROP (RealisticShoe.ts), la suela apoya en el suelo
+const FLAT_DY = -0.4;   // el muñeco 2D tiene el pecho más bajo que el realista: la cámara baja
 const ORGAN_DY = 0.15, ORGAN_DX = 0.04;   // el pecho del torso realista queda más alto que el del cartoon para el que se calibró place()
 const ACTION = { talk: 'talk', explain: 'explain', point: 'point', think: 'explain', surprised: 'surprised', wave: 'wave', breathe: 'talk', nod: 'explain', shrug: 'surprised', thumbsUp: 'thumbsUp', flex: 'flex', bicepsCurl: 'bicepsCurl', exhausted: 'exhausted', celebrate: 'celebrate', drink: 'drink', run: 'run', walk: 'walk', climb: 'climb' };
 const EXPRESSION = { neutral: 'neutral', happy: 'happy', surprised: 'surprised', worried: 'confused', thinking: 'focused', focused: 'focused' };
@@ -66,6 +67,15 @@ function enlarge(key, pl, f) {
   return { ...pl, scale: pl.scale * f, position: pl.position.map((p, i) => p + c[i] * pl.scale * (1 - f) + (i === 2 ? (mx[2] - mn[2]) * pl.scale * (f - 1) / 2 : 0)) };
 }
 
+// Personaje 2D (Character3D, SVG viewBox -120,-50,840,1100): órganos dentro del pecho dibujado, por delante del plano. Mismo cálculo que placeOrgan (src/engine/anatomy/AnatomicalPlacement.ts), ampliado a todos los órganos del torso.
+const FLAT = { brain: ['head', .5, .40, .80, .65], lungs: ['torso', .5, .40, .62, .30], heart: ['torso', .55, .32, .26, .26], diaphragm: ['torso', .5, .52, .80, .10], stomach: ['torso', .62, .60, .36, .28], kidneys: ['torso', .5, .66, .70, .22], intestines: ['torso', .5, .82, .70, .30] };
+function placeFlat(key) {
+  const [region, u, v, fw, fh] = FLAT[key], r = region === 'head' ? { x: 140, y: 75, w: 320, h: 290 } : { x: 200, y: 340, w: 200, h: 220 };
+  const unit = SIZE / 1100, [mn, mx] = BOUNDS[key], dim = mx.map((n, i) => n - mn[i]), c = mx.map((n, i) => (n + mn[i]) / 2);
+  const scale = 2.2 * Math.min(r.w * unit * fw / dim[0], r.h * unit * fh / dim[1]);   // 2,2: la región calibrada es más pequeña que la camiseta visible
+  const target = [(r.x + u * r.w - 300) * unit, SIZE * .5 - .45 + (500 - r.y - v * r.h) * unit, dim[2] * scale / 2 + .05];
+  return { position: target.map((n, i) => n - c[i] * scale), scale };
+}
 const T = t => Math.floor(t * 1000) / 1000;
 // Plano con acercamiento; si dura más de 4,5 s, corte seco a mitad a un contraplano más cerrado del otro lado (ritmo ~4 s por plano).
 // El cerebro dentro de la cabeza asoma por el cráneo; como los órganos del torso, se muestra flotando junto a la sien, como un inserto.
@@ -86,7 +96,7 @@ const shot = (from, to, lookAt, d) => {
 
 export function compose(script, words, audioBase) {
   const times = beatTimes(script.beats, words);
-  const long = script.format === 'long';   // vídeo horizontal 16:9 para YouTube (no Short)
+  const long = script.format === 'long', flat = script.estilo === '2d';   // flat: muñeco 2D (cartoon2d) con los mismos planos   // vídeo horizontal 16:9 para YouTube (no Short)
   const fmt = CHANNEL.formats[long ? 'long' : 'short'], L = studio.layout(fmt.aspect, fmt.platforms);   // zonas seguras de las plataformas destino (studio/safe-zones.json)
   const duration = Math.ceil((words.at(-1).endMs / 1000 + 0.8) * FPS) / FPS;
   const scenes = script.beats.map((beat, i) => {
@@ -98,10 +108,15 @@ export function compose(script, words, audioBase) {
     const off = script.narrador === 'off', OFF = { talk: 'idle', explain: 'point' };
     const action = off ? (OFF[ACTION[b.action] ?? 'talk'] ?? ACTION[b.action]) : ACTION[b.action] ?? 'talk';
     const moving = ['climb', 'run', 'walk'].includes(action);
+    const act2d = a => ['reach', 'tickle', 'selfTickle', 'laugh', 'think', 'explain', 'point'].includes(a) ? (off ? 'idle' : 'talk') : a;   // en 2D la mano que señala se lee como otro gesto
     // de frente, el paso alto se acorta y no se lee: tres cuartos de perfil, salvo con órganos (se colocan de frente)
     // al subir, el personaje realista sube escalones que ascienden hacia donde mira: casi de perfil para que no le tapen los pies
     const facing = moving && !b.organ ? (action === 'climb' ? 1.3 : 0.7) * (i % 2 ? -1 : 1) : 0;
-    const presenter = {
+    const presenter = flat ? {
+      id: 'presenter', type: 'character', start: 0,
+      props: { visualStyle: 'cartoon2d', action: act2d(action), size: SIZE, position: [0, 0, 0] },
+      tracks: [{ property: 'action', keyframes: [{ time: 0, value: act2d(action) }, ...(d > 3 && !moving ? [{ time: d / 2, value: act2d(action) === 'idle' ? 'thumbsUp' : 'idle', easing: 'step' }] : [])] }],
+    } : {
       id: 'presenter', type: 'character', start: 0,
       props: { visualStyle: 'cartoon3d', action, ...(b.posture ? { posture: b.posture } : {}), ...(b.reps ? { postureCycle: { from: 'stand', to: b.posture ?? 'squat', period: b.reps } } : {}), expression: EXPRESSION[b.expression] ?? 'neutral', facing, size: SIZE, position: [0, 0, 0],
         appearance: { realism: 'realistic', age: 'adult', build: 'average', hairStyle: 'short', facialHair: 'none', legwear: 'pants', shirtColor: '#DC2626', outfitColor: '#DC2626' } },
@@ -120,7 +135,7 @@ export function compose(script, words, audioBase) {
     let camera;
     // agachado/sentado la cabeza baja ~0,9; con cifra en pantalla se deja hueco arriba bajando al sujeto en el encuadre
     const dy = ({ squat: -0.9, kneel: -0.8, sit: -0.9, hinge: -0.5, lie: -1.6 }[b.posture] ?? 0) * (b.reps ? 0.5 : 1), top = b.figure || (i === 0 && b.posture) ? 0.35 : 0;
-    const side = [0, 0.9, -0.9][i % 3];   // alterna ángulo entre escenas para que no se repita el plano
+    const side = [0, 0.9, -0.9][i % 3] * (flat ? 0.3 : 1);   // el 2D es un plano: de lado se deforma   // alterna ángulo entre escenas para que no se repita el plano
     if (b.organ && b.posture && b.posture !== 'stand') {
       // shortcut: place() coloca órganos para el personaje de pie; en otras posturas flotarían. Mejorar anclando al torso del rig.
       console.warn(`beat ${i + 1}: órgano omitido por postura ${b.posture}`); b = { ...b, organ: null };
@@ -129,7 +144,7 @@ export function compose(script, words, audioBase) {
       // organ admite uno o varios (p. ej. ["lungs","diaphragm"]); la animación pedida se aplica al último (el protagonista)
       const organs = [b.organ].flat();
       organs.forEach((o, k) => entities.push({ id: 'organ-' + o, type: 'anatomy', start: Math.min(0.3, d / 4),
-        props: { type: o, animation: (k === organs.length - 1 && b.organAnimation) || ANIM[o] || 'float', ...(o === 'brain' ? brainFront() : enlarge(o, place(o, [0, 0, 0], SIZE), GROW[o] ?? 1.5)) } }));
+        props: { type: o, animation: (k === organs.length - 1 && b.organAnimation) || ANIM[o] || 'float', ...(flat ? placeFlat(o) : o === 'brain' ? brainFront() : enlarge(o, place(o, [0, 0, 0], SIZE), GROW[o] ?? 1.5)) } }));
       // primer plano del órgano sobre el torso; el sujeto queda en la mitad superior, libre de la franja de subtítulos
       camera = shot([side * 0.22, 2.5 + dy, 5.3], [side * 0.14, 2.45 + dy, 4.6], [0, (i === 0 ? 2.45 : 2.05) + dy + top, 0], d);   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
     } else if (moving) {
@@ -140,9 +155,10 @@ export function compose(script, words, audioBase) {
     // 16:9: la cámara se desplaza a la derecha (sin girar) y el personaje queda en el tercio izquierdo
     if (long) camera = { ...camera, position: camera.position.map((v, k) => k ? v : v + 1.6), lookAt: camera.lookAt.map((v, k) => k ? v : v + 1.6),
       tracks: camera.tracks.map(t => ({ ...t, keyframes: t.keyframes.map(f => ({ ...f, value: f.value.map((v, k) => k ? v : v + 1.6) })) })) };
-    camera = { ...camera, position: camera.position.map((v, k) => k === 1 ? v + LIFT : v), lookAt: camera.lookAt.map((v, k) => k === 1 ? v + LIFT : v),
-      tracks: camera.tracks.map(t => ({ ...t, keyframes: t.keyframes.map(f => ({ ...f, value: Array.isArray(f.value) ? f.value.map((v, k) => k === 1 ? v + LIFT : v) : f.value })) })) };
-    for (const e of entities) if (e.type === 'anatomy' && e.props.position) e.props.position = e.props.position.map((v, k) => k === 1 ? v + LIFT + ORGAN_DY : k === 0 ? v + ORGAN_DX : v);
+    const up = flat ? FLAT_DY : LIFT;
+    camera = { ...camera, position: camera.position.map((v, k) => k === 1 ? v + up : v), lookAt: camera.lookAt.map((v, k) => k === 1 ? v + up : v),
+      tracks: camera.tracks.map(t => ({ ...t, keyframes: t.keyframes.map(f => ({ ...f, value: Array.isArray(f.value) ? f.value.map((v, k) => k === 1 ? v + up : v) : f.value })) })) };
+    if (!flat) for (const e of entities) if (e.type === 'anatomy' && e.props.position) e.props.position = e.props.position.map((v, k) => k === 1 ? v + LIFT + ORGAN_DY : k === 0 ? v + ORGAN_DX : v);
     const scene = { id: 'scene-' + (i + 1), start: Math.round(start * 1000) / 1000, end: Math.round(end * 1000) / 1000, presentation: 'clean', look: 'cinematic',
       accent: ACCENT[i % ACCENT.length], environment: 'studio', camera,
       transition: { type: 'cut', durationInFrames: 1 }, entities };
@@ -166,6 +182,7 @@ export function compose(script, words, audioBase) {
 if (process.argv[1] === import.meta.filename) {
   const file = process.argv[2];
   const script = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (process.argv.includes('--2d')) script.estilo = '2d';
   const audioBase = 'audio/claude-studio/' + script.slug;
   const dir = path.join(ROOT, 'public', audioBase);
   fs.mkdirSync(dir, { recursive: true });
@@ -173,7 +190,7 @@ if (process.argv[1] === import.meta.filename) {
   const lip = path.join(dir, 'lipsync.json');
   if (!fs.existsSync(lip)) execFileSync(path.join(ROOT, '.venv/Scripts/python.exe'), [path.join(ROOT, 'tools/audio/generate_lipsync.py'), path.join(dir, 'voice.mp3'), '-o', lip, '--fps', String(FPS)], { stdio: 'inherit' });
   const video = compose(script, words, audioBase);
-  const out = path.join(ROOT, 'tools/claude-studio/out', script.slug);
+  const out = path.join(ROOT, 'tools/claude-studio/out', script.slug + (script.estilo === '2d' ? '-2d' : ''));
   fs.mkdirSync(out, { recursive: true });
   const props = path.join(out, 'props.json');
   fs.writeFileSync(props, JSON.stringify({ video }, null, 2));
