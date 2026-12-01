@@ -54,14 +54,14 @@ export const Lungs3D: React.FC<OrganModelProps> = ({
         </group>
       ))}
 
-      {/* Trachea */}
-      <mesh position={[0, 2, 0.25]}>
-        <cylinderGeometry args={[0.13, 0.15, 0.75, 24]} />
+      {/* Trachea: long enough to reach the larynx when the lungs overlay a character */}
+      <mesh position={[0, 2.275, 0.25]}>
+        <cylinderGeometry args={[0.13, 0.15, 1.3, 24]} />
         <AnatomyMaterial color="#d6b6a8" />
       </mesh>
 
       {/* Tracheal rings */}
-      {Array.from({ length: 8 }, (_, index) => (
+      {Array.from({ length: 14 }, (_, index) => (
         <mesh
           key={index}
           position={[0, 1.67 + index * 0.09, 0.25]}
