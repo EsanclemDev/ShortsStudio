@@ -13,7 +13,7 @@ const out = path.join(ROOT, 'tools/claude-studio/out', slug);
 const master = path.join(out, 'video.master.mp4'), video = path.join(out, 'video.mp4');
 const run = (cmd, args) => execFileSync(cmd, args, { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32' && cmd === 'npx' });
 
-run('npx', ['remotion', 'render', 'src/index.ts', 'ConfigurableVideo', master, '--props', path.join(out, 'props.json'), '--concurrency=2']);
+run('npx', ['remotion', 'render', 'src/index.ts', 'ConfigurableVideo', master, '--props', path.join(out, 'props.json'), '--concurrency=4']);
 run('ffmpeg', ['-v', 'error', '-y', '-i', master, '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-color_range', 'tv',
   '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-crf', '18', '-preset', 'medium',
   '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-movflags', '+faststart', video]);
