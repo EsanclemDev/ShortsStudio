@@ -9,19 +9,21 @@ const ji=args.indexOf('--jobs');const jobs=ji<0?Math.max(2,availableParallelism(
 if(!(jobs>=1)||args.some((a,i)=>a!=='--fail-fast'&&a!=='--jobs'&&i!==ji+1)) {console.error('Usage: node tools/check.mjs [--fail-fast] [--jobs N]');process.exit(2);}
 const failFast=args.includes('--fail-fast');
 const tests=['smoke','provider-smoke','script-smoke','script-format-smoke','director-smoke','repair-smoke','normalizer-smoke','quality-smoke','track-normalizer-smoke','quality-regression-smoke','scene-repair-smoke','component-contract-smoke','component-builder-smoke','component-geometry-smoke','component-animation-smoke','component-registry-smoke','component-spatial-smoke','scene-composition-smoke','deterministic-repair-smoke','body-posture-smoke','lift-stretch-smoke','locomotion-smoke','body-effects-smoke','joint-anatomy-smoke','character-continuity-smoke','timeline-boundary-smoke','retention-direction-smoke','figure-direction-smoke','render-layers-smoke','mechanism-smoke','mechanism-assembly-smoke','camera-continuity-smoke','posture-cycle-smoke','climb-smoke','cinematic-look-smoke','realistic-material-smoke','sculpted-torso-smoke','realistic-hand-smoke','action-blend-smoke','realistic-shoe-smoke','realistic-face-smoke','camera-inertia-smoke','clean-2d-smoke','organ-wet-material-smoke','realistic-poses-smoke'];
-const steps=[{name:'TypeScript',args:['tsc','--noEmit']},...tests.map(t=>({name:t,file:`tools/ai/${t}.ts`,args:['--yes','tsx',`tools/ai/${t}.ts`]}))];
+const steps=[{name:'TypeScript',native:true,args:['node_modules/typescript/bin/tsc','--noEmit']},...tests.map(t=>({name:t,file:`tools/ai/${t}.ts`,native:true,args:['--import','tsx',`tools/ai/${t}.ts`]}))];
 steps.push({name:'visual-qa-smoke',file:'tools/ai/visual-check.mjs',args:['tools/ai/visual-check.mjs','--self-test'],native:true});
 steps.push({name:'multimodal-review-smoke',file:'tools/ai/visual-review.mjs',args:['tools/ai/visual-review.mjs','--self-test'],native:true});
 steps.push({name:"creative-context-smoke",file:"tools/ai/creative-context.mjs",args:["tools/ai/creative-context.mjs","--self-test"],native:true});
-steps.push({name:'creative-intelligence-smoke',file:'tools/ai/creative-intelligence-smoke.ts',args:['--yes','tsx','tools/ai/creative-intelligence-smoke.ts']});
-steps.push({name:'visual-beat-compiler-smoke',file:'tools/ai/visual-beat-compiler-smoke.ts',args:['--yes','tsx','tools/ai/visual-beat-compiler-smoke.ts']});
+steps.push({name:'creative-intelligence-smoke',file:'tools/ai/creative-intelligence-smoke.ts',native:true,args:['--import','tsx','tools/ai/creative-intelligence-smoke.ts']});
+steps.push({name:'visual-beat-compiler-smoke',file:'tools/ai/visual-beat-compiler-smoke.ts',native:true,args:['--import','tsx','tools/ai/visual-beat-compiler-smoke.ts']});
 steps.push({name:'repair-retry-smoke',file:'tools/ai/repair-retry-smoke.mjs',args:['tools/ai/repair-retry-smoke.mjs'],native:true});
-steps.push({name:'social-schema-smoke',file:'tools/social/social-smoke.ts',args:['--yes','tsx','tools/social/social-smoke.ts']});
-steps.push({name:'social-management-smoke',file:'tools/social/management-smoke.ts',args:['--yes','tsx','tools/social/management-smoke.ts']});
-steps.push({name:'tiktok-recovery-smoke',file:'tools/social/tiktok/smoke.ts',args:['--yes','tsx','tools/social/tiktok/smoke.ts']});
-steps.push({name:'script-shape-smoke',file:'tools/ai/script-shape-smoke.ts',args:['--yes','tsx','tools/ai/script-shape-smoke.ts']});
-steps.push({name:'appearance-muscle-smoke',file:'tools/ai/appearance-muscle-smoke.ts',args:['--yes','tsx','tools/ai/appearance-muscle-smoke.ts']});
+steps.push({name:'social-schema-smoke',file:'tools/social/social-smoke.ts',native:true,args:['--import','tsx','tools/social/social-smoke.ts']});
+steps.push({name:'social-management-smoke',file:'tools/social/management-smoke.ts',native:true,args:['--import','tsx','tools/social/management-smoke.ts']});
+steps.push({name:'tiktok-recovery-smoke',file:'tools/social/tiktok/smoke.ts',native:true,args:['--import','tsx','tools/social/tiktok/smoke.ts']});
+steps.push({name:'script-shape-smoke',file:'tools/ai/script-shape-smoke.ts',native:true,args:['--import','tsx','tools/ai/script-shape-smoke.ts']});
+steps.push({name:'appearance-muscle-smoke',file:'tools/ai/appearance-muscle-smoke.ts',native:true,args:['--import','tsx','tools/ai/appearance-muscle-smoke.ts']});
 steps.push({name:'instagram-smoke',file:'tools/social/instagram/smoke.mjs',args:['tools/social/instagram/smoke.mjs'],native:true});
+// Los más lentos primero para que el pool no los deje al final.
+const slow=['TypeScript','mechanism-smoke','social-management-smoke'];const rank=s=>{const i=slow.indexOf(s.name);return i<0?0:slow.length-i;};steps.sort((a,b)=>rank(b)-rank(a));
 const results=new Array(steps.length);const started=Date.now();
 function run(s){return new Promise(done=>{
  const start=Date.now();const fin=(status,output,exitCode)=>done({name:s.name,status,exitCode,durationMs:Date.now()-start,output});
