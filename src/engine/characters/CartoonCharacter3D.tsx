@@ -4,7 +4,7 @@ import {useCurrentFrame,useVideoConfig} from 'remotion';
 import {Quaternion,Vector3} from 'three';
 import type {entityProps} from '../director/schemas/EntitySchema';
 import {armTarget,solveArm,type V3} from './ArticulatedPose';
-import {PIVOT,SEAT_TOP,LIE_HEIGHT,STRETCH_POSTURES,CALF_WALL_Z,stretchHands,type Posture,type BodyPose,headCenterY,landmark,lerp3,localToUpper,upperToLocal,resolvePosture,climbStep,stairStep,STAIR,seatPose,touchPlan,defaultPostureDuration,applyStartle,startleEnvelope} from './BodyPosture';
+import {PIVOT,SEAT_TOP,LIE_HEIGHT,BENCH_TOP,STRETCH_POSTURES,CALF_WALL_Z,stretchHands,type Posture,type BodyPose,headCenterY,landmark,lerp3,localToUpper,upperToLocal,resolvePosture,climbStep,stairStep,STAIR,seatPose,touchPlan,defaultPostureDuration,applyStartle,startleEnvelope} from './BodyPosture';
 import {locomotionState,type LocomotionState} from './Locomotion';
 import {liftFrame,BAR_HALF,PLATE_X,PLATE_RADIUS,BENCH,type LiftFrame} from './LiftExercise';
 import {bodyLook,shadeColor as shade,REALISTIC_LEG_SCALE,type BodyLook} from './Appearance';
@@ -232,16 +232,28 @@ export function realisticLegs(rig:BodyPose,K:number,groundK:number,supportK:numb
  return {pose:{...rig,legs},legLift};
 }
 /** Depth the realistic trunk back lacks versus the cartoon one that defines the support contact (trunk half-depth .27·torso depth; the lathe trunk is squashed to 0.8 of its profile). */
+/**
+ * Realistic trunk and pelvis z half-depths at profile radius 1 (lathe section ×0.8): a muscular back is thicker, as wide as it grows
+ * (latissimus and trapezius with upper-body muscularity, look.chest); the glutes keep the pelvis lathe (a deeper seat would lift the
+ * supine back off its support, since the pelvis is the lowest point on the bench). Pure.
+ */
+export const realisticDepth=(look:BodyLook)=>({back:.27*look.torso[1]*.8*look.chest,pelvis:.27*look.torso[1]*.8*PELVIS_DEPTH});
+/** Realistic back depth (z) of the trunk lathe at height y (character units, upper frame). Pure. */
+export const realisticBackAt=(look:BodyLook,y:number)=>{const p=TORSO_PROFILE,v=y-TORSO_BASE,i=p.findIndex(q=>q[1]>=v);if(i<=0)return i<0?0:realisticDepth(look).back*p[0][0];const [r0,y0]=p[i-1],[r1,y1]=p[i];return realisticDepth(look).back*(r0+(r1-r0)*(v-y0)/(y1-y0));};
 export const realisticBackGap=(cartoonDepth:number,realDepth:number)=>.27*(cartoonDepth-.8*realDepth*Math.max(...TORSO_PROFILE.map(p=>p[0])));
 /** Lowest point of the realistic pelvis lathe (front and back profile lines, rotated with the posture lean about x). Pure. */
-export const realisticPelvisLow=(look:BodyLook,pose:Pick<BodyPose,'offset'|'lean'>)=>{const d=.27*look.torso[1]*.8*PELVIS_DEPTH;return Math.min(...PELVIS_PROFILE.flatMap(([r,y])=>[-1,1].map(s=>upperToLocal([0,TORSO_BASE+y,s*r*d],pose)[1])));};
+export const realisticPelvisLow=(look:BodyLook,pose:Pick<BodyPose,'offset'|'lean'>)=>{const d=realisticDepth(look).pelvis;return Math.min(...PELVIS_PROFILE.flatMap(([r,y])=>[-1,1].map(s=>upperToLocal([0,TORSO_BASE+y,s*r*d],pose)[1])));};
 /**
  * Realistic supine body on its bed (posture lie, surface h): sink of the settled trunk (lathe back line and pelvis lathe)
  * down to h, pillow height (and z of the skull's lowest point) that fills the gap under the smaller realistic head, and the bed extent along z. Pure.
  */
+/** Lowest point of the realistic supine trunk (lathe back line with its muscular depth, and pelvis) for a supine rig pose. Pure. */
+export const realisticTrunkLow=(look:BodyLook,p:Pick<BodyPose,'offset'|'lean'>)=>{const D=realisticDepth(look).back;return Math.min(realisticPelvisLow(look,p),...TORSO_PROFILE.map(([r,y])=>upperToLocal([0,TORSO_BASE+y,-r*D],p)[1]));};
+/** Sink of the realistic supine body on the bench (BENCH_TOP): its lowest back or glute point rests on the bench, whatever the muscularity. Pure. */
+export const realisticBenchGap=(look:BodyLook)=>realisticTrunkLow(look,resolvePosture('benchSupine'))-BENCH_TOP;
 export function realisticLieSupport(look:BodyLook,K:number,h=LIE_HEIGHT){
- const p=resolvePosture('lie',undefined,1,{lieHeight:h}),up={offset:p.offset,lean:p.lean},D=.27*look.torso[1],hy=headCenterY(look.head)+look.neck,a=look.headForward;
- const trunk=Math.min(realisticPelvisLow(look,p),...TORSO_PROFILE.map(([r,y])=>upperToLocal([0,TORSO_BASE+y,-r*D*.8],up)[1]));
+ const p=resolvePosture('lie',undefined,1,{lieHeight:h}),up={offset:p.offset,lean:p.lean},hy=headCenterY(look.head)+look.neck,a=look.headForward;
+ const trunk=realisticTrunkLow(look,up);
  // Skull and hair cap of the realistic head (head frame, rotated by the resting head pitch).
  const head=([[.02,0,.64,.55],[.24,-.06,.47,.55]] as const).flatMap(([cy,cz,ry,rz])=>Array.from({length:72},(_,k)=>{const f=k/72*2*Math.PI,y=(cy+ry*Math.cos(f))*look.head,z=(cz+rz*Math.sin(f))*look.head;
   return upperToLocal([0,hy+y*Math.cos(a)-z*Math.sin(a),y*Math.sin(a)+z*Math.cos(a)],up);})).reduce((m,q)=>q[1]<m[1]?q:m);
@@ -261,7 +273,7 @@ export function realisticThighRoot(look:BodyLook,pose:Pick<BodyPose,'offset'>,pe
  const d=[hip[0]-PIVOT[0]-pose.offset[0],hip[1]-PIVOT[1]-pose.offset[1]-pelvis.rise,hip[2]-PIVOT[2]-pose.offset[2]];
  const y1=d[1]*cl+d[2]*sl,z1=-d[1]*sl+d[2]*cl,qx=d[0]*cy-z1*sy,qz=d[0]*sy+z1*cy,y=y1+h+PIVOT[1]-TORSO_BASE;
  const p=PELVIS_PROFILE,i=p.findIndex(q=>q[1]>=y);if(i<=0)return {center,radius:R};
- const [r0,y0]=p[i-1],[r1,y2]=p[i],W=.49*look.torso[0]*look.chest,rx=(r0+(r1-r0)*(y-y0)/(y2-y0))*W,rz=rx/W*PELVIS_DEPTH*.27*look.torso[1]*.8;
+ const [r0,y0]=p[i-1],[r1,y2]=p[i],W=.49*look.torso[0]*look.chest,rx=(r0+(r1-r0)*(y-y0)/(y2-y0))*W,rz=rx/W*realisticDepth(look).pelvis;
  if(Math.abs(qx)>=rx)return {center,radius:R};
  const k=Math.min(.3*R,Math.max(0,R-qz-rz*Math.sqrt(1-(qx/rx)**2)+.006)/2);// .006: the shell narrows above and below the centre
  return {center:[center[0]+k*sy,center[1]-k*cy*sl,center[2]+k*cy*cl],radius:R-k};// forward = Rx(lean)·Ry(yaw)·[0,0,1]
@@ -280,7 +292,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const K=look.realistic?REALISTIC_LEG_SCALE:1,supportK=lift?.bench?1:postureWeight(x=>x==='lie',posture,postureFrom,settle);
  // Realistic lying: the trunk rests on the bed top (lieHeight) and the longer legs lie on it; the cartoon is unchanged.
  const lieH=lieHeight??LIE_HEIGHT,bed=K!==1&&!lift?.bench&&(posture==='lie'||postureFrom==='lie')?realisticLieSupport(look,K,lieH):undefined;
- const {pose,legLift}=realisticLegs(rigPose,K,groundK,supportK,LIMB_R*look.limb*look.thigh*.78,bed?bed.gap:realisticBackGap(bodyLook({...appearance,realism:undefined}).torso[1],look.torso[1]),bed?lieH:undefined),stairs=rigPose.stairs;
+ const {pose,legLift}=realisticLegs(rigPose,K,groundK,supportK,LIMB_R*look.limb*look.thigh*.78,bed?bed.gap:lift?.bench&&K!==1?realisticBenchGap(look):realisticBackGap(bodyLook({...appearance,realism:undefined}).torso[1],look.torso[1]),bed?lieH:undefined),stairs=rigPose.stairs;
  const laugh=mood==='laugh',smile=mood==='happy'||laugh,wide=mood==='surprised',confused=mood==='confused';
  // Lying at rest before a startle the eyes stay closed (asleep); the startle opens them.
  const asleep=lying&&startleK<.05&&(startleAt===undefined||clock.sceneT<startleAt)&&!expression;
@@ -331,7 +343,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    <mesh position={[0,(top-.10)/2,0]}><cylinderGeometry args={[.06,.07,top-.10,16]}/>{mat('#3f4756')}</mesh>
    <mesh position={[0,.02,0]}><cylinderGeometry args={[.28,.30,.04,28]}/>{mat('#3f4756')}</mesh>
   </group>;})()}
-  {look.realistic?<group position={[PIVOT[0]+pose.offset[0],PIVOT[1]+pose.offset[1]+pelvis.rise,PIVOT[2]+pose.offset[2]]} rotation={[pelvis.lean,pelvis.yaw,0]}>{/* Sculpted pelvis continuing the trunk lathe (same section, shallower), tilted with the trunk and yawed with the hip line. */}<mesh position={[-PIVOT[0],TORSO_BASE-PIVOT[1],-PIVOT[2]]} scale={[1,1,PELVIS_DEPTH*.27*look.torso[1]*(1+.075*breath)*.8/(.49*look.torso[0]*look.chest)]} renderOrder={ro(skinAlpha('pelvis'))}><latheGeometry args={[pelvisPoints(.49*look.torso[0]*look.chest),40]}/>{mat(shorts,skinAlpha('pelvis'))}</mesh></group>:ball(hipCenter,[.38,.24,.29],shorts,skinAlpha('pelvis'))}
+  {look.realistic?<group position={[PIVOT[0]+pose.offset[0],PIVOT[1]+pose.offset[1]+pelvis.rise,PIVOT[2]+pose.offset[2]]} rotation={[pelvis.lean,pelvis.yaw,0]}>{/* Sculpted pelvis continuing the trunk lathe (same section, shallower), tilted with the trunk and yawed with the hip line. */}<mesh position={[-PIVOT[0],TORSO_BASE-PIVOT[1],-PIVOT[2]]} scale={[1,1,realisticDepth(look).pelvis*(1+.075*breath)/(.49*look.torso[0]*look.chest)]} renderOrder={ro(skinAlpha('pelvis'))}><latheGeometry args={[pelvisPoints(.49*look.torso[0]*look.chest),40]}/>{mat(shorts,skinAlpha('pelvis'))}</mesh></group>:ball(hipCenter,[.38,.24,.29],shorts,skinAlpha('pelvis'))}
   {shown.filter(m=>m.f.region==='pelvis').map(m=>drawMuscle(m))}
   {pose.legs.map((leg,i)=>{const sign=i?1:-1;const swing=sign*legSwing;const rel=(p:V3):V3=>[p[0]-leg.hip[0],p[1]-leg.hip[1],p[2]-leg.hip[2]];
    return <group key={sign} position={leg.hip} rotation={[swing,0,0]}>
@@ -408,7 +420,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    {(()=>{const W=.49*look.torso[0]*look.chest,D=.27*look.torso[1]*(1+.075*breath),waist=.74-.1*look.def[0],a=skinAlpha('torso');
     if(a<1)return ball([0,1.645,0],[W,.575+.012*breath,D],shirt,a);
     // Realistic trunk: one sculpted lathe surface (hips, waist, rib cage, chest, rounded shoulders) with no seams between volumes.
-    if(look.realistic)return <mesh position={[0,TORSO_BASE,0]} scale={[1,1+.012*breath,D*.8/W]} renderOrder={ro(a)}><latheGeometry args={[torsoPoints(W),40]}/>{mat(shirt,a)}</mesh>;
+    if(look.realistic)return <mesh position={[0,TORSO_BASE,0]} scale={[1,1+.012*breath,realisticDepth(look).back*(1+.075*breath)/W]} renderOrder={ro(a)}><latheGeometry args={[torsoPoints(W),40]}/>{mat(shirt,a)}</mesh>;
     return <>{ball([0,1.80,0],[W,.42+.012*breath,D],shirt,a)}{ball([0,1.47,-.01],[W*waist,.40,D*.9],shirt,a)}{ball([0,1.64,0],[W*(.8-.06*look.def[0]),.36,D*.95],shirt,a)}</>;
    })()}
    {skinAlpha('torso')>=1&&look.def[0]>.05&&(()=>{
@@ -421,7 +433,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    </>;})()}
    {shown.filter(m=>m.f.space==='upper').map(m=>drawMuscle(m))}
    {[-1,1].map((sign,i)=>{const selected=sign===selSign;const arm=arms[i];return <group key={sign}>{look.realistic&&<>{taper([sign*.09,2.15,-.05],[arm.shoulder[0]*.86,arm.shoulder[1]+.04,arm.shoulder[2]-.01],.06,.1,shirt,skinAlpha('torso'))}{(d=>taper(d.a,d.b,d.ra,d.rb,shirt,skinAlpha('upperArm',sign)))(deltoidCap(arm.shoulder,arm.elbow,look.limb*look.upperArm))}</>}
-    {look.realistic?taper(arm.shoulder,arm.elbow,UPPER_ARM_RADII[0]*look.limb*look.upperArm,UPPER_ARM_RADII[1]*look.limb*look.upperArm,shirt,skinAlpha('upperArm',sign)):segment(arm.shoulder,arm.elbow,.135*look.limb*look.upperArm,shirt,skinAlpha('upperArm',sign))}{look.def[0]>.05&&<>{ball(arm.shoulder,[.17+.08*look.def[0],.15+.07*look.def[0],.17+.08*look.def[0]],shade(shirt,1.08),skinAlpha('upperArm',sign))}{segment(lerp3(arm.shoulder,arm.elbow,.35),lerp3(arm.shoulder,arm.elbow,.8),(.135+.07*look.def[0])*look.limb,shade(shirt,1.05),skinAlpha('upperArm',sign))}{segment(lerp3(arm.elbow,arm.hand,.12),lerp3(arm.elbow,arm.hand,.5),(.105+.045*look.def[0])*look.limb,skin,skinAlpha('forearm',sign))}</>}{look.realistic?taper(arm.elbow,arm.hand,.09*look.limb*look.forearm,.06*look.limb*look.forearm,skin,skinAlpha('forearm',sign)):segment(arm.elbow,arm.hand,.105*look.limb*look.forearm,skin,skinAlpha('forearm',sign))}{look.realistic?hand(arm.elbow,arm.hand,sign,selected,skin,skeletonOn?Math.min(opacity,.4):opacity):ball(arm.hand,[.13,.15,.12],skin,skeletonOn?Math.min(opacity,.4):opacity)}
+    {look.realistic?taper(arm.shoulder,arm.elbow,UPPER_ARM_RADII[0]*look.limb*look.upperArm,UPPER_ARM_RADII[1]*look.limb*look.upperArm,shirt,skinAlpha('upperArm',sign)):segment(arm.shoulder,arm.elbow,.135*look.limb*look.upperArm,shirt,skinAlpha('upperArm',sign))}{look.def[0]>.05&&<>{ball(arm.shoulder,[.17+.08*look.def[0],.15+.07*look.def[0],look.realistic?Math.min(.17+.08*look.def[0],arm.shoulder[2]+realisticBackAt(look,arm.shoulder[1])):.17+.08*look.def[0]],shade(shirt,1.08),skinAlpha('upperArm',sign))}{segment(lerp3(arm.shoulder,arm.elbow,.35),lerp3(arm.shoulder,arm.elbow,.8),(.135+.07*look.def[0])*look.limb,shade(shirt,1.05),skinAlpha('upperArm',sign))}{segment(lerp3(arm.elbow,arm.hand,.12),lerp3(arm.elbow,arm.hand,.5),(.105+.045*look.def[0])*look.limb,skin,skinAlpha('forearm',sign))}</>}{look.realistic?taper(arm.elbow,arm.hand,.09*look.limb*look.forearm,.06*look.limb*look.forearm,skin,skinAlpha('forearm',sign)):segment(arm.elbow,arm.hand,.105*look.limb*look.forearm,skin,skinAlpha('forearm',sign))}{look.realistic?hand(arm.elbow,arm.hand,sign,selected,skin,skeletonOn?Math.min(opacity,.4):opacity):ball(arm.hand,[.13,.15,.12],skin,skeletonOn?Math.min(opacity,.4):opacity)}
     {action==='thumbsUp'&&selected&&ball([arm.hand[0],arm.hand[1]+.14,arm.hand[2]],[.055,.12,.055],skin)}
     {action==='drink'&&selected&&<group position={[arm.hand[0],arm.hand[1]+.06,arm.hand[2]+.12]} rotation={[.25,0,-sign*.23]}><mesh><cylinderGeometry args={[.115,.115,.32,24]}/>{mat(drinkContainer==='energyCan'?'#203642':'#49a9df')}</mesh><mesh position={[0,.18,0]}><cylinderGeometry args={[.07,.09,.055,20]}/>{mat('#f5f8fa')}</mesh></group>}
    </group>})}

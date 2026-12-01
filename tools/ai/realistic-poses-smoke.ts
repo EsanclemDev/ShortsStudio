@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import {cartoonRig,realisticLegs,realisticSeatTop,realisticBackGap,realisticLieSupport,realisticPelvisLow,realisticThighRoot,postureWeight,LIMB_R} from '../../src/engine/characters/CartoonCharacter3D';
+import {cartoonRig,realisticLegs,realisticBenchGap,realisticTrunkLow,realisticDepth,realisticBackAt,realisticSeatTop,realisticBackGap,realisticLieSupport,realisticPelvisLow,realisticThighRoot,postureWeight,LIMB_R} from '../../src/engine/characters/CartoonCharacter3D';
 import {REALISTIC_LEG_SCALE,bodyLook} from '../../src/engine/characters/Appearance';
 import {soleBottom,SOLE_DROP} from '../../src/engine/characters/RealisticShoe';
-import {seatPose,upperToLocal,headCenterY,LIE_HEIGHT,PIVOT,POSTURES,BODY_LANDMARKS,type Posture} from '../../src/engine/characters/BodyPosture';
+import {seatPose,upperToLocal,BENCH_TOP,headCenterY,LIE_HEIGHT,PIVOT,POSTURES,BODY_LANDMARKS,type Posture} from '../../src/engine/characters/BodyPosture';
 import {TORSO_BASE,TORSO_PROFILE,PELVIS_PROFILE,PELVIS_DEPTH} from '../../src/engine/characters/SculptedTorso';
 // Personaje realista (piernas ×REALISTIC_LEG_SCALE): pies en el suelo, asiento bajo los glúteos con la base en el suelo, tumbado sobre el apoyo; el cartoon no cambia.
 const K=REALISTIC_LEG_SCALE,look=bodyLook({realism:'realistic'}),LR=LIMB_R*look.limb,kR=LR*look.thigh*.78,gap=realisticBackGap(bodyLook({}).torso[1],look.torso[1]);
@@ -95,6 +95,17 @@ for(const s of [0,.5,1,1.5]){const r=cartoonRig({workout:{reps:3,period:2,exerci
  x.pose.legs.forEach((l,i)=>{const o=r.pose.legs[i];assert.ok(Math.abs(l.toe[1]+soleBottom(l.ankle,l.toe)+x.legLift)<.003,`banco: suela en el suelo`);
   assert.ok(Math.abs(len(l.hip,l.knee)-K*len(o.hip,o.knee))<1e-6&&Math.abs(len(l.knee,l.ankle)-K*len(o.knee,o.ankle))<1e-6,'banco: longitudes ×K');});
  const c=realisticLegs(r.pose,1,r.groundK,1,kR);assert.equal(c.pose,r.pose);assert.equal(c.legLift,0);}
+// Banco con musculatura: el volumen posterior real (espalda con dorsal/trapecio más profunda, pelvis, deltoides que no sobresale por
+// detrás de la espalda) decide el apoyo; su punto más bajo toca el banco al inicio, a mitad y al final de la repetición, sin hundirse ni flotar.
+for(const [u,lo] of [[0,0],[.5,.5],[1,0],[0,1],[1,1]] as const){const lk=bodyLook({realism:'realistic',upperBodyMuscularity:u,lowerBodyMuscularity:lo}),g=realisticBenchGap(lk),name=`banco musculatura ${u}/${lo}`;
+ assert.ok(Math.abs(realisticDepth(lk).back/realisticDepth(look).back-(1+.12*u))<1e-9,`${name}: espalda más profunda con la musculatura`);
+ const sh=realisticBackAt(lk,1.99);assert.ok(sh>.17&&sh<=realisticDepth(lk).back,`${name}: espalda a la altura del hombro, tope del deltoides recortado (${sh.toFixed(3)})`);
+ for(const s of [0,.25,.5]){const r=cartoonRig({workout:{reps:2,period:1,exercise:'benchPress'},appearance:{realism:'realistic',upperBodyMuscularity:u,lowerBodyMuscularity:lo}},{t:s,ts:s,sceneT:s});
+  const x=realisticLegs(r.pose,K,r.groundK,1,LIMB_R*lk.limb*lk.thigh*.78,g),low=realisticTrunkLow(lk,r.pose)+x.legLift-BENCH_TOP;
+  assert.ok(Math.abs(low)<.003,`${name} t=${s}: tronco apoyado en el banco (hueco ${low.toFixed(3)})`);
+  x.pose.legs.forEach((l,i)=>{const o=r.pose.legs[i];assert.ok(Math.abs(len(l.hip,l.knee)-K*len(o.hip,o.knee))<1e-6&&Math.abs(len(l.knee,l.ankle)-K*len(o.knee,o.ankle))<1e-6,`${name}: longitudes ×K`);});}
+ if(u===0&&lo===0)assert.ok(Math.abs(g-gap)<.012,`banco sin musculatura: hundimiento casi igual al anterior (${g.toFixed(3)} vs ${gap.toFixed(3)})`);
+}
 for(const posture of ['kneel','hipFlexorStretch'] as const){const r=cartoonRig({posture},{t:3,ts:3,sceneT:3}),c=realisticLegs(r.pose,1,r.groundK,0,kR);assert.equal(c.pose,r.pose);assert.equal(c.legLift,0);}
 // Raíz del muslo realista (bola proximal): gira con la pelvis y su cara posterior queda dentro de la pelvis esculpida (sin segundo glúteo
 // ni pliegue bajo las nalgas) de pie, sentado, arrodillado, en sentadilla, bisagra, banco, peso muerto y al andar/correr con giro de caderas.
