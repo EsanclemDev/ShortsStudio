@@ -19,6 +19,8 @@ export function solveArm(shoulder:V3,target:V3,pole:V3,upper=.46,lower=.43){
 export function armTarget(action:string,sign:number,t:number,selected:boolean,target?:V3):V3{
  const idle:V3=[sign*.54,1.14,.03],w=Math.sin(t*5),a=Math.sin(t*3);
  if(['walk','run'].includes(action))return [sign*.52,1.21,sign*w*(action==='run'?.37:.23)];
+ // climb: brazos alternos al ritmo del paso (periodo 1,1 s de stairStep/climbStep), codo algo flexionado y un poco adelantados
+ if(action==='climb')return [sign*.48,1.36,.16+sign*Math.sin(2*Math.PI*t/1.1)*.42];
  if(action==='laugh')return [sign*.24,1.61,.37+Math.sin(t*8)*.025];
  if(action==='surprised')return [sign*(.66+.03*w),2.29,.20];
  if(action==='celebrate'||action==='dance')return [sign*(.65+.1*a),2.54+.13*Math.sin(t*5+sign),.15];

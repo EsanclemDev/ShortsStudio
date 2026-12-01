@@ -162,7 +162,7 @@ export function compose(script, words, audioBase) {
       const w = words.find(x => x.startMs / 1000 >= start && x.startMs / 1000 < end && ORGAN_WORD[o]?.test(tokens(x.text)[0] ?? ''));
       camera = organPush([side * 0.22, 2.5 + dy, 5.4], [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], center, (mx[1] - mn[1]) * pl.scale, w ? w.startMs / 1000 - start : d * 0.3, d);   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
     } else if (moving) {
-      camera = action === 'climb' ? shot([side * 0.5, 1.7 + dy, 10.2], [side * 0.3, 1.65 + dy, 9.4], [0, 1.25 + dy + top, 0], d)   // subir: cuerpo entero y peldaños bajo los pies
+      camera = action === 'climb' ? shot([side * 0.5, 1.7 + dy, 10.2], [side * 0.3, 1.65 + dy, 9.4], [0, (flat ? 2.15 : 1.25) + dy + top, 0], d)   // subir: cuerpo entero y peldaños bajo los pies
         : shot([side, 1.75 + dy, 7.6], [side * 0.6, 1.7 + dy, 6.9], [0, 1.6 + dy + top, 0], d);   // plano general: la acción de piernas se ve entera, pies incluidos
     } else {
       camera = shot([side, 2.55 + dy, 6.3], [side * 0.6, 2.5 + dy, 5.3], [0, (i === 0 ? 2.55 : 2.3) + dy + top, 0], d);   // plano medio cintura-cabeza con acercamiento

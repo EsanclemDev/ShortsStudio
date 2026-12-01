@@ -8,6 +8,7 @@ export type CharacterAction =
   | "idle"
   | "walk"
   | "run"
+  | "climb"
   | "wave"
   | "dance"
   | "thumbsUp"
@@ -99,6 +100,25 @@ export const getCharacterPose = (
         leftKnee: Math.max(0, cycle) * 35,
         rightKnee: Math.max(0, -cycle) * 35,
         offsetY: -Math.abs(cycle) * 12,
+      };
+    }
+
+    case "climb": {
+      // De frente: subida alterna con rodilla alta (periodo 1,1 s, el mismo que la escalera que dibuja Character3D) y brazos opuestos.
+      const cycle = Math.sin((2 * Math.PI * time) / 1.1);
+
+      return {
+        ...pose,
+        leftArm: cycle * 30,
+        rightArm: -cycle * 30,
+        leftElbow: -25,
+        rightElbow: 25,
+        leftLeg: -Math.max(0, cycle) * 40,
+        rightLeg: Math.max(0, -cycle) * 40,
+        leftKnee: Math.max(0, cycle) * 80,
+        rightKnee: Math.max(0, -cycle) * 80,
+        offsetY: -Math.abs(cycle) * 18,
+        rotation: 0,
       };
     }
 

@@ -110,7 +110,7 @@ function rigAt(p:RigInput,{t,ts,sceneT}:CharacterClock){
  const squatArms=(sign:number):V3=>lerp3([sign*.26,1.78,.58],[sign*.30,2.02,.80],legK);
  const target=(sign:number,selected:boolean,act:string=action):V3=>{
   const base=armTarget(act,sign,t,selected,p.handTarget?toUpper(p.handTarget):undefined);
-  const idleArm=act==='idle'||(!selected&&!['explain','laugh','surprised','celebrate','dance','flex','exhausted','bicepsCurl','bicepsCurlFatigue','walk','run'].includes(act));
+  const idleArm=act==='idle'||(!selected&&!['explain','laugh','surprised','celebrate','dance','flex','exhausted','bicepsCurl','bicepsCurlFatigue','walk','run','climb'].includes(act));
   let out=base;
   if(idleArm){if(squatK>0)out=lerp3(out,squatArms(sign),squatK);if(seatK>0)out=lerp3(out,restOnThigh(sign),seatK);}
   // Startle: both arms fly out and up (Moro-like spread), then return.

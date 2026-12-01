@@ -204,11 +204,25 @@ export const Character3D: React.FC<Character3DProps> = ({
   const planeWidth =
     size * (textureWidth / textureHeight);
 
+  // Subir en 2D: escalera frontal que avanza hacia la cámara y baja un peldaño por paso (bucle de 0,55 s); el muñeco pisa el peldaño 0.
+  const stairU = ((time * 2) / 1.1) % 1;
+  const rise = size * 0.05, tread = size * 0.09;
+
   return (
     <group
       ref={groupRef}
       position={position}
     >
+      {action === "climb" &&
+        [-3, -2, -1, 0, 1, 2, 3, 4, 5].map((j) => {
+          const top = rise * (j - stairU);
+          return (
+            <mesh key={j} position={[0, (top - 0.5) / 2, -tread * (j - stairU)]}>
+              <boxGeometry args={[size * 0.5, Math.max(0.01, top + 0.5), tread + 0.002]} />
+              <meshStandardMaterial color={j % 2 ? "#a7b0ba" : "#9aa3ad"} roughness={0.8} opacity={opacity} transparent={opacity < 1} />
+            </mesh>
+          );
+        })}
       <mesh
         position={[
           0,
