@@ -18,3 +18,9 @@ test('<shaderMaterial uniforms={variable}> lleva key', () => {
   }
   assert.deepStrictEqual(bad, []);
 });
+
+// onBeforeCompile/customProgramCacheKey dependen de `kind`: three no recompila un material ya compilado, así que el material debe remontarse al cambiar kind.
+test('<meshPhysicalMaterial> de RealisticMaterial lleva key={kind}', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src/engine/characters/RealisticMaterial.tsx'), 'utf8');
+  assert.match(src.match(/<meshPhysicalMaterial\b[^>]*?>/s)[0], /key=\{kind\}/);
+});

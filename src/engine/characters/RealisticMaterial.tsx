@@ -33,6 +33,6 @@ export const RealisticMaterial:React.FC<{color:string,kind:SurfaceKind,opacity:n
   shader.fragmentShader='uniform vec3 uRimColor;\nuniform float uRimPower;\nuniform float uRimStrength;\n'+shader.fragmentShader.replace('#include <dithering_fragment>',RIM_GLSL);
  },[s]);
  if(kind==='glint')return <meshBasicMaterial color={color} transparent={transparent} opacity={opacity} depthWrite={!transparent} toneMapped={false}/>;
- return <meshPhysicalMaterial color={color} roughness={s.roughness} sheen={s.sheen} sheenRoughness={s.sheenRoughness} sheenColor={kind==='skin'?'#ff9c80':shadeColor(color,1.35)} clearcoat={s.clearcoat} clearcoatRoughness={.08}
+ return <meshPhysicalMaterial key={kind} color={color} roughness={s.roughness} sheen={s.sheen} sheenRoughness={s.sheenRoughness} sheenColor={kind==='skin'?'#ff9c80':shadeColor(color,1.35)} clearcoat={s.clearcoat} clearcoatRoughness={.08}
   transparent={transparent} opacity={opacity} depthWrite={!transparent} onBeforeCompile={onBeforeCompile} customProgramCacheKey={()=>'realistic-'+kind}/>;
 };
