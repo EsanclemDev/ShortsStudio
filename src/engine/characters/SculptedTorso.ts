@@ -29,3 +29,16 @@ export const deltoidCap=(shoulder:P3,elbow:P3,s:number)=>{const t=.45,[r0,r1]=UP
  b:shoulder.map((v,i)=>v+(elbow[i]-v)*t) as P3,
  ra:r0*1.06*s,rb:(r0+(r1-r0)*t)*.985*s,// ends just inside the arm: no ring where it meets it
 };};
+
+/**
+ * Realistic pelvis/trousers below the trunk, same units as TORSO_PROFILE (radius / shoulder half-width, height above TORSO_BASE):
+ * closed seat → widest at the hip joints (covers the thigh roots) → waist band just outside the shirt, then tucked inside it.
+ * Drawn with the trunk's elliptical section squashed by PELVIS_DEPTH, so lying down it sits about as deep as the back.
+ */
+export const PELVIS_PROFILE:readonly (readonly [number,number])[]=[
+ [0,-.145],[.45,-.14],[.72,-.12],[.86,-.08],[.93,-.02],[.92,.04],[.86,.10],[.76,.16],[.685,.20],[.66,.215],[.5,.235],
+];
+/** Pelvis depth relative to the trunk section (z radius = r·PELVIS_DEPTH·0.8·trunk depth). */
+export const PELVIS_DEPTH=.85;
+const pelvisCache=new Map<number,Vector2[]>();
+export const pelvisPoints=(W:number)=>{let p=pelvisCache.get(W);if(!p){p=PELVIS_PROFILE.map(([r,y])=>new Vector2(r*W,y));pelvisCache.set(W,p);}return p;};
