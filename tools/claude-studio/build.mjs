@@ -130,7 +130,7 @@ export function compose(script, words, audioBase) {
       organs.forEach((o, k) => entities.push({ id: 'organ-' + o, type: 'anatomy', start: Math.min(0.3, d / 4),
         props: { type: o, animation: (k === organs.length - 1 && b.organAnimation) || ANIM[o] || 'float', ...(o === 'brain' ? brainFront() : enlarge(o, place(o, [0, 0, 0], SIZE), GROW[o] ?? 1.5)) } }));
       // primer plano del órgano sobre el torso; el sujeto queda en la mitad superior, libre de la franja de subtítulos
-      camera = shot([side * 0.7, 2.5 + dy, 5.3], [side * 0.45, 2.45 + dy, 4.6], [0, (i === 0 ? 2.45 : 2.05) + dy + top, 0], d);   // pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
+      camera = shot([side * 0.22, 2.5 + dy, 5.3], [side * 0.14, 2.45 + dy, 4.6], [0, (i === 0 ? 2.45 : 2.05) + dy + top, 0], d);   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
     } else if (moving) {
       camera = shot([side, 1.75 + dy, 7.6], [side * 0.6, 1.7 + dy, 6.9], [0, 1.6 + dy + top, 0], d);   // plano general: la acción de piernas se ve entera, pies incluidos
     } else {
