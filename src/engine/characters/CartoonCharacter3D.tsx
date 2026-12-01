@@ -229,8 +229,9 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
   {loco&&<GaitGuides loco={loco} hipLine={!!locomotion?.guides?.hipLine} contact={!!locomotion?.guides?.contact} opacity={opacity}/>}
   {stairs&&K!==1&&(()=>{const hip=rigPose.legs[0].hip,z0=rigPose.legs[0].ankle[2],rise=K*STAIR.rise,floor=-(bounce+legLift);
    // step j: top at floor+rise·(j−u); its tread is centred under the foot that stands on it (a little ahead, toward the toe)
-   return [-1,0,1,2,3].map(j=>{const zc=hip[2]+K*(z0+STAIR.tread*(j-stairs.u-STAIR.back)-hip[2])+.1;
-    return <mesh key={j} position={[0,floor+rise*(j-stairs.u)-rise/2,zc]} receiveShadow castShadow><boxGeometry args={[1.25,rise,K*STAIR.tread]}/>{mat('#9aa3ad')}</mesh>;});})()}
+   // solid flight: each step is a block from the floor up to its tread, so the stairs read as one staircase (not floating boxes)
+   return [-2,-1,0,1,2,3,4,5,6].map(j=>{const top=rise*(j-stairs.u);if(top<=.005)return null;const zc=hip[2]+K*(z0+STAIR.tread*(j-stairs.u-STAIR.back)-hip[2])+.1;
+    return <mesh key={j} position={[0,floor+top/2,zc]} receiveShadow castShadow><boxGeometry args={[1.6,top,K*STAIR.tread+.002]}/>{mat(j%2?'#a7b0ba':'#9aa3ad')}</mesh>;});})()}
   {stool&&<group position={[(stool.legs[0].hip[0]+stool.legs[1].hip[0])/2,0,stool.offset[2]]}>
    <mesh position={[0,SEAT_TOP-.05,0]}><cylinderGeometry args={[.36,.34,.10,32]}/>{mat(seatColor)}</mesh>
    <mesh position={[0,(SEAT_TOP-.10)/2,0]}><cylinderGeometry args={[.06,.07,SEAT_TOP-.10,16]}/>{mat('#3f4756')}</mesh>
