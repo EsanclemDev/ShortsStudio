@@ -119,6 +119,8 @@ export function asideArms(actions, fallback) {
   const face = arms[side > 0 ? 0 : 1], organ = arms[side > 0 ? 1 : 0];
   return { side, reach: Math.max(FACE_2D.hair, face[0] * unit), arm: { reach: organ[0] * unit, top: flatY(organ[1]) } };
 }
+export const ASIDE_OPEN = 1.25;   // medido: 1 → 3/12 escenas ≥ 18 %, 1,15 → 7/12, 1,25 → 9/12 (escaleras, tripa, deshidratación)
+export const HOOK_BAND = (620 + 20) / 1920;   // bajo del hookText vertical (HookTextOverlay: top 220, minHeight 400) con margen
 export const pushStart = (at, d) => T(Math.min(Math.max(0.3, at), Math.max(0.3, d - 1.2)));   // el acercamiento empieza con la palabra del órgano, con al menos 1,2 s de plano cerrado
 // box: caja [mn, mx] del grupo de órganos en el pecho; side: +1 órgano a la derecha, −1 a la izquierda; f: alto del órgano buscado (fracción del plano).
 // reach: lo que sale el muñeco por el lado de la cara (pelo o brazo; queda dentro con margen); arm: brazo del lado del órgano {reach, top} (el órgano no lo pisa).
@@ -146,8 +148,10 @@ export function organAside(wide, wideLook, box, at, d, topFrac = 0.12, side = 1,
     const c = [side * (xs + ((uFace + 1 - m) / 2 - 0.5) * W(zf)), lookY - (vc - 0.5) * 2 * hz(zf), zc];   // colocado en el plano delantero: ahí está su contorno más grande
     return { Z, xc: side * xs, lookY, k, c, frac: h * k / (2 * hz(zc)) };
   };
-  let H = 2.4, L = layout(H);
-  while (L.frac < f && H < Hwide) L = layout(H = Math.min(Hwide, H + 0.05));   // el plano más cerrado en el que el órgano llega a f del alto
+  // el plano más cerrado en el que el órgano llega a f del alto; si no llega, el que más lo amplía (no es monótono: brazos altos). Puede abrirse
+  // hasta ASIDE_OPEN veces el plano de partida: la cámara se desplaza de lado y el órgano crece, aunque retroceda un poco.
+  let L = layout(2.4);
+  for (let n = 1, Hmax = Hwide * ASIDE_OPEN; L.frac < f && 2.4 + 0.05 * (n - 1) < Hmax; n++) { const c = layout(Math.min(Hmax, 2.4 + 0.05 * n)); if (c.frac > L.frac) L = c; }
   const close = [L.xc, L.lookY, L.Z + 0.15], end = [L.xc, L.lookY, L.Z], look = [L.xc, L.lookY, 0];   // acercamiento final lento: la medida se hace en el plano final, el más cerrado
   const camera = { mode: 'static', position: wide, lookAt: wideLook, tracks: [
     { property: 'position', keyframes: [{ time: 0, value: wide }, { time: t0, value: wide, easing: 'linear' }, { time: t1, value: close, easing: 'easeInOut' }, ...(t1 < d ? [{ time: T(d), value: end, easing: 'linear' }] : [])] },
@@ -174,6 +178,7 @@ const shot = (from, to, lookAt, d) => {
 
 export function compose(script, words, audioBase) {
   const times = beatTimes(script.beats, words);
+  const hookEnd = Math.min(2.5, times[0].end + 0.3, (times[1] ? Math.round((times[1].start - 0.1) * 1000) / 1000 : 99) - 0.05);
   const long = script.format === 'long', flat = script.estilo === '2d';   // flat: muñeco 2D (cartoon2d) con los mismos planos   // vídeo horizontal 16:9 para YouTube (no Short)
   const fmt = CHANNEL.formats[long ? 'long' : 'short'], L = studio.layout(fmt.aspect, fmt.platforms);   // zonas seguras de las plataformas destino (studio/safe-zones.json)
   const duration = Math.ceil((words.at(-1).endMs / 1000 + 0.8) * FPS) / FPS;
@@ -229,19 +234,28 @@ export function compose(script, words, audioBase) {
       const center = mx.map((n, k) => pl.position[k] + (n + mn[k]) / 2 * pl.scale + (flat ? (k === 1 ? -FLAT_DY : 0) : (k === 1 ? ORGAN_DY : k === 0 ? ORGAN_DX : 0)));
       const w = words.find(x => x.startMs / 1000 >= start && x.startMs / 1000 < end && ORGAN_WORD[o]?.test(tokens(x.text)[0] ?? ''));
       const wide = [side * 0.22, 2.5 + dy, 5.4], wideLook = [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], at = w ? w.startMs / 1000 - start : d * 0.3, topFrac = b.figure ? 0.27 : 0.12;
-      if (flat && !long && script.organLayout === 'aside') {   // opt-in hasta resolver mano del gesto sobre el órgano y brazo cortado (BITACORA it. 19)
+      if (flat && !long && script.organLayout === 'aside') {   // opt-in: órgano ≥ 18 % del alto en 27/32 escenas medidas (gesto adelantado, plano hasta ASIDE_OPEN, banda del hook)
         // 2D vertical: el grupo de órganos sale del pecho y se amplía junto a la cara mientras la cámara se acerca (organAside)
         const parts = entities.filter(e => e.type === 'anatomy'), lift = p => p.map((v, k) => k === 1 ? v - FLAT_DY : v);
         const corners = parts.flatMap(e => BOUNDS[e.props.type].map(b => lift(b.map((n, k) => e.props.position[k] + n * e.props.scale))));
         const box = [0, 1].map(j => [0, 1, 2].map(k => (j ? Math.max : Math.min)(...corners.map(p => p[k]))));
-        const kf0 = presenter.tracks[0].keyframes, t0 = pushStart(at, d), acts = kf0.filter((f, n) => f.time >= t0 || !(kf0[n + 1]?.time <= t0)).map(f => f.value);   // gestos durante el acercamiento y el plano cerrado
+        const t0 = pushStart(at, d), band = hookEnd - start > t0 ? Math.max(topFrac, HOOK_BAND) : topFrac;   // el órgano no entra en la banda del hookText mientras se ve
+        const kf0 = presenter.tracks[0].keyframes;
+        // el gesto se hace en el plano de partida y el plano cerrado queda en reposo (brazos bajos: el contorno del lado de la cara ya no es el brazo
+        // alzado y la columna del órgano crece). Con el gesto ≥ 0,9 s; si el pedido era reposo, el gesto alterno va antes.
+        if (kf0.length === 2 && t0 >= 0.9 && (kf0[1].value !== 'idle' || t0 < kf0[1].time)) presenter.tracks[0].keyframes = kf0[1].value === 'idle' ? [kf0[0], { ...kf0[1], time: t0 }] : [{ ...kf0[0], value: kf0[1].value }, { ...kf0[1], time: t0, value: 'idle' }];
+        const kf1 = presenter.tracks[0].keyframes, acts = kf1.filter((f, n) => f.time >= t0 || !(kf1[n + 1]?.time <= t0)).map(f => f.value);   // gestos durante el acercamiento y el plano cerrado
         const arms = asideArms([...new Set(acts)], i % 2 ? -1 : 1);   // lado opuesto a la mano que gesticula (medido: con la mano baja de talk también sale mayor que encima de ella)
-        const aside = organAside(wide, wideLook, box, at, d, topFrac, arms.side, 0.2, arms);
+        const aside = organAside(wide, wideLook, box, at, d, band, arms.side, 0.2, arms);
         camera = aside.camera;
         for (const e of parts) {
+          // un órgano que en reposo tapa la cara (cerebro: placeFlat lo pone sobre la cabeza, mayor que ella) no aparece hasta que se nombra: brota pequeño y sale a su columna
+          const [bmn, bmx] = BOUNDS[e.props.type], rest = lift(bmn.map((n, k) => e.props.position[k] + (n + bmx[k]) / 2 * e.props.scale));
+          const late = rest[1] > FACE_2D.chin && Math.abs(rest[0]) < FACE_2D.half;
+          if (late) e.start = aside.t0;
           const a = T(aside.t0 - e.start), z = T(aside.t1 - e.start), p0 = e.props.position, sc = e.props.scale;   // tiempos de pista relativos a la entidad
           const kf = (from, to) => [{ time: 0, value: from }, ...(a > 0 ? [{ time: a, value: from, easing: 'linear' }] : []), { time: z, value: to, easing: 'easeInOut' }];
-          e.tracks = [{ property: 'position', keyframes: kf(p0, aside.move(lift(p0)).map((v, k) => k === 1 ? v + FLAT_DY : v)) }, { property: 'scale', keyframes: kf(sc, sc * aside.k) }];
+          e.tracks = [{ property: 'position', keyframes: kf(p0, aside.move(lift(p0)).map((v, k) => k === 1 ? v + FLAT_DY : v)) }, { property: 'scale', keyframes: kf(late ? sc * 0.1 : sc, sc * aside.k) }];
         }
       } else camera = organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, topFrac, flat ? HEAD_2D : undefined);   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
     } else if (moving) {
@@ -270,7 +284,7 @@ export function compose(script, words, audioBase) {
         ...script.beats.filter(b => b.sfx).map(b => { const w = words.find(x => tokens(x.text)[0] === tokens(b.sfx.word)[0]); return w && { src: 'audio/sfx/' + b.sfx.src, volume: 0.5, startFrame: Math.round(w.startMs / 1000 * FPS) }; }).filter(Boolean)] },
     subtitles: { src: audioBase + '/captions.json', wordsPerGroup: 3, fontSize: long ? 56 : 64, bottom: L.subtitles.bottom, color: '#FFFFFF', activeColor: '#FBBF24', position: 'bottom', emphasis: 'box', keywords: script.keywords ?? [] },
     ...(script.narrador === 'off' ? {} : { lipsync: audioBase + '/lipsync.json' }),
-    hookText: { text: script.hook, start: 0, end: Math.min(2.5, times[0].end + 0.3, (scenes[1]?.start ?? 99) - 0.05), color: '#FBBF24' },
+    hookText: { text: script.hook, start: 0, end: hookEnd, color: '#FBBF24' },
     // sin seriesHeader: la franja superior (~0–220 px) la tapan los títulos «Reels»/«Shorts» de las apps
     scenes,
   };

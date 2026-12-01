@@ -36,8 +36,8 @@ test('organPush en 2D: coronilla dentro (incluida la esquina delantera de la QA 
   }
 });
 
-test('organAside en 2D: órgano ≥ 15 % del alto junto a la cara, sin tapar cara, franja ni subtítulos, coronilla dentro', async () => {
-  const { organAside, HEAD_2D, FACE_2D } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+test('organAside en 2D: órgano ≥ 18 % del alto junto a la cara, sin tapar cara, franja ni subtítulos, coronilla dentro', async () => {
+  const { organAside, HEAD_2D, FACE_2D, ASIDE_OPEN } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
   const A = 9 / 16, boxes = { pulmon: [[-0.35, 1.7, 0.05], [0.35, 2.38, 0.38]], corazon: [[-0.1, 1.85, 0.05], [0.12, 2.12, 0.25]], grupoAncho: [[-0.4, 1.5, 0.05], [0.4, 2.1, 0.5]] };
   for (const [name, box] of Object.entries(boxes)) for (const side of [1, -1]) for (const topFrac of [0.12, 0.27]) {
     const { camera, move } = organAside([0.2, 2.5, 5.4], [0, 2.2, 0], box, 1, 4, topFrac, side);
@@ -45,7 +45,7 @@ test('organAside en 2D: órgano ≥ 15 % del alto junto a la cara, sin tapar car
     assert.strictEqual(cam[1], look[1], 'cámara recta: sin inclinación');
     const hz = z => tan * (cam[2] - z), u = (x, z) => 0.5 + (x - cam[0]) / (2 * A * hz(z)), v = (y, z) => 0.5 - (y - cam[1]) / (2 * hz(z));
     const [mn, mx] = [move(box[0]), move(box[1])], zc = (mn[2] + mx[2]) / 2, tag = `${name} lado ${side} franja ${topFrac}`;
-    assert.ok(v(mn[1], zc) - v(mx[1], zc) >= 0.15, `${tag}: órgano pequeño (${(v(mn[1], zc) - v(mx[1], zc)).toFixed(3)})`);
+    assert.ok(v(mn[1], zc) - v(mx[1], zc) >= 0.18, `${tag}: órgano pequeño (${(v(mn[1], zc) - v(mx[1], zc)).toFixed(3)})`);
     assert.ok(mn[2] >= 0.05 - 1e-9, `${tag}: el órgano atraviesa el plano del muñeco`);
     const ol = Math.min(u(mn[0], mx[2]), u(mx[0], mx[2])), or = Math.max(u(mn[0], mx[2]), u(mx[0], mx[2])), fl = u(-FACE_2D.half, 0), fr = u(FACE_2D.half, 0);   // cara delantera: contorno más grande
     assert.ok(side > 0 ? ol >= fr - 1e-9 : or <= fl + 1e-9, `${tag}: el órgano tapa la cara`);
@@ -54,7 +54,7 @@ test('organAside en 2D: órgano ≥ 15 % del alto junto a la cara, sin tapar car
     assert.ok(v(FACE_2D.top, 0) >= topFrac - 1e-9 && v(FACE_2D.chin, 0) <= 0.62 + 1e-9, `${tag}: la franja o los subtítulos tapan la cara`);
     assert.ok(v(HEAD_2D.top, HEAD_2D.z) >= -1e-9, `${tag}: coronilla cortada`);
     assert.ok(fl >= -1e-9 && fr <= 1 + 1e-9, `${tag}: cara fuera de cuadro`);
-    assert.ok(cam[2] <= 5.4 + 1e-9, `${tag}: no es un acercamiento`);
+    assert.ok(cam[2] <= 5.4 * ASIDE_OPEN + 1e-9, `${tag}: plano demasiado abierto`);
   }
 });
 
@@ -99,5 +99,60 @@ test('compose 2D aside: saludo con la mano derecha → el órgano sale a la izqu
   for (const s of video.scenes) {
     const org = s.entities.find(e => e.type === 'anatomy'), end = org.tracks.find(t => t.property === 'position').keyframes.at(-1).value;
     assert.ok(end[0] < 0, `${s.id}: órgano en el lado de la mano que gesticula (x=${end[0].toFixed(2)})`);
+  }
+});
+
+test('organAside con los brazos en reposo en el plano cerrado (gesto adelantado): órgano ≥ 18 % sin pisar brazo ni cara', async () => {
+  const { organAside, asideArms, FACE_2D } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+  const boxes = { estomago: [[0.05, 1.55, 0.05], [0.45, 1.95, 0.3]], corazon: [[-0.1, 1.85, 0.05], [0.12, 2.12, 0.25]], pulmon: [[-0.35, 1.7, 0.05], [0.35, 2.38, 0.38]] };
+  for (const acts of [['idle'], ['exhausted', 'idle']]) for (const fb of [1, -1]) for (const [name, box] of Object.entries(boxes)) for (const topFrac of [0.12, 0.27, 0.34]) {
+    const arms = asideArms(acts, fb), { camera, move, frac } = organAside([0.2, 2.5, 5.4], [0, 2.2, 0], box, 1, 4, topFrac, arms.side, 0.2, arms);
+    const o = asideFinal(camera, move, box), s = arms.side, tag = `${acts.join('+')} ${name} lado ${s} franja ${topFrac}`;
+    assert.ok(frac >= 0.18, `${tag}: órgano pequeño (${frac.toFixed(3)})`);
+    assert.ok(s > 0 ? o.l >= o.u(FACE_2D.half, 0) - 1e-9 : o.r <= o.u(-FACE_2D.half, 0) + 1e-9, `${tag}: el órgano tapa la cara`);
+    assert.ok(o.t >= topFrac - 1e-9 && o.b <= 0.62 + 1e-9 && o.l >= 0 && o.r <= 1, `${tag}: órgano fuera de su banda`);
+  }
+});
+
+test('organAside: con brazos altos elige el plano que más amplía el órgano (no el último de la búsqueda)', async () => {
+  const { organAside, asideArms } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+  const box = [[-0.4, 1.5, 0.05], [0.4, 2.1, 0.5]], arms = asideArms(['surprised'], 1);
+  const best = organAside([0.2, 2.5, 5.4], [0, 2.2, 0], box, 1, 4, 0.12, arms.side, 0.2, arms).frac;
+  for (const H of [2.6, 3, 3.5, 3.9]) {   // con un plano de partida más cerrado la búsqueda abarca menos: nunca sale mejor
+    const at = organAside([0.2, 2.5, H / (2 * tan)], [0, 2.2, 0], box, 1, 4, 0.12, arms.side, 0.2, arms).frac;
+    assert.ok(best >= at - 1e-9 || best >= 0.2, `plano H=${H} amplía más (${at.toFixed(3)} > ${best.toFixed(3)})`);
+  }
+});
+
+test('compose 2D aside: el gesto va antes del acercamiento, el órgano respeta la banda del hookText y el cerebro no tapa la cara antes de nombrarse', async () => {
+  const { compose, HOOK_BAND } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+  const { BOUNDS } = require('./cartoon-organ-placement.cjs');
+  const beats = [{ text: 'hola mira tu estomago ahora ruge muy fuerte hoy', action: 'talk', organ: 'stomach' }, { text: 'y ahora tu cerebro piensa mucho rato sin parar', action: 'talk', organ: 'brain' }];
+  const words = beats.flatMap(b => b.text.split(' ')).map((text, n) => ({ text, startMs: n * 600, endMs: n * 600 + 500 }));
+  const video = compose({ slug: 't', title: 't', hook: 'h', estilo: '2d', organLayout: 'aside', beats }, words, 'audio/t');
+  for (const s of video.scenes) {
+    const t0 = s.camera.tracks[0].keyframes[1].time, act = s.entities[0].tracks[0].keyframes;
+    assert.deepStrictEqual(act.map(k => k.value), ['talk', 'idle'], `${s.id}: gesto y reposo`);
+    assert.ok(act[1].time === t0 && t0 >= 0.9, `${s.id}: el reposo empieza con el acercamiento (${act[1].time} vs ${t0})`);
+    const cam = s.camera.tracks[0].keyframes.at(-1).value, org = s.entities.find(e => e.type === 'anatomy'), [mn, mx] = BOUNDS[org.props.type];
+    const p = org.tracks[0].keyframes.at(-1).value, k = org.tracks[1].keyframes.at(-1).value, top = p[1] + mx[1] * k, z = p[2] + mx[2] * k;
+    const v = 0.5 - (top - cam[1]) / (2 * tan * (cam[2] - z));
+    if (video.hookText.end - s.start > t0) assert.ok(v >= HOOK_BAND - 1e-9, `${s.id}: el órgano entra en la banda del hookText (${v.toFixed(3)})`);
+  }
+  const brain = video.scenes[1].entities.find(e => e.props.type === 'brain'), t0 = video.scenes[1].camera.tracks[0].keyframes[1].time;
+  assert.strictEqual(brain.start, t0, 'el cerebro aparece al nombrarse');
+  assert.ok(brain.tracks[1].keyframes[0].value <= brain.props.scale * 0.1 + 1e-9, 'el cerebro brota pequeño');
+  const stomach = video.scenes[0].entities.find(e => e.props.type === 'stomach');
+  assert.ok(stomach.start < t0 && stomach.tracks[1].keyframes[0].value === stomach.props.scale, 'los órganos del pecho siguen saliendo de él');
+});
+
+test('compose 2D aside con narrador en off: el reposo pedido queda en el plano cerrado y el gesto alterno va antes', async () => {
+  const { compose } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+  const beats = [{ text: 'hola mira tu estomago ahora ruge muy fuerte hoy', action: 'talk', organ: 'stomach' }, { text: 'y luego tu corazon late mucho rato sin parar', action: 'talk', organ: 'heart' }];
+  const words = beats.flatMap(b => b.text.split(' ')).map((text, n) => ({ text, startMs: n * 600, endMs: n * 600 + 500 }));
+  const video = compose({ slug: 't', title: 't', hook: 'h', estilo: '2d', organLayout: 'aside', narrador: 'off', beats }, words, 'audio/t');
+  for (const s of video.scenes) {
+    const act = s.entities[0].tracks[0].keyframes, t0 = s.camera.tracks[0].keyframes[1].time;
+    assert.deepStrictEqual(act.map(k => [k.value, k.time]), [['thumbsUp', 0], ['idle', t0]], s.id);
   }
 });
