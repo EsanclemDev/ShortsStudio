@@ -1,4 +1,4 @@
-import {Quaternion,Vector3} from 'three';
+import {Matrix4,Quaternion,Vector3} from 'three';
 import type {V3} from './ArticulatedPose';
 
 export type ShoeTone='upper'|'cap'|'heel'|'collar'|'lace'|'midsole'|'outsole';
@@ -25,4 +25,10 @@ export const SHOE_PARTS:readonly ShoePart[]=[
 export function shoeQuaternion(ankle:V3,toe:V3):Quaternion{
  const d=new Vector3(toe[0]-ankle[0],toe[1]-ankle[1],toe[2]-ankle[2]);
  return d.lengthSq()<1e-12?new Quaternion():new Quaternion().setFromUnitVectors(FLAT,d.normalize());
+}
+/** Lowest sole point relative to the toe landmark for the shoe oriented ankle→toe (−0.09 for the flat standing foot). */
+export function soleBottom(ankle:V3,toe:V3):number{
+ const m=new Matrix4().makeRotationFromQuaternion(shoeQuaternion(ankle,toe)).elements;
+ // world y of a rotated ellipsoid: centre row-1 dot c, half-extent |row-1 ∘ radii|
+ return Math.min(...SHOE_PARTS.map(({center:c,radii:r})=>m[1]*c[0]+m[5]*c[1]+m[9]*c[2]-Math.hypot(m[1]*r[0],m[5]*r[1],m[9]*r[2])));
 }

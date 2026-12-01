@@ -1,0 +1,292 @@
+{
+ "video": {
+  "schemaVersion": 1,
+  "id": "pose-check",
+  "title": "Pose check",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "duration": 10,
+  "scenes": [
+   {
+    "id": "sit-real",
+    "start": 0,
+    "end": 2,
+    "presentation": "clean",
+    "look": "cinematic",
+    "accent": "#FBBF24",
+    "environment": "studio",
+    "camera": {
+     "mode": "static",
+     "position": [
+      0,
+      1.5,
+      9
+     ],
+     "lookAt": [
+      0,
+      1.1,
+      0
+     ]
+    },
+    "transition": {
+     "type": "cut",
+     "durationInFrames": 1
+    },
+    "entities": [
+     {
+      "id": "presenter",
+      "type": "character",
+      "start": 0,
+      "props": {
+       "visualStyle": "cartoon3d",
+       "action": "idle",
+       "expression": "neutral",
+       "facing": 1.3,
+       "size": 3.4,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "posture": "sit",
+       "appearance": {
+        "realism": "realistic",
+        "age": "adult",
+        "build": "average",
+        "hairStyle": "short",
+        "facialHair": "none",
+        "legwear": "pants",
+        "shirtColor": "#DC2626",
+        "outfitColor": "#DC2626"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "lie-real",
+    "start": 2,
+    "end": 4,
+    "presentation": "clean",
+    "look": "cinematic",
+    "accent": "#FBBF24",
+    "environment": "studio",
+    "camera": {
+     "mode": "static",
+     "position": [
+      0,
+      1.5,
+      9
+     ],
+     "lookAt": [
+      0,
+      1.1,
+      0
+     ]
+    },
+    "transition": {
+     "type": "cut",
+     "durationInFrames": 1
+    },
+    "entities": [
+     {
+      "id": "presenter",
+      "type": "character",
+      "start": 0,
+      "props": {
+       "visualStyle": "cartoon3d",
+       "action": "idle",
+       "expression": "neutral",
+       "facing": 1.3,
+       "size": 3.4,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "posture": "lie",
+       "appearance": {
+        "realism": "realistic",
+        "age": "adult",
+        "build": "average",
+        "hairStyle": "short",
+        "facialHair": "none",
+        "legwear": "pants",
+        "shirtColor": "#DC2626",
+        "outfitColor": "#DC2626"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "squat-real",
+    "start": 4,
+    "end": 6,
+    "presentation": "clean",
+    "look": "cinematic",
+    "accent": "#FBBF24",
+    "environment": "studio",
+    "camera": {
+     "mode": "static",
+     "position": [
+      0,
+      1.5,
+      9
+     ],
+     "lookAt": [
+      0,
+      1.1,
+      0
+     ]
+    },
+    "transition": {
+     "type": "cut",
+     "durationInFrames": 1
+    },
+    "entities": [
+     {
+      "id": "presenter",
+      "type": "character",
+      "start": 0,
+      "props": {
+       "visualStyle": "cartoon3d",
+       "action": "idle",
+       "expression": "neutral",
+       "facing": 1.3,
+       "size": 3.4,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "posture": "squat",
+       "appearance": {
+        "realism": "realistic",
+        "age": "adult",
+        "build": "average",
+        "hairStyle": "short",
+        "facialHair": "none",
+        "legwear": "pants",
+        "shirtColor": "#DC2626",
+        "outfitColor": "#DC2626"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "sit-cartoon",
+    "start": 6,
+    "end": 8,
+    "presentation": "clean",
+    "look": "cinematic",
+    "accent": "#FBBF24",
+    "environment": "studio",
+    "camera": {
+     "mode": "static",
+     "position": [
+      0,
+      1.5,
+      9
+     ],
+     "lookAt": [
+      0,
+      1.1,
+      0
+     ]
+    },
+    "transition": {
+     "type": "cut",
+     "durationInFrames": 1
+    },
+    "entities": [
+     {
+      "id": "presenter",
+      "type": "character",
+      "start": 0,
+      "props": {
+       "visualStyle": "cartoon3d",
+       "action": "idle",
+       "expression": "neutral",
+       "facing": 1.3,
+       "size": 3.4,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "posture": "sit",
+       "appearance": {
+        "age": "adult",
+        "build": "average",
+        "hairStyle": "short",
+        "facialHair": "none",
+        "legwear": "pants",
+        "shirtColor": "#DC2626",
+        "outfitColor": "#DC2626"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "sit-front",
+    "start": 8,
+    "end": 10,
+    "presentation": "clean",
+    "look": "cinematic",
+    "accent": "#FBBF24",
+    "environment": "studio",
+    "camera": {
+     "mode": "static",
+     "position": [
+      0,
+      1.5,
+      9
+     ],
+     "lookAt": [
+      0,
+      1.1,
+      0
+     ]
+    },
+    "transition": {
+     "type": "cut",
+     "durationInFrames": 1
+    },
+    "entities": [
+     {
+      "id": "presenter",
+      "type": "character",
+      "start": 0,
+      "props": {
+       "visualStyle": "cartoon3d",
+       "action": "idle",
+       "expression": "neutral",
+       "facing": 0,
+       "size": 3.4,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "posture": "sit",
+       "appearance": {
+        "realism": "realistic",
+        "age": "adult",
+        "build": "average",
+        "hairStyle": "short",
+        "facialHair": "none",
+        "legwear": "pants",
+        "shirtColor": "#DC2626",
+        "outfitColor": "#DC2626"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

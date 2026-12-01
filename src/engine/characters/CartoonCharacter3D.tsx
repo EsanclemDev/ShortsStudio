@@ -12,7 +12,7 @@ import {RealisticMaterial,surfaceKind} from './RealisticMaterial';
 import {TORSO_BASE,torsoPoints,deltoidCap,UPPER_ARM_RADII} from './SculptedTorso';
 import {gripFor,handShape} from './RealisticHand';
 import {faceAct,type Mood} from './RealisticFace';
-import {SHOE_PARTS,SOLE_DROP,shoeQuaternion,type ShoeTone} from './RealisticShoe';
+import {SHOE_PARTS,SOLE_DROP,shoeQuaternion,soleBottom,type ShoeTone} from './RealisticShoe';
 import {useEntityAppearFrame} from '../director/timeline/EntityClock';
 import {LEG_MUSCLE_GROUPS,MUSCLE_COLOR,muscleActivation,muscleFrames,muscleVisibility,type BodyRegion,type MuscleFrame,type MuscleRig} from '../anatomy/MuscleRig';
 import {RigMuscle3D} from '../anatomy/RigMuscle3D';
@@ -176,17 +176,34 @@ const Barbell:React.FC<{a:V3,b:V3,mat:(c:string,alpha?:number)=>React.ReactNode}
   </group>)}
  </group>;
 };
+/** Cartoon toe landmark height of a foot resting on the floor (standing rig). */
+const RIG_TOE_FLOOR=.211;
+/**
+ * Realistic proportions (Vitruvian canon): legs REALISTIC_LEG_SCALE longer than the shared rig with the same joint angles.
+ * legLift raises the whole body so the lowest sneaker sole stays as high above the floor as the cartoon toe (on the floor
+ * when standing, sitting, squatting or kneeling); a lying body keeps its trunk on the support (lieK). Pure, so it is testable.
+ */
+export function realisticLegs(rig:BodyPose,K:number,groundK:number,lieK:number):{pose:BodyPose,legLift:number}{
+ if(K===1)return {pose:rig,legLift:0};
+ const pose:BodyPose={...rig,legs:rig.legs.map(l=>{const knee=lerp3(l.hip,l.knee,K),ankle:V3=[knee[0]+(l.ankle[0]-l.knee[0])*K,knee[1]+(l.ankle[1]-l.knee[1])*K,knee[2]+(l.ankle[2]-l.knee[2])*K];return {...l,knee,ankle,toe:[ankle[0]+l.toe[0]-l.ankle[0],ankle[1]+l.toe[1]-l.ankle[1],ankle[2]+l.toe[2]-l.ankle[2]] as V3};}) as BodyPose['legs']};
+ // On stairs both feet leave the floor in turn: lift from the floor-level ankle so the body does not bob with the steps.
+ if(rig.stairs)return {pose,legLift:(K-1)*(rig.legs[0].hip[1]-rig.stairs.ground)-SOLE_DROP*groundK};
+ const air=Math.max(0,Math.min(...rig.legs.map(l=>l.toe[1]))-RIG_TOE_FLOOR),sole=Math.min(...pose.legs.map(l=>l.toe[1]+soleBottom(l.ankle,l.toe)));
+ return {pose,legLift:(air-sole)*(1-lieK)};
+}
+/** Realistic seat top above the floor (the seated body is lifted by its own legLift): under the realistic pelvis shell or the thigh roots, whichever is lower, so the glutes rest on it. */
+export function realisticSeatTop(seated:BodyPose,K:number,limbR:number,thigh:number):number{
+ const pelvis=1.11+seated.offset[1]-.03-.34*.22,thighs=seated.legs[0].hip[1]-.05+limbR-limbR*thigh*1.15;
+ return Math.min(pelvis,thighs)+realisticLegs(seated,K,0,0).legLift;
+}
 // No wall-clock animations: all geometry and acting depend on the exact render frame.
 export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,locomotion,skeleton,impactWave,painHighlight,workout})=>{
  const frame=useCurrentFrame(),{fps}=useVideoConfig(),appear=useEntityAppearFrame();
  const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset});
  const {t,sceneT}=clock;
  const {pose:rigPose,upper,arms,bounce,legSwing,groundK,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
- // Realistic proportions (Vitruvian canon): legs longer than the shared rig by REALISTIC_LEG_SCALE, same joint angles; the whole body is lifted so the feet stay on the ground.
- const K=look.realistic?REALISTIC_LEG_SCALE:1,pose:typeof rigPose=K===1?rigPose:{...rigPose,legs:rigPose.legs.map(l=>{const knee=lerp3(l.hip,l.knee,K),ankle:V3=[knee[0]+(l.ankle[0]-l.knee[0])*K,knee[1]+(l.ankle[1]-l.knee[1])*K,knee[2]+(l.ankle[2]-l.knee[2])*K];return {...l,knee,ankle,toe:[ankle[0]+l.toe[0]-l.ankle[0],ankle[1]+l.toe[1]-l.ankle[1],ankle[2]+l.toe[2]-l.ankle[2]] as V3};}) as typeof rigPose.legs};
- // Standing realistic body also drops by SOLE_DROP so the sneaker sole rests on the floor (weighted by groundK: continuous across posture changes).
- // On stairs both feet leave the floor in turn: lift from the floor-level ankle so the body does not bob with the steps.
- const stairs=rigPose.stairs,legLift=K===1?0:(stairs?(K-1)*(rigPose.legs[0].hip[1]-stairs.ground):Math.max(0,Math.min(...rigPose.legs.map(l=>l.toe[1]))-Math.min(...pose.legs.map(l=>l.toe[1]))))-SOLE_DROP*groundK;
+ const K=look.realistic?REALISTIC_LEG_SCALE:1,lieK=postureWeight(x=>x==='lie',posture,postureFrom,settle);
+ const {pose,legLift}=realisticLegs(rigPose,K,groundK,lieK),stairs=rigPose.stairs;
  const laugh=mood==='laugh',smile=mood==='happy'||laugh,wide=mood==='surprised',confused=mood==='confused';
  // Lying at rest before a startle the eyes stay closed (asleep); the startle opens them.
  const asleep=lying&&startleK<.05&&(startleAt===undefined||clock.sceneT<startleAt)&&!expression;
@@ -232,11 +249,11 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    // solid flight: each step is a block from the floor up to its tread, so the stairs read as one staircase (not floating boxes)
    return [-2,-1,0,1,2,3,4,5,6].map(j=>{const top=rise*(j-stairs.u);if(top<=.005)return null;const zc=hip[2]+K*(z0+STAIR.tread*(j-stairs.u-STAIR.back)-hip[2])+.1;
     return <mesh key={j} position={[0,floor+top/2,zc]} receiveShadow castShadow><boxGeometry args={[1.6,top,K*STAIR.tread+.002]}/>{mat(j%2?'#a7b0ba':'#9aa3ad')}</mesh>;});})()}
-  {stool&&<group position={[(stool.legs[0].hip[0]+stool.legs[1].hip[0])/2,0,stool.offset[2]]}>
-   <mesh position={[0,SEAT_TOP-.05,0]}><cylinderGeometry args={[.36,.34,.10,32]}/>{mat(seatColor)}</mesh>
-   <mesh position={[0,(SEAT_TOP-.10)/2,0]}><cylinderGeometry args={[.06,.07,SEAT_TOP-.10,16]}/>{mat('#3f4756')}</mesh>
+  {stool&&(()=>{const top=K===1?SEAT_TOP:realisticSeatTop(stool,K,LR,look.thigh);return <group position={[(stool.legs[0].hip[0]+stool.legs[1].hip[0])/2,K===1?0:-legLift,stool.offset[2]]}>
+   <mesh position={[0,top-.05,0]}><cylinderGeometry args={[.36,.34,.10,32]}/>{mat(seatColor)}</mesh>
+   <mesh position={[0,(top-.10)/2,0]}><cylinderGeometry args={[.06,.07,top-.10,16]}/>{mat('#3f4756')}</mesh>
    <mesh position={[0,.02,0]}><cylinderGeometry args={[.28,.30,.04,28]}/>{mat('#3f4756')}</mesh>
-  </group>}
+  </group>;})()}
   {look.realistic?<group position={hipCenter} scale={[1,1,.72]}><mesh position={[0,.12,0]} renderOrder={ro(skinAlpha('pelvis'))}><cylinderGeometry args={[.3,.34,.3,32,1,true]}/>{mat(shorts,skinAlpha('pelvis'))}</mesh><mesh position={[0,-.03,0]} scale={[1,.22,1]} renderOrder={ro(skinAlpha('pelvis'))}><sphereGeometry args={[.34,32,16]}/>{mat(shorts,skinAlpha('pelvis'))}</mesh></group>:ball(hipCenter,[.38,.24,.29],shorts,skinAlpha('pelvis'))}
   {shown.filter(m=>m.f.region==='pelvis').map(m=>drawMuscle(m))}
   {pose.legs.map((leg,i)=>{const sign=i?1:-1;const swing=sign*legSwing;const rel=(p:V3):V3=>[p[0]-leg.hip[0],p[1]-leg.hip[1],p[2]-leg.hip[2]];
