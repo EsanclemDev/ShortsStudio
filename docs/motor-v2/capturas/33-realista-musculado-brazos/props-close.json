@@ -1,0 +1,221 @@
+{
+ "video": {
+  "schemaVersion": 1,
+  "id": "close",
+  "title": "pelvis",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "duration": 4,
+  "scenes": [
+   {
+    "id": "bench-side-close",
+    "start": 0,
+    "end": 1,
+    "environment": "studio",
+    "presentation": "clean",
+    "accent": "#78BFD6",
+    "camera": {
+     "mode": "static",
+     "position": [
+      1.25,
+      0.43,
+      -0.83
+     ],
+     "lookAt": [
+      0.2,
+      0.5,
+      -0.83
+     ]
+    },
+    "transition": {
+     "type": "cut"
+    },
+    "entities": [
+     {
+      "id": "p",
+      "type": "character",
+      "props": {
+       "visualStyle": "cartoon3d",
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "size": 3.1,
+       "appearance": {
+        "age": "adult",
+        "shirtColor": "#247F88",
+        "shortsColor": "#252D44",
+        "muscularity": 1,
+        "upperBodyMuscularity": 1,
+        "realism": "realistic",
+        "lowerBodyMuscularity": 1
+       },
+       "workout": {
+        "reps": 2,
+        "period": 1,
+        "exercise": "benchPress"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "bench-head-close",
+    "start": 1,
+    "end": 2,
+    "environment": "studio",
+    "presentation": "clean",
+    "accent": "#78BFD6",
+    "camera": {
+     "mode": "static",
+     "position": [
+      0.45,
+      0.38,
+      -2.3
+     ],
+     "lookAt": [
+      0.3,
+      0.5,
+      -0.8
+     ]
+    },
+    "transition": {
+     "type": "cut"
+    },
+    "entities": [
+     {
+      "id": "p",
+      "type": "character",
+      "props": {
+       "visualStyle": "cartoon3d",
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "size": 3.1,
+       "appearance": {
+        "age": "adult",
+        "shirtColor": "#247F88",
+        "shortsColor": "#252D44",
+        "muscularity": 1,
+        "upperBodyMuscularity": 1,
+        "realism": "realistic",
+        "lowerBodyMuscularity": 1
+       },
+       "workout": {
+        "reps": 2,
+        "period": 1,
+        "exercise": "benchPress"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "lie-side-close",
+    "start": 2,
+    "end": 3,
+    "environment": "studio",
+    "presentation": "clean",
+    "accent": "#78BFD6",
+    "camera": {
+     "mode": "static",
+     "position": [
+      2.2,
+      0.6,
+      -0.6
+     ],
+     "lookAt": [
+      0,
+      0.6,
+      -0.6
+     ]
+    },
+    "transition": {
+     "type": "cut"
+    },
+    "entities": [
+     {
+      "id": "p",
+      "type": "character",
+      "props": {
+       "visualStyle": "cartoon3d",
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "size": 3.1,
+       "appearance": {
+        "age": "adult",
+        "shirtColor": "#247F88",
+        "shortsColor": "#252D44",
+        "muscularity": 1,
+        "upperBodyMuscularity": 1,
+        "realism": "realistic",
+        "lowerBodyMuscularity": 1
+       },
+       "posture": "lie",
+       "postureFrom": "lie",
+       "postureDuration": 0.2
+      }
+     }
+    ]
+   },
+   {
+    "id": "lie-head-close",
+    "start": 3,
+    "end": 4,
+    "environment": "studio",
+    "presentation": "clean",
+    "accent": "#78BFD6",
+    "camera": {
+     "mode": "static",
+     "position": [
+      0.4,
+      0.62,
+      -2.6
+     ],
+     "lookAt": [
+      0,
+      0.6,
+      -0.6
+     ]
+    },
+    "transition": {
+     "type": "cut"
+    },
+    "entities": [
+     {
+      "id": "p",
+      "type": "character",
+      "props": {
+       "visualStyle": "cartoon3d",
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "size": 3.1,
+       "appearance": {
+        "age": "adult",
+        "shirtColor": "#247F88",
+        "shortsColor": "#252D44",
+        "muscularity": 1,
+        "upperBodyMuscularity": 1,
+        "realism": "realistic",
+        "lowerBodyMuscularity": 1
+       },
+       "posture": "lie",
+       "postureFrom": "lie",
+       "postureDuration": 0.2
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

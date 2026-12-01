@@ -3,7 +3,8 @@ import {cartoonRig,realisticLegs,realisticBenchGap,realisticTrunkLow,realisticDe
 import {REALISTIC_LEG_SCALE,bodyLook} from '../../src/engine/characters/Appearance';
 import {soleBottom,SOLE_DROP} from '../../src/engine/characters/RealisticShoe';
 import {seatPose,upperToLocal,BENCH_TOP,headCenterY,LIE_HEIGHT,PIVOT,POSTURES,BODY_LANDMARKS,type Posture} from '../../src/engine/characters/BodyPosture';
-import {TORSO_BASE,TORSO_PROFILE,PELVIS_PROFILE,PELVIS_DEPTH} from '../../src/engine/characters/SculptedTorso';
+import {TORSO_BASE,TORSO_PROFILE,PELVIS_PROFILE,PELVIS_DEPTH,UPPER_ARM_RADII,deltoidCap} from '../../src/engine/characters/SculptedTorso';
+import {BENCH} from '../../src/engine/characters/LiftExercise';
 // Personaje realista (piernas ×REALISTIC_LEG_SCALE): pies en el suelo, asiento bajo los glúteos con la base en el suelo, tumbado sobre el apoyo; el cartoon no cambia.
 const K=REALISTIC_LEG_SCALE,look=bodyLook({realism:'realistic'}),LR=LIMB_R*look.limb,kR=LR*look.thigh*.78,gap=realisticBackGap(bodyLook({}).torso[1],look.torso[1]);
 assert.ok(gap>.05&&gap<.1,`espalda realista menos profunda que la cartoon (${gap.toFixed(3)})`);
@@ -106,6 +107,20 @@ for(const [u,lo] of [[0,0],[.5,.5],[1,0],[0,1],[1,1]] as const){const lk=bodyLoo
   x.pose.legs.forEach((l,i)=>{const o=r.pose.legs[i];assert.ok(Math.abs(len(l.hip,l.knee)-K*len(o.hip,o.knee))<1e-6&&Math.abs(len(l.knee,l.ankle)-K*len(o.knee,o.ankle))<1e-6,`${name}: longitudes ×K`);});}
  if(u===0&&lo===0)assert.ok(Math.abs(g-gap)<.012,`banco sin musculatura: hundimiento casi igual al anterior (${g.toFixed(3)} vs ${gap.toFixed(3)})`);
 }
+// Banco con brazos musculados: ningún volumen del brazo (bola del hombro elipsoidal recortada por la espalda, deltoides, brazo, bíceps,
+// antebrazo) entra en el tablero del banco al bajar la barra (inicio, mitad y final del descenso), con la IK de las manos intacta.
+{type V=[number,number,number];const lp=(a:V,b:V,k:number):V=>a.map((v,i)=>v+(b[i]-v)*k) as V;
+ for(const u of [0,.5,1]){const app={realism:'realistic' as const,upperBodyMuscularity:u,lowerBodyMuscularity:u},lk=bodyLook(app),d0=lk.def[0];
+  for(const s of [0,.25,.5]){const r=cartoonRig({workout:{reps:2,period:1,exercise:'benchPress'},appearance:app},{t:s,ts:s,sceneT:s});
+   const x=realisticLegs(r.pose,K,r.groundK,1,LIMB_R*lk.limb*lk.thigh*.78,realisticBenchGap(lk)),up={offset:r.upper.offset,lean:r.upper.lean},zc=(BENCH.zFront+BENCH.zBack)/2+x.pose.offset[2];
+   const inBench=(p:V,rad=0)=>{const c=upperToLocal(p,up);return rad-Math.hypot(Math.max(0,Math.abs(c[0])-BENCH.width/2),Math.max(0,c[1]+x.legLift-BENCH_TOP),Math.max(0,Math.abs(c[2]-zc)-(BENCH.zFront-BENCH.zBack)/2));};
+   for(const arm of r.arms){const dc=deltoidCap(arm.shoulder,arm.elbow,lk.limb*lk.upperArm),name=`banco brazos ${u} t=${s}`;
+    const caps:[V,V,number,number][]=[[arm.shoulder,arm.elbow,UPPER_ARM_RADII[0]*lk.limb*lk.upperArm,UPPER_ARM_RADII[1]*lk.limb*lk.upperArm],[dc.a,dc.b,dc.ra,dc.rb],[arm.elbow,arm.hand,.09*lk.limb*lk.forearm,.06*lk.limb*lk.forearm]];
+    if(d0>.05)caps.push([lp(arm.shoulder,arm.elbow,.35),lp(arm.shoulder,arm.elbow,.8),(.135+.07*d0)*lk.limb,(.135+.07*d0)*lk.limb],[lp(arm.elbow,arm.hand,.12),lp(arm.elbow,arm.hand,.5),(.105+.045*d0)*lk.limb,(.105+.045*d0)*lk.limb]);
+    for(const [a,b,ra,rb] of caps)for(let k=0;k<=1;k+=.1)assert.ok(inBench(lp(a,b,k),ra+(rb-ra)*k)<0,`${name}: el brazo no entra en el banco`);
+    if(d0>.05){const sc=[.17+.08*d0,.15+.07*d0,Math.min(.17+.08*d0,arm.shoulder[2]+realisticBackAt(lk,arm.shoulder[1]))];// bola del hombro tal como se dibuja
+     for(let i=0;i<=24;i++)for(let j=0;j<48;j++){const th=Math.PI*i/24,ph=2*Math.PI*j/48;assert.ok(inBench([arm.shoulder[0]+sc[0]*Math.sin(th)*Math.cos(ph),arm.shoulder[1]+sc[1]*Math.cos(th),arm.shoulder[2]+sc[2]*Math.sin(th)*Math.sin(ph)])<0,`${name}: la bola del hombro no entra en el banco`);}}}
+   r.arms.forEach((a,i)=>assert.ok(Math.hypot(...a.hand.map((v,j)=>v-r.lift!.hands[i][j]) as [number,number,number])<1e-6,'banco brazos: manos en la barra'));}}}
 for(const posture of ['kneel','hipFlexorStretch'] as const){const r=cartoonRig({posture},{t:3,ts:3,sceneT:3}),c=realisticLegs(r.pose,1,r.groundK,0,kR);assert.equal(c.pose,r.pose);assert.equal(c.legLift,0);}
 // Raíz del muslo realista (bola proximal): gira con la pelvis y su cara posterior queda dentro de la pelvis esculpida (sin segundo glúteo
 // ni pliegue bajo las nalgas) de pie, sentado, arrodillado, en sentadilla, bisagra, banco, peso muerto y al andar/correr con giro de caderas.
