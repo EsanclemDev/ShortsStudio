@@ -24,7 +24,7 @@ const ORGAN_DY = 0.15, ORGAN_DX = 0.04;   // el pecho del torso realista queda m
 const ACTION = { talk: 'talk', explain: 'explain', point: 'point', think: 'explain', surprised: 'surprised', wave: 'wave', breathe: 'talk', nod: 'explain', shrug: 'surprised', thumbsUp: 'thumbsUp', flex: 'flex', bicepsCurl: 'bicepsCurl', exhausted: 'exhausted', celebrate: 'celebrate', drink: 'drink', run: 'run', walk: 'walk', climb: 'climb' };
 const EXPRESSION = { neutral: 'neutral', happy: 'happy', surprised: 'surprised', worried: 'confused', thinking: 'focused', focused: 'focused' };
 const ANIM = { heart: 'heartbeat', lungs: 'breathing', stomach: 'contract', intestines: 'contract', kidneys: 'float', brain: 'float' };
-const GROW = { diaphragm: 0.85, lungs: 0.8, heart: 1.1, stomach: 1.2, kidneys: 1.05, intestines: 0.95, brain: 1 };   // torso realista ~0,85 del cartoon: el órgano no debe desbordar el tronco
+const GROW = { diaphragm: 1, lungs: 1, heart: 1, stomach: 1, kidneys: 1, intestines: 1, brain: 1 };   // tamaño anatómico: la legibilidad la da el acercamiento de cámara (organPush), no agrandar el órgano
 const ACCENT = ['#FBBF24', '#38BDF8', '#F472B6', '#34D399', '#A78BFA', '#FB923C'];
 
 const tokens = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -72,11 +72,21 @@ const FLAT = { brain: ['head', .5, .40, .80, .65], lungs: ['torso', .5, .40, .62
 function placeFlat(key) {
   const [region, u, v, fw, fh] = FLAT[key], r = region === 'head' ? { x: 140, y: 75, w: 320, h: 290 } : { x: 200, y: 340, w: 200, h: 220 };
   const unit = SIZE / 1100, [mn, mx] = BOUNDS[key], dim = mx.map((n, i) => n - mn[i]), c = mx.map((n, i) => (n + mn[i]) / 2);
-  const scale = 2.2 * Math.min(r.w * unit * fw / dim[0], r.h * unit * fh / dim[1]);   // 2,2: la región calibrada es más pequeña que la camiseta visible
+  const scale = 1.6 * Math.min(r.w * unit * fw / dim[0], r.h * unit * fh / dim[1]);   // 1,6: la región calibrada es menor que la camiseta dibujada   // 2,2: la región calibrada es más pequeña que la camiseta visible
   const target = [(r.x + u * r.w - 300) * unit, SIZE * .5 - .45 + (500 - r.y - v * r.h) * unit, dim[2] * scale / 2 + .05];
   return { position: target.map((n, i) => n - c[i] * scale), scale };
 }
 const T = t => Math.floor(t * 1000) / 1000;
+// Palabra que nombra el órgano (sin acentos): la cámara se acerca justo cuando la voz lo dice.
+const ORGAN_WORD = { lungs: /^pulmon/, heart: /^corazon/, stomach: /^estomago/, kidneys: /^rinon/, intestines: /^intestin/, diaphragm: /^diafragma/, brain: /^cerebr/ };
+// Plano medio (pecho-cabeza, órgano a tamaño real) y acercamiento al órgano hasta ~1/4 de la altura de pantalla; nunca más cerca de 2,4 (la cara sigue en plano) (FOV vertical 40°).
+function organPush(wide, wideLook, center, h, at, d) {
+  const dist = Math.max(2.4, 2 * h / Math.tan(20 * Math.PI / 180)), t0 = T(Math.min(Math.max(0.3, at), Math.max(0.3, d - 1.2))), t1 = T(Math.min(d, t0 + 0.9));
+  const close = [center[0] + wide[0] * 0.15, center[1] + 0.05, center[2] + dist];
+  return { mode: 'static', position: wide, lookAt: wideLook, tracks: [
+    { property: 'position', keyframes: [{ time: 0, value: wide }, { time: t0, value: wide, easing: 'linear' }, { time: t1, value: close, easing: 'easeInOut' }, ...(t1 < d ? [{ time: T(d), value: close.map((v, k) => k === 2 ? v - 0.15 : v), easing: 'linear' }] : [])] },
+    { property: 'lookAt', keyframes: [{ time: 0, value: wideLook }, { time: t0, value: wideLook, easing: 'linear' }, { time: t1, value: center, easing: 'easeInOut' }] }] };
+}
 // Plano con acercamiento; si dura más de 4,5 s, corte seco a mitad a un contraplano más cerrado del otro lado (ritmo ~4 s por plano).
 // El cerebro dentro de la cabeza asoma por el cráneo; como los órganos del torso, se muestra flotando junto a la sien, como un inserto.
 function brainFront() {
@@ -146,7 +156,11 @@ export function compose(script, words, audioBase) {
       organs.forEach((o, k) => entities.push({ id: 'organ-' + o, type: 'anatomy', start: Math.min(0.3, d / 4),
         props: { type: o, animation: (k === organs.length - 1 && b.organAnimation) || ANIM[o] || 'float', ...(flat ? placeFlat(o) : o === 'brain' ? brainFront() : enlarge(o, place(o, [0, 0, 0], SIZE), GROW[o] ?? 1.5)) } }));
       // primer plano del órgano sobre el torso; el sujeto queda en la mitad superior, libre de la franja de subtítulos
-      camera = shot([side * 0.22, 2.5 + dy, 5.3], [side * 0.14, 2.45 + dy, 4.6], [0, (i === 0 ? 2.45 : 2.05) + dy + top, 0], d);   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
+      // el protagonista es el último órgano; centro y alto en coordenadas de cámara (antes de LIFT/FLAT_DY, que se suman a la cámara después)
+      const o = organs.at(-1), pl = entities.at(-1).props, [mn, mx] = BOUNDS[o];
+      const center = mx.map((n, k) => pl.position[k] + (n + mn[k]) / 2 * pl.scale + (flat ? (k === 1 ? -FLAT_DY : 0) : (k === 1 ? ORGAN_DY : k === 0 ? ORGAN_DX : 0)));
+      const w = words.find(x => x.startMs / 1000 >= start && x.startMs / 1000 < end && ORGAN_WORD[o]?.test(tokens(x.text)[0] ?? ''));
+      camera = organPush([side * 0.22, 2.5 + dy, 5.4], [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], center, (mx[1] - mn[1]) * pl.scale, w ? w.startMs / 1000 - start : d * 0.3, d);   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
     } else if (moving) {
       camera = shot([side, 1.75 + dy, 7.6], [side * 0.6, 1.7 + dy, 6.9], [0, 1.6 + dy + top, 0], d);   // plano general: la acción de piernas se ve entera, pies incluidos
     } else {
