@@ -11,6 +11,7 @@ import {bodyLook,shadeColor as shade,REALISTIC_LEG_SCALE} from './Appearance';
 import {RealisticMaterial,surfaceKind} from './RealisticMaterial';
 import {TORSO_BASE,torsoPoints,deltoidCap,UPPER_ARM_RADII} from './SculptedTorso';
 import {gripFor,handShape} from './RealisticHand';
+import {faceAct,type Mood} from './RealisticFace';
 import {SHOE_PARTS,SOLE_DROP,shoeQuaternion,type ShoeTone} from './RealisticShoe';
 import {useEntityAppearFrame} from '../director/timeline/EntityClock';
 import {LEG_MUSCLE_GROUPS,MUSCLE_COLOR,muscleActivation,muscleFrames,muscleVisibility,type BodyRegion,type MuscleFrame,type MuscleRig} from '../anatomy/MuscleRig';
@@ -188,6 +189,8 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  // Lying at rest before a startle the eyes stay closed (asleep); the startle opens them.
  const asleep=lying&&startleK<.05&&(startleAt===undefined||clock.sceneT<startleAt)&&!expression;
  const blink=asleep?.10:Math.max(.10,Math.min(1,Math.abs((t%3.1)-1.5)*14));
+ // Realistic facial acting: irregular blinks, lids and brows by mood, saccades biased toward the action, speech accents and head micro-motion.
+ const face=look.realistic?faceAct({mood:mood as Mood,t,asleep,talking:['talk','explain','point'].includes(action)||mouthOpen>.05,gazeBias:action==='point'?[selSign*.8,.1]:action==='think'?[selSign*.5,.7]:action==='exhausted'?[0,-.6]:[0,0]}):undefined;
  const skin=appearance?.skinColor??'#eab18b',shirt0=look.shirt,hair=look.hairColor,shorts=look.legs,shoe=appearance?.shoeColor??'#f4f3ec',legSkin=look.pants?shorts:skin,LR=LIMB_R*look.limb;const shirt=shirt0;
  // Realistic look: physically based surfaces (skin rim/fake subsurface, cloth sheen, glossy eyes); the cartoon default keeps its standard material.
  const skinColors=[skin,shade(skin,.96)],eyeColors=['#f4efe8',look.eyeColor,'#12161c'];
@@ -261,7 +264,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
   <group position={[PIVOT[0]+upper.offset[0],PIVOT[1]+upper.offset[1],PIVOT[2]+upper.offset[2]]} rotation={[upper.lean,upper.twist,0]}><group position={[-PIVOT[0],-PIVOT[1],-PIVOT[2]]}>
    {/* Realistic: the smaller head sits on a visible neck instead of resting on the trunk. */}
    {look.neck>0&&(look.realistic?taper([0,2.04,-.05],[0,2.10+look.neck,-.015],.125,.092,skin,skinAlpha('torso')):limb([0,2.06,-.02],[0,2.10+look.neck,-.02],.1,skin,skinAlpha('torso')))}
-   <group position={[0,headCenterY(look.head)+look.neck,0]} rotation={headRotation} scale={look.head}>
+   <group position={[0,headCenterY(look.head)+look.neck,0]} rotation={face?headRotation.map((r,i)=>r+face.head[i]) as V3:headRotation} scale={look.head}>
     {look.realistic?<>{ballH([0,.02,0],[.52,.64,.55],skin)}{ballH([0,-.34,.09],[.41,.27,.42],skin)}</>:ballH([0,0,0],[.57,.63,.49],skin)}
     {/* Hair cap recedes up and back with age (entradas); a thin fringe ring keeps the silhouette. */}
     {look.realistic
@@ -273,24 +276,32 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
     {look.facialHair==='stubble'&&ballH(look.realistic?[0,-.36,.14]:[0,-.33,.25],look.realistic?[.42,.25,.42]:[.46,.29,.255],hair,Math.min(opacity,look.realistic?.16:.35))}
     {look.lines>0&&[-1,1].map(sign=><mesh key={'l'+sign} position={[sign*.36,.03,.33]} rotation={[0,sign*.7,sign*.3]}><boxGeometry args={[.07,.012,.01]}/>{mat('#b47a62',opacity*look.lines)}</mesh>)}
     {[-1,1].map(sign=><group key={sign}>
-     {look.realistic?<>
-      {/* Realistic eye: almond white, coloured iris, small pupil and an upper lid that follows the blink. */}
+     {face?(()=>{const o=Math.min(1.25,face.open),[gx,gy]=face.gaze,ix=sign*.18+gx,iy=.06+gy;return <>
+      {/* Realistic eye (pushed forward so it reads out of the skull): white, iris and pupil that follow the gaze, upper lid set by mood and blink, lower lid raised by a smile. */}
       {ballH([sign*.53,-.03,.02],[.075,.13,.07],skin)}
-      {ballH([sign*.18,.06,.45],[.10,(laugh?.045:wide?.10:.07)*blink,.05],'#f4efe8')}
-      {ballH([sign*.18,.06,.49],[.048,(laugh?.03:.052)*blink,.02],look.eyeColor)}
-      {ballH([sign*.18,.06,.505],[.022,(laugh?.015:.026)*blink,.01],'#12161c')}
-      {blink>.5&&ballH([sign*.18+.012,.075,.512],[.008,.008*blink,.004],'#ffffff')}
-      {ballH([sign*.18,.06+.07*blink,.455],[.115,.05,.06],skin)}
-     </>:<>
+      {ballH([sign*.18,.06,.47],[.10,.075*o,.05],'#f4efe8')}
+      {ballH([ix,iy,.508],[.046,Math.min(.05,.07*o),.02],look.eyeColor)}
+      {ballH([ix,iy,.523],[.021,Math.min(.025,.04*o),.01],'#12161c')}
+      {o>.45&&ballH([ix+.014,iy+.016,.53],[.009,.009,.004],'#ffffff')}
+      {ballH([sign*.18,.06+.075*o+.035,.475],[.115,.05,.06],skin)}
+      {face.lower>.05&&ballH([sign*.18,.06-.075*o-.03+.03*face.lower,.468],[.1,.035,.05],skin)}
+     </>;})():look.realistic?null:<>
      {ballH([sign*.57,-.03,0],[.11,.15,.1],skin)}
      {ballH([sign*.19,.06,.43],[.115,(laugh?.06:wide?.16:.13)*blink,.06],'#ffffff')}
      {ballH([sign*.19,.06,.487],[.052,(laugh?.028:.079)*blink,.022],'#202938')}
      </>}
-     <group position={[sign*.19,.255+(confused&&sign>0?.05:0),.42]} rotation={[0,0,browTilt(sign)]}>{ballH(look.realistic?[-sign*.01,-.06,.04]:[0,0,0],look.realistic?[.12,.016,.025]:[.13,.027,.03],hair)}</group>
-     {smile&&ballH([sign*.34,-.13,.39],[.07,.04,.027],'#d88b7a')}
+     <group position={[sign*.19,face?.235+.045*face.brow[sign>0?1:0]:.255+(confused&&sign>0?.05:0),.42]} rotation={[0,0,face?sign*(.04+.22*Math.max(0,-face.brow[sign>0?1:0])-.08*Math.max(0,face.brow[sign>0?1:0])):browTilt(sign)]}>{ballH(look.realistic?[-sign*.01,-.06,.04]:[0,0,0],look.realistic?[.12,.016,.025]:[.13,.027,.03],hair)}</group>
+     {smile&&!face&&ballH([sign*.34,-.13,.39],[.07,.04,.027],'#d88b7a')}
     </group>)}
     {look.realistic?<>{ballH([0,-.05,.52],[.065,.14,.09],skin)}{ballH([0,-.16,.5],[.1,.05,.07],shade(skin,.96))}</>:ballH([0,-.08,.48],[.085,.08,.07],skin)}
-    {mouth>.06? <>{ballH([0,-.25,.435],[smile?.20:.145,.045+mouth*.13,.044],'#642f37')}{smile&&ballH([0,-.207,.472],[.14,.035,.014],'#fff7eb')}</>:smile?<mesh position={[0,-.21,.456]} rotation={[0,0,Math.PI]} scale={[1,.48,1]}><torusGeometry args={[.16,.025,10,24,Math.PI]}/>{mat('#713a3c')}</mesh>:<group position={[confused?.05:0,-.23,.45]} rotation={[0,0,confused?.22:0]}>{ballH([0,0,0],[confused?.09:.115,.024,.025],'#65333a')}</group>}
+    {/* Realistic mouth on the jaw surface: lips, corners lifted by the smile, dark cavity and teeth when open. */}
+    {face?(()=>{const op=Math.min(1,mouth),lip=shade(skin,.82),w=1+.12*Math.max(0,face.smile),c=.05*face.smile;return <group position={[confused?.03:0,-.30,.505]} rotation={[0,0,confused?.12:0]}>
+      {op>.06&&ballH([0,-.012-op*.03,-.004],[.11*w,.012+op*.05,.018],'#4a2027')}
+      {op>.06&&face.smile>.3&&ballH([0,.006,.004],[.085*w,.012,.012],'#f3eee6')}
+      {ballH([0,.012,.006],[.12*w,.017,.026],lip)}
+      {ballH([0,-.024-op*.065,.004],[.105*w,.021,.027],lip)}
+      {[-1,1].map(s=><React.Fragment key={s}>{ballH([s*.118*w,c-.004,.0],[.022,.016,.02],lip)}</React.Fragment>)}
+     </group>;})():mouth>.06? <>{ballH([0,-.25,.435],[smile?.20:.145,.045+mouth*.13,.044],'#642f37')}{smile&&ballH([0,-.207,.472],[.14,.035,.014],'#fff7eb')}</>:smile?<mesh position={[0,-.21,.456]} rotation={[0,0,Math.PI]} scale={[1,.48,1]}><torusGeometry args={[.16,.025,10,24,Math.PI]}/>{mat('#713a3c')}</mesh>:<group position={[confused?.05:0,-.23,.45]} rotation={[0,0,confused?.22:0]}>{ballH([0,0,0],[confused?.09:.115,.024,.025],'#65333a')}</group>}
    </group>
    {(()=>{const W=.49*look.torso[0]*look.chest,D=.27*look.torso[1]*(1+.075*breath),waist=.74-.1*look.def[0],a=skinAlpha('torso');
     if(a<1)return ball([0,1.645,0],[W,.575+.012*breath,D],shirt,a);

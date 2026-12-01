@@ -261,3 +261,21 @@
 1. Mejoró: zapatilla modelada (suela, puntera, talón, cordones), pantalón unido al pie y suela apoyada en el suelo en el personaje realista.
 2. QA objetiva 40/40, sin frames oscuros; métricas de píxel estables.
 3. Siguiente paso: cara y actuación (expresiones sutiles, mirada dirigida, micro-movimientos).
+
+## 2026-12-01 08:25, iteración 12: cara y actuación del personaje realista
+- **Qué:**
+  - `src/engine/characters/RealisticFace.ts` (nuevo, puro y determinista): `faceAct` da apertura de ojos, párpado inferior, mirada, cejas por lado, sonrisa y micro-rotación de cabeza a partir del ánimo, el tiempo y la acción. Parpadeo irregular (cada 2,2–4,6 s, 0,16 s) en vez del periodo fijo de 3,1 s; sacadas cada 1,1–2 s sesgadas hacia donde mira la acción (`point` hacia la mano, `think` arriba, `exhausted` abajo); acentos de habla (cejas y cabeceo) sólo al hablar; deriva lenta de la cabeza;
+  - `CartoonCharacter3D.tsx` (sólo `realism: 'realistic'`): ojo adelantado 0,02 u (antes quedaba enterrado en el cráneo y se veía medio cerrado), iris y pupila siguen la mirada, párpado superior según ánimo y parpadeo, párpado inferior al sonreír, cejas que suben/bajan e inclinan por lado (confusión asimétrica), y **boca nueva sobre la mandíbula** (labios, comisuras, cavidad y dientes al abrir); antes la boca realista quedaba dentro del elipsoide de la mandíbula y no se veía. El cartoon por defecto no cambia.
+- **Por qué:** pendiente 4 del encargo.
+- **Medida** (composición de scratch de primer plano con las escenas 4, 5, 6 y 3 del guion de referencia; stills a 1080 en 5 instantes):
+  - antes: boca invisible, ojos pequeños medio tapados y la misma cara en feliz, sorpresa y concentración;
+  - después: boca visible y hablando, ojos abiertos en sorpresa, párpado caído y cejas bajas en concentración, cejas asimétricas en confusión, mirada que se desplaza;
+  - guion completo (35 capturas, cámara bajada 0,121 como en la iteración 11): QA objetiva 40/40; pixel-metrics motion mediana 9,08 (antes 8,36), peor 4,84, sin avisos.
+- **Capturas:** `docs/motor-v2/capturas/12-cara-actuacion/` (`comparativa.png`: arriba antes, abajo después; `despues-contact-sheet.png`).
+- **Pruebas:** `tools/ai/realistic-face-smoke.ts` (nuevo, registrado): determinismo, 4–9 parpadeos irregulares en 20 s, apertura sorpresa > neutro > concentrado, cejas, confusión asimétrica, dormido con ojos cerrados, mirada sesgada y acotada, acentos sólo al hablar. tsc OK, check-desktop 440/440, tools/check.mjs 54/54.
+- **Riesgos:** el párpado inferior al sonreír se lee algo como una bolsa bajo el ojo; la nariz alargada y la junta de la mandíbula siguen siendo lo menos realista de la cara (siguiente mejora de cara); la mirada no apunta a un objetivo 3D concreto, sólo se sesga por acción.
+
+**Resumen:**
+1. Mejoró: el personaje realista tiene boca visible que habla, ojos legibles con parpadeo irregular, mirada dirigida por la acción y cejas/párpados distintos por expresión.
+2. QA objetiva 40/40, sin frames oscuros; métricas de píxel estables.
+3. Siguiente paso: cámara con inercia y profundidad de campo determinista en planos cerrados.
