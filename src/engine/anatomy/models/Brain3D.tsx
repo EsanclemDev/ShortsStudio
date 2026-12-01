@@ -254,17 +254,7 @@ export const Brain3D: React.FC<OrganModelProps> = ({
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial
-          opacity={opacity}
-          transparent={opacity < 1}
-          depthWrite={opacity >= 1}
-          color={color}
-          vertexColors
-          roughness={0.48}
-          metalness={0.01}
-          emissive={color}
-          emissiveIntensity={emissiveIntensity}
-        />
+        <AnatomyMaterial color={color} vertexColors roughness={0.48} metalness={0.01} emissiveIntensity={emissiveIntensity} />
       </mesh>
 
       {/* Right cerebral hemisphere */}
@@ -273,17 +263,7 @@ export const Brain3D: React.FC<OrganModelProps> = ({
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial
-          opacity={opacity}
-          transparent={opacity < 1}
-          depthWrite={opacity >= 1}
-          color={color}
-          vertexColors
-          roughness={0.48}
-          metalness={0.01}
-          emissive={color}
-          emissiveIntensity={emissiveIntensity}
-        />
+        <AnatomyMaterial color={color} vertexColors roughness={0.48} metalness={0.01} emissiveIntensity={emissiveIntensity} />
       </mesh>
 
       {/* Cerebellum */}
@@ -293,17 +273,7 @@ export const Brain3D: React.FC<OrganModelProps> = ({
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial
-          opacity={opacity}
-          transparent={opacity < 1}
-          depthWrite={opacity >= 1}
-          color="#bd7894"
-          vertexColors
-          roughness={0.58}
-          metalness={0.01}
-          emissive="#bd7894"
-          emissiveIntensity={emissiveIntensity}
-        />
+        <AnatomyMaterial color="#bd7894" vertexColors roughness={0.58} metalness={0.01} emissiveIntensity={emissiveIntensity} />
       </mesh>
 
       {/* Brainstem */}

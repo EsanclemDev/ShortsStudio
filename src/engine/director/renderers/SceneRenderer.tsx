@@ -10,6 +10,7 @@ import {resolveFrame} from '../timeline/TimelineEngine';
 import {ENTITY_REGISTRY} from '../registry/EntityRegistry';
 import {EntityRenderer} from './EntityRenderer';
 import {OverlayRenderer} from './OverlayRenderer';
+import {WetOrgans} from '../../anatomy/AnatomyMaterial';
 import type {VideoConfig} from "../VideoTypes";
 import {characterSpan,continuousCamera} from "../timeline/Continuity";
 export const SceneRenderer:React.FC<{state:ReturnType<typeof resolveFrame>;video:VideoConfig}>=({state,video})=>{
@@ -19,6 +20,6 @@ export const SceneRenderer:React.FC<{state:ReturnType<typeof resolveFrame>;video
  <ThreeCanvas width={width} height={height} camera={{position:[0,2.8,8],fov:40,near:.1,far:100}}>
  <CinematicWorld preset={state.scene.environment} clean={state.scene.presentation==='clean'} accent={state.scene.accent}/>{cinematic?<><CinematicLights preset={state.scene.environment} accent={state.scene.accent}/><CinematicFloor preset={state.scene.environment} accent={state.scene.accent}/></>:<CinematicLighting preset={state.scene.environment} accent={state.scene.accent}/>}
  <Sequence from={state.startFrame} durationInFrames={state.durationInFrames} layout="none"><ConfiguredCamera config={continuousCamera(video,state.scene,state.localFrame)} time={state.localFrame/fps} duration={state.durationInFrames/fps} cinematic={cinematic}/></Sequence>
- {state.entities.filter(e=>ENTITY_REGISTRY[e.type].layer==='world').map(e=>{const span=e.type==='character'?characterSpan(video,state.scene,e.id):undefined;return <EntityRenderer key={span?`character:${e.id}:${span.start}`:`${state.scene.id}:${e.id}`} entity={e} fps={fps} sceneDuration={state.durationInFrames} offset={state.startFrame} continuousStart={span?.start} continuousEnd={span?.end}/>;})}
+ <WetOrgans.Provider value={cinematic}>{state.entities.filter(e=>ENTITY_REGISTRY[e.type].layer==='world').map(e=>{const span=e.type==='character'?characterSpan(video,state.scene,e.id):undefined;return <EntityRenderer key={span?`character:${e.id}:${span.start}`:`${state.scene.id}:${e.id}`} entity={e} fps={fps} sceneDuration={state.durationInFrames} offset={state.startFrame} continuousStart={span?.start} continuousEnd={span?.end}/>;})}</WetOrgans.Provider>
  </ThreeCanvas>{cinematic&&<AbsoluteFill style={{background:VIGNETTE,pointerEvents:'none'}}/>}<Sequence key={state.scene.id} from={state.startFrame} durationInFrames={state.durationInFrames} layout="none"><OverlayRenderer state={state} fps={fps}/></Sequence></AbsoluteFill></TransitionEngine>;
 };
