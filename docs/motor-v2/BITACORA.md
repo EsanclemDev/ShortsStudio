@@ -487,3 +487,11 @@
   1. Ventana del director: sólo revisión; nada roto ni cambiado en el motor.
   2. G6: encode correcto; el fallo de IG es intermitente y el arreglo útil es de flujo (sondear contenedor y `resume` automático) más GOP de 2 s.
   3. Siguiente iteración (fuera de franja): G6 en código, luego G1 y G2.
+
+## 2026-12-02 10:30 · Iteración 24 (franja del director 10:00–11:30: sólo medición y revisión)
+- Sin cambios de código ni de `GUIONES.md` (el director la usa para la publicación de las 11:00). Sin renders activos; LOCK escrito y borrado.
+- **G5 (análisis)**: `docs/motor-v2/G5-temas-instagram.md`. Cruce de STATS_LEDGER con los guiones publicados: los Reels de 76/53/43/43 likes (sacudida hípnica, temblor en flexiones, bostezo contagioso, flato) abren con una sensación involuntaria que el espectador ha sentido; los de 3–8 (café, energética, chicle) explican qué hace una sustancia. Duración (17–41 s) y longitud de la primera frase no separan. Matiza APRENDIZAJES («deporte») para Instagram: pesa el «me ha pasado».
+- **Resumen:**
+  1. Ventana del director: sólo análisis; motor intacto.
+  2. G5: regla de tema propuesta (sensación involuntaria vivida, pregunta en segunda persona sobre la sensación), con muestra de 11 Reels.
+  3. Siguiente (fuera de franja): pasar la regla a GUIONES.md, G6 en código (GOP 2 s + sondeo/resume del contenedor IG), G1 y G2.
