@@ -185,3 +185,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] Fase arrastrada con cambio de marcha (run → walk): usar la cadencia real de cada plano previo.
   - [A] Escenas de caminar con órgano son planos de pecho: valorar un plano de cuerpo entero breve antes del acercamiento al órgano.
   - [C] `tools/studio/qa.cjs` sin CLI: añadir `node tools/studio/qa.cjs objective <props> <vcDir>` con plataformas por defecto.
+
+### Estado tras la iteración 37 (2026-12-02 23:30)
+- Hecho: fundido del CTA en el bucle (opacity en text); CLI de qa.cjs; plano de cuerpo entero 3D al caminar con órgano; cadera al correr 2D; fase arrastrada por plano y mezcla de acción en el corte.
+- Siguientes:
+  - [A] Plano entero 3D: el personaje queda en ~40 % del alto con cifra; probar a bajar la cifra durante ese plano o encuadrar con la franja mínima.
+  - [A] `locomotion` explícita en planos previos: arrastrar su reloj también (hoy se reinicia por escena).
+  - [A] Mezcla de acción en los cortes `type: cut` (hoy sólo con `none`): decidir si un corte con personaje continuo debe empalmar el gesto (corte en acción) y medirlo con capturas.
+  - [G3] El frame 0 lleva hookText y subtítulos que el último no tiene (SSIM 0,93): valorar dejar el hookText también en el último 0,3 s o aceptar la diferencia.
+  - [C] `run.mjs`: usar la CLI de qa.cjs en los informes y medir el tiempo de captura de QA por escena.

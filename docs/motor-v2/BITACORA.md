@@ -648,3 +648,20 @@
 1. Crecimiento: el bucle ya cierra casi exacto (SSIM 0,99 sin el CTA).
 2. Motor: la marcha 3D no salta en los cortes y se ve de 3/4; el 2D camina con doble apoyo.
 3. Procesos: pendiente de autorización de la iteración 35 resuelto e integrado.
+
+## Iteración 37 — 2026-12-02 (23:08–23:50)
+
+- Sin renders activos; LOCK escrito y borrado. Tres subagentes en paralelo sobre archivos disjuntos + uno de capturas.
+- **[C] CLI de la QA objetiva** (`16b0062`): `node tools/studio/qa.cjs objective <props.json> <vc-dir> [plataformas]` imprime el desglose y sale con 1 si no es 40/40 (antes había que escribir un `node -e`).
+- **[A] Plano de cuerpo entero al caminar/correr en 3D con órgano** (`35051dc`, build.mjs): salvo la escena 1 (G2), abre con `hookFit` (pies sobre los subtítulos, coronilla bajo la franja) ~1 s o hasta el acercamiento al órgano; final de escena intacto (G3/G4). Caminata 3D, escenas 2 y 6: pies en el primer frame 1,21 (fuera de cuadro) → 0,665. QA 40/40 antes y después. Test `studio-compose-fullbody.test.cjs`. Capturas en `capturas/59-plano-entero-caminar/`.
+- **[G0] Correr 2D sin repunte de cadera** (`e2cdc30`, frontalGait.ts): la clave de rodilla en el contacto la dejaba quieta y la pierna crecía en vertical al empezar el apoyo (+2,54 px; ~6 px con el rebote). `sample()` ahora es cíclica entre la última y la primera clave y la rodilla aterriza flexionándose. Contacto → apoyo medio: baja sin repuntar, 8,7 → 11,2 px. Caminar idéntico. Smoke `frontal-gait-smoke`.
+- **[A] Fase arrastrada con la cadencia de cada plano previo** (`eddff24`): `characterSpan.before` lleva la marcha de cada plano (`shotGait`) y `continuousEntities` mezcla la acción en el corte (≤ 0,35 s, sólo transición `none`). Salto en el corte run → walk 0,327 → 0,100 y walk → run 0,288 → 0,100 (paso normal 0,12). Smoke `locomotion-smoke`.
+- **[G3] El CTA se funde al final del bucle** (`ae43fb4`): `text` gana `opacity` animable (esquema + `TextOverlay`); con bucle, el CTA pasa de 1 a 0 en los últimos 0,3 s (claves relativas a la entidad) y sigue pleno ≥ 1,5 s (hipo: 2,2 s). El subagente lo resolvió con un corte (`end`) porque no podía tocar `src/`; lo cambié por el fundido. SSIM frame 0/último, hipo 3D: 0,905 → 0,926; el resto de la diferencia es el `hookText` y los subtítulos del frame 0 (franja alta 0,78 → 0,84). Test `studio-compose-loop-cta.test.cjs`. Capturas en `capturas/61-cta-bucle/`.
+- **Capturas de verificación**: `capturas/58-cadera-correr-2d/` (antes/después; el plano de pecho no deja ver la cadera, así que la mejora sólo está medida en el smoke) y `capturas/60-mezcla-corte/`: con `transition: none` la mezcla run → surprised es limpia en 0,35 s; **con `cut` (lo que usan las producciones) no se activa**: sigue habiendo salto de gesto en el corte (la fase sí se arrastra).
+- Verificación: tsc OK; check-desktop 521/521; tools/check.mjs 61/61; QA objetiva 40/40 (hipo 3D).
+- Riesgos: la mezcla de acción en el corte actúa también entre gestos (talk → explain: los brazos se funden en 0,35 s en vez de saltar); el plano entero 3D deja al personaje en ~40 % del alto por la franja de la cifra; un plano previo con `locomotion` explícita no suma fase (atajo anotado).
+
+**Resumen:**
+1. 3D: las escenas de caminar/correr enseñan las piernas antes de acercarse al órgano.
+2. Animación: correr 2D con el centro de masa bien y sin salto de pose al pasar de correr a caminar entre escenas.
+3. Crecimiento y procesos: el CTA se funde para cerrar el bucle; la QA objetiva tiene CLI con código de salida.
