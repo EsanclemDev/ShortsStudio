@@ -77,13 +77,15 @@ export function cycleTime(spec:Pick<LocomotionSpec,'slowMotion'|'start'>,t:numbe
 }
 /**
  * Cadence (steps/min) near the nominal one, within the natural range (-15 %/+18 %), whose stride is out of phase with the
- * quarters of the shot: evenly spaced views of the shot (0/25/50/75/100 %) then show different gait phases instead of the
- * same pose repeated. Without a shot length the nominal cadence is kept. Pure.
+ * quarters of the shot: the five evenly spaced views (0/25/50/75/100 %) are k = 1..4 quarters apart, so the cadence maximises
+ * the smallest cycle offset ‖k·a‖ (a = cycles per quarter; best 0.2) and all five show different gait phases, not the
+ * same pose every half shot. Without a shot length the nominal cadence is kept. Pure.
  */
 export function shotCadence(nominal:number,shot?:number){
  if(!shot||!(shot>0))return nominal;
  let best=nominal,score=-Infinity;
- for(let c=Math.round(nominal*.85);c<=Math.round(nominal*1.18);c++){const a=frac(shot/4*c/120),s=Math.min(a,1-a)-.25*Math.abs(c-nominal)/nominal;if(s>score+1e-9){score=s;best=c;}}
+ for(let c=Math.round(nominal*.85);c<=Math.round(nominal*1.18);c++){const a=shot/4*c/120;
+  const s=Math.min(...[1,2,3,4].map(k=>{const u=frac(k*a);return Math.min(u,1-u);}))-.25*Math.abs(c-nominal)/nominal;if(s>score+1e-9){score=s;best=c;}}
  return best;
 }
 /** Amplitude 0..1: ramps in when the gait starts after the scene start and out before its end. */

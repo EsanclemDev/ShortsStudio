@@ -14,6 +14,7 @@ import {gripFor,handShape} from './RealisticHand';
 import {faceAct,type Mood} from './RealisticFace';
 import {SHOE_PARTS,SOLE_DROP,shoeQuaternion,soleBottom,type ShoeTone} from './RealisticShoe';
 import {useEntityAppearFrame} from '../director/timeline/EntityClock';
+import {useSceneShotFrames} from './SceneShot';
 import {LEG_MUSCLE_GROUPS,MUSCLE_COLOR,muscleActivation,muscleFrames,muscleVisibility,type BodyRegion,type MuscleFrame,type MuscleRig} from '../anatomy/MuscleRig';
 import {RigMuscle3D} from '../anatomy/RigMuscle3D';
 import {ContactShadow} from '../lighting/ContactShadow';
@@ -28,9 +29,13 @@ const SHIN_LEN=.40;
 const SEATED_POSTURES:readonly string[]=['sit','sitCrossLegs','kneel'];
 type RigInput=Pick<Props,'expression'|'action'|'actionFrom'|'actionBlend'|'gestureHand'|'handTarget'|'posture'|'postureFrom'|'postureDuration'|'postureCycle'|'bodyTouch'|'seat'|'muscles'|'lieHeight'|'startleAt'|'startleIntensity'|'locomotion'|'workout'|'appearance'>;
 export type CharacterClock={t:number,ts:number,sceneT:number,shot?:number};
-/** Character clocks: `t` acting time, `ts` posture time since entering the scene (scaled), `sceneT` scene seconds (unscaled). */
-export function characterClock(frame:number,fps:number,appear:number,{startFrame=0,animationSpeed=1,animationOffset=0}:{startFrame?:number,animationSpeed?:number,animationOffset?:number}):CharacterClock{
- return {t:Math.max(0,(frame-startFrame)/fps*animationSpeed+animationOffset),ts:Math.max(0,(frame-Math.max(startFrame,appear))/fps*animationSpeed),sceneT:Math.max(0,(frame-Math.max(startFrame,appear))/fps)};
+/**
+ * Character clocks: `t` acting time, `ts` posture time since entering the scene (scaled), `sceneT` scene seconds (unscaled),
+ * `shot` seconds from the sceneT origin to the end of the current scene, given the entity's frames in that scene
+ * (sceneFrames, from its appear frame): a character continuous across scenes measures each shot, not its whole span.
+ */
+export function characterClock(frame:number,fps:number,appear:number,{startFrame=0,animationSpeed=1,animationOffset=0}:{startFrame?:number,animationSpeed?:number,animationOffset?:number},sceneFrames?:number):CharacterClock{
+ return {...(sceneFrames!==undefined&&{shot:Math.max(0,appear+sceneFrames-Math.max(startFrame,appear))/fps}),t:Math.max(0,(frame-startFrame)/fps*animationSpeed+animationOffset),ts:Math.max(0,(frame-Math.max(startFrame,appear))/fps*animationSpeed),sceneT:Math.max(0,(frame-Math.max(startFrame,appear))/fps)};
 }
 /**
  * Weight (0..1) of a posture family during a transition, continuous in time: the arms join the destination
@@ -335,8 +340,8 @@ export const groundShift=(sideX:number,size:number,yaw:number):[number,number]=>
 export const BED_HALF_WIDTH=.69;
 // No wall-clock animations: all geometry and acting depend on the exact render frame.
 export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,expressionFrom,expressionBlend,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,locomotion,skeleton,impactWave,painHighlight,workout})=>{
- const frame=useCurrentFrame(),{fps,durationInFrames}=useVideoConfig(),appear=useEntityAppearFrame();
- const clock={...characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset}),shot:durationInFrames/fps};
+ const frame=useCurrentFrame(),{fps,durationInFrames}=useVideoConfig(),appear=useEntityAppearFrame(),sceneFrames=useSceneShotFrames();
+ const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset},sceneFrames??durationInFrames-appear);
  const {t,sceneT}=clock;
  // While the expression changes, discrete mood cues (head tilt, cartoon face) switch halfway; the realistic face blends continuously.
  const exprMid=expressionFrom&&(expressionBlend??1)<.5?expressionFrom:expression;

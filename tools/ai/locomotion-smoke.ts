@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {ARM_SWINGS,FOOT_STRIKES,GAITS,cycleTime,gaitParams,locomotionState,rigPointWorld,shotCadence,type LocomotionSpec} from '../../src/engine/characters/Locomotion';
 import {SHIN,THIGH} from '../../src/engine/characters/BodyPosture';
-import {cartoonRig} from '../../src/engine/characters/CartoonCharacter3D';
+import {cartoonRig,characterClock} from '../../src/engine/characters/CartoonCharacter3D';
 import {entityProps} from '../../src/engine/director/schemas/EntitySchema';
 type V=[number,number,number];
 const dist=(a:V,b:V)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
@@ -94,5 +94,14 @@ for(const gait of GAITS){
     const flex=Math.acos(Math.min(1,(u[0]*v[0]+u[1]*v[1]+u[2]*v[2])/THIGH/SHIN));assert.ok(flex<2.4,`${action}: rodilla en rango`);knee=Math.max(knee,flex);});}
   assert.ok(knee>(action==='run'?.9:.35),`${action}: rodilla flexionada en el balanceo (${knee.toFixed(2)} rad)`);
   const gaps=quarter.map(r=>r.pose.legs[1].ankle[2]-r.pose.legs[0].ankle[2]);assert.ok(Math.max(...gaps)-Math.min(...gaps)>.15,`${action}: los cuartos no repiten la pose`);}
- assert.equal(cartoonRig({action:'walk'},{t:1,ts:1,sceneT:1,shot:4.4}).loco,undefined,'cartoon por defecto sin cambios');}
+ assert.equal(cartoonRig({action:'walk'},{t:1,ts:1,sceneT:1,shot:4.4}).loco,undefined,'cartoon por defecto sin cambios');
+ // Character continuous across two scenes (one Sequence for the whole span): each scene's QA frames (visual-check: a+floor((b-a-1)·q))
+ // must show different gait phases, so the cadence comes from the scene length, not the span (the old shot = Sequence duration).
+ for(const action of ['walk','run'] as const){const scenes=[[0,99],[99,249]],span=249;
+  for(const [a,b] of scenes){const qa=[0,.25,.5,.75,1].map(q=>Math.floor((b-a-1)*q));
+   const spread=(shot:number)=>{const g=qa.map(f=>{const r=cartoonRig({action,appearance:real},{...characterClock(a+f,FPS,a,{},b-a),shot});return r.pose.legs.flatMap(l=>[l.knee,l.ankle]);});return Math.min(...g.flatMap((x,i)=>g.slice(i+1).map(y=>Math.max(...x.map((p,k)=>dist(p,y[k]))))));};
+   const shot=characterClock(a,FPS,a,{},b-a).shot!,after=spread(shot),before=spread(span/FPS);
+   console.log(`  continua ${action} escena ${(b-a)/FPS}s: mínima distancia entre poses QA (rodillas/tobillos) con el tramo ${before.toFixed(3)} → ahora ${after.toFixed(3)}`);
+   assert.equal(shot,(b-a)/FPS,'shot = duración de la escena');
+   assert.ok(after>.1,`${action}: los cuartos de la escena ${(b-a)/FPS}s no repiten la pose (${after.toFixed(3)})`);}}}
 console.log(`locomotion-smoke ok (${specs.length} gait variants)`);
