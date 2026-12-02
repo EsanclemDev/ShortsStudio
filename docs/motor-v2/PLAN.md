@@ -117,3 +117,13 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [G3/A] Bucle exacto en 3D cuando la escena 1 es un plano cerrado y el cierre señala (por ejemplo, señalar con la mano del lado interior).
   - [B] Hombros encogidos al correr en 2D (en `Character.tsx`).
   - [G1] Probar `yt-analytics.ts` con datos reales en la siguiente ejecución del director (sólo lectura).
+
+### Estado tras la iteración 28 (2026-12-02 14:25)
+- Hecho: CTA con caja de 84 px (G4), cintura escapular 2D con bucle exacto (G0), wow 2D sin abrir el plano y ARM_2D actualizado (G7), pendiente 7 (translucidez de órganos), pendiente 8 (realista sentado en el suelo; silla, sentadilla y cama ya estaban bien). La lista PENDIENTES 1–8 queda completa.
+- Siguientes (propuestos):
+  - [A] Cama presente desde el frame 0 al pasar de pie a tumbado (hoy entra con un fundido).
+  - [A] `desktop/spatial.cjs → actorShape` para el realista sentado o en el suelo (hoy sólo lo modela de pie).
+  - [A] Medir la translucidez en escenas con músculos y nervios.
+  - [G3/A] Bucle exacto en 3D cuando se señala en el cierre.
+  - [G2] Hooks por debajo de 1,5 s en los guiones nuevos.
+  - [C] Subcarpeta de scratch por subagente, para que no se pisen.

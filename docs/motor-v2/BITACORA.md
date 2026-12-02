@@ -529,3 +529,17 @@
 1. Crecimiento: hook desde el frame 0, cierre que invita a compartir, bucle, momento wow y guiones de 20–30 s, todo como reglas de `compose()` con test.
 2. Medida y fiabilidad: métricas de retención y compartidos a 1/24/72 h, GOP de 2 s y reanudación automática de Instagram.
 3. Siguiente: el plano wow en 2D más cerrado (órgano al lado sin abrir el plano), una caja o un tamaño mayor para el texto del CTA y acortar los hooks de los guiones a menos de 1,5 s.
+
+## 2026-12-02 13:09–14:25 · Iteración 28 (fuera de franja: G4, G0, G7 2D, pendientes 7 y 8)
+- Sin renders activos al empezar; LOCK escrito y borrado. Cinco commits; al final, con todo junto: check-desktop 496/496 (11,5 s), tsc OK (11,9 s), tools/check.mjs 60/60 (15,4 s). QA objetiva 40/40 en tripa 3D, hipo 3D, escaleras 2D, caminata 2D y caminata cinematic.
+- **G4** (`a39c04f`): la entidad `text` admite un `box` opcional, que dibuja una caja oscura con borde de color. Sin `box` se ve igual que antes. El CTA sube de 64 a 84 px, lleva caja amarilla y `ctaBand` cuenta el relleno. Capturas en `capturas/38-cta-legible/`.
+- **G0** (`e07feaa`): cintura escapular 2D viva. El hombro adelantado se protrae y sube, y el de atrás se retrae (contra-rotación respecto a la pelvis). Diferencia de altura entre hombros: de 0 a 4,9 px al caminar y de 0 a 12,3 px al correr. `RUN.period` pasa a 2/3 s, que son 20/40 frames exactos, y la respiración va ligada a la zancada: el bucle cierra exacto. El rebote ya cumplía las fases y ahora lo vigila el smoke. Capturas en `capturas/40-hombros-carrera-2d/`.
+- **G7 2D** (`bb554da`): el wow 2D ya no abre el plano (z 6,18 → 4,67 en escaleras y 5,98 → 4,67 en caminata). `organAside` admite `maxH` y el pico se calcula contra FACE_2D. Para que quepa el pulso ×1,3, el órgano en reposo queda en el 16–17 % del alto, frente al ~20 % anterior. `ARM_2D` cubre ahora las manos con los hombros nuevos (walk 410 → 391, run 367 → 323). Las props 3D salen idénticas byte a byte. Capturas en `capturas/41-wow-2d-cerrado/`.
+- **Pendiente 8** (`cabdbff`): la silla flotante ya no se reproduce. Sentado, sentadilla y tumbado tienen hueco 0 en 9:16 y en 16:9. El fallo real estaba en sentarse en el suelo: la pelvis flotaba 0,196 u y los talones 0,143 u, y ahora ambos quedan a 0. Lo arregla `realisticLegPass`, que comparten el renderer y los smokes. Capturas en `capturas/42-realista-poses/`.
+- **Pendiente 7** (`bdb7d73`): translucidez falsa en los órganos con look cinematic. Hay contraluz en los bordes y luz que entra en la sombra con tinte de sangre, ambas por cada luz direccional. Sólo suma luz: el brillo sube entre +0,14 y +0,23 y no aparecen frames oscuros. Render 0,24 → 0,25 s/frame, dentro del ruido. El cartoon no cambia. Capturas en `capturas/39-organos-humedos/`.
+- **Riesgos:** en el wow 2D el órgano en reposo es algo más pequeño y el pico roza el pelo. Al bajar al suelo, durante unos 3 frames la pierna puede quedar hasta 0,006 u bajo el suelo. Músculos y nervios también reciben la translucidez, pero no se ha medido. Los subagentes compartían el scratch y se borraron archivos entre ellos: en adelante, cada uno debe usar su propia subcarpeta.
+
+**Resumen:**
+1. Crecimiento: CTA legible con caja y wow 2D más cerrado, sin pisar la cara.
+2. Motor: hombros 2D vivos con bucle exacto, realista apoyado en el suelo y órganos translúcidos ligados a la luz.
+3. Siguiente: la cama presente desde el inicio al tumbarse, `actorShape` para el realista sentado, hooks de menos de 1,5 s y el bucle exacto en 3D al señalar.
