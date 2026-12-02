@@ -8,3 +8,22 @@ test('realistic head box follows the smaller realistic head (bodyLook head ×0.4
  // crown of the realistic adult (CartoonCharacter3D hair cap 0.71 head units above headCenterY+neck, legs ×1.45 and sole drop) ≈ 2.89: the box covers it with a proportional margin
  const crown=(2.72-(1-.68*.47)*.63+.16)+.71*.68*.47+.3375-.121,t=top(real);assert.ok(t>crown&&t<crown+.25,`top ${t} vs crown ${crown}`);
  assert.ok(t<top(cartoon)-.25);});
+
+test('actorShape follows posture: stand unchanged, hinge/lie/stretches modelled, posture tracks and cycles widen the union', () => {
+ const {actorShape, actorAt} = require('./spatial.cjs'), c = {visualStyle: 'cartoon3d'};
+ const top = s => Math.max(...s.head.map(p => p[1])), ext = (s, i) => { const v = s.body.map(p => p[i]); return Math.max(...v) - Math.min(...v); };
+ const stand = actorShape(c, 3.4);
+ assert.deepEqual(actorShape({...c, posture: 'stand'}, 3.4), stand, 'de pie: idéntico');
+ assert.ok(top(actorShape({...c, posture: 'hinge'}, 3.4)) < top(stand) - .3, 'bisagra baja la cabeza');
+ const lie = actorShape({...c, posture: 'lie'}, 3.4);
+ assert.ok(top(lie) < top(stand) * .6, 'tumbado: cabeza baja');
+ assert.ok(ext(lie, 2) > ext(stand, 2) * 2.5, 'tumbado: extensión horizontal en z');
+ assert.ok(ext(lie, 1) < ext(stand, 1) * .6, 'tumbado: poca altura');
+ assert.ok(top(actorShape({...c, posture: 'lie', lieHeight: 1.2}, 3.4)) > top(lie), 'la altura de la cama sube el cuerpo');
+ for (const p of ['hamstringStretch', 'seatedForwardFold', 'quadStretch', 'calfStretch', 'hipFlexorStretch']) assert.ok(top(actorShape({...c, posture: p}, 3.4)) <= top(stand) * 1.05, p);
+ assert.ok(top(actorShape({...c, posture: 'seatedForwardFold'}, 3.4)) < top(stand) * .7, 'sentado en el suelo');
+ const cyc = actorShape({...c, postureCycle: {from: 'stand', to: 'lie', period: 3}}, 3.4);
+ assert.ok(ext(cyc, 2) >= ext(lie, 2) - 1e-9, 'ciclo: unión de posturas');
+ const e = {type: 'character', props: c, tracks: [{property: 'props.posture', keyframes: [{time: 0, value: 'stand'}, {time: 2, value: 'lie'}]}]};
+ assert.ok(ext({body: actorAt(e, 0).body}, 2) >= ext(lie, 2) - 1e-9, 'track de postura incluido');
+});
