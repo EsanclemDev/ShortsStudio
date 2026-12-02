@@ -649,7 +649,7 @@
 2. Motor: la marcha 3D no salta en los cortes y se ve de 3/4; el 2D camina con doble apoyo.
 3. Procesos: pendiente de autorización de la iteración 35 resuelto e integrado.
 
-## Iteración 37 — 2026-12-02 (23:08–23:50)
+## Iteración 37 — 2026-12-02 (23:08–23:25)
 
 - Sin renders activos; LOCK escrito y borrado. Tres subagentes en paralelo sobre archivos disjuntos + uno de capturas.
 - **[C] CLI de la QA objetiva** (`16b0062`): `node tools/studio/qa.cjs objective <props.json> <vc-dir> [plataformas]` imprime el desglose y sale con 1 si no es 40/40 (antes había que escribir un `node -e`).
