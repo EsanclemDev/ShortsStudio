@@ -74,6 +74,11 @@ shoulderShift?: number;
 
 const SHADE = "#2b1d5c";   // sombra fría (violeta) mezclada al 30 %: el segundo tono
 
+/** Escala de perspectiva de la mano con flexión sagital de hombro `swing` y codo `flex` (grados, + hacia cámara): 1 en reposo. */
+export const handDepth = (swing: number, flex: number) => {
+  const sin = (d: number) => Math.sin((d * Math.PI) / 180);
+  return 1 + (80 * sin(swing) + 70 * sin(swing + flex)) / 450;
+};
 export const Character: React.FC<CharacterProps> = ({
   appearance = {},
   dumbbells = false,
@@ -387,6 +392,8 @@ shoulderShift = 0,
   const elbowAngle = side === -1 ? leftElbow : rightElbow;
   const swing = side === -1 ? leftArmSwing : rightArmSwing;
   const upperY = 80 * fore(swing), foreY = 70 * fore(swing + (side === -1 ? leftElbowFlex : rightElbowFlex));
+  // Perspectiva del braceo sagital: la mano adelantada (hacia cámara) se ve mayor y la atrasada menor; profundidad de la muñeca / 450 px.
+  const depth = handDepth(swing, side === -1 ? leftElbowFlex : rightElbowFlex);
   const gesture = side === -1 ? leftHand : rightHand;
 
   return (
@@ -433,7 +440,7 @@ shoulderShift = 0,
               ))}
             </g>
           )}
-          <g transform={`scale(${side} 1)`}>
+          <g transform={`scale(${side * depth} ${depth})`}>
             <Hand gesture={gesture} clean={clean} skin={skin} />
           </g>
         </g>

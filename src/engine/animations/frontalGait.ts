@@ -12,13 +12,13 @@ type Keys = [number, number][];
 export type Gait = { period: number; stance: number; hip: Keys; knee: Keys; arm: number; elbow: number; elbowGain: number; adduct: number; lean: number; flight: number; shrug: number; twist: number; raise: number };
 
 export const WALK: Gait = {
-  period: 1.0, stance: 0.6, arm: 25, elbow: 35, elbowGain: 2.0, adduct: 0.3, lean: 0, flight: 0, shrug: 4, twist: 6, raise: 0,
+  period: 1.0, stance: 0.6, arm: 25, elbow: 35, elbowGain: 2.4, adduct: 0.5, lean: 0, flight: 0, shrug: 4, twist: 6, raise: 0,
   hip: [[0, 20], [0.5, -10], [0.62, -2], [0.75, 22], [0.87, 30], [1, 20]],
   knee: [[0, 4], [0.12, 15], [0.4, 4], [0.62, 45], [0.72, 75], [0.88, 22], [1, 4]],
 };
 export const RUN: Gait = {
   // period 2/3 s: 180 pasos/min y un número entero de frames por ciclo a 30 y 60 fps (bucle exacto en vídeo).
-  period: 2 / 3, stance: 0.35, arm: 40, elbow: 90, elbowGain: 0.5, adduct: 0.35, lean: 14, flight: 14, shrug: 10, twist: 10, raise: 3,
+  period: 2 / 3, stance: 0.35, arm: 40, elbow: 90, elbowGain: 0.7, adduct: 0.35, lean: 14, flight: 14, shrug: 10, twist: 10, raise: 3,
   hip: [[0, 25], [0.35, -15], [0.5, -2], [0.8, 45], [1, 25]],
   knee: [[0, 18], [0.15, 40], [0.35, 15], [0.6, 105], [0.82, 70], [0.95, 22], [1, 18]],
 };
@@ -69,7 +69,7 @@ export function frontalGait(g: Gait, time: number) {
     // Aducción frontal (Character: leftArm < 0 / rightArm > 0 acerca el brazo a la línea media) sólo con el brazo adelantado.
     leftArm: -4 - g.adduct * Math.max(0, armL), rightArm: 4 + g.adduct * Math.max(0, armR),
     // El antebrazo adelantado apunta arriba/hacia cámara: girarlo hacia fuera del cuerpo en el plano lleva la mano hacia la línea media.
-    leftElbow: 0.4 * Math.max(0, armL), rightElbow: -0.4 * Math.max(0, armR),
+    leftElbow: 0.8 * Math.max(0, armL), rightElbow: -0.8 * Math.max(0, armR),
     leftShoulderLift: lift(sL), rightShoulderLift: lift(-sL), shoulderShift: g.twist * sL,
     trunkLean: g.lean,
     hipDrop: 2 * LEG - hipHeight(g, p),
