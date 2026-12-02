@@ -151,7 +151,15 @@ export function bandLift(poses, y, band, min = 0) {   // min: −Infinity tambi�
 // `band` y los pies sobre `low` (los subtítulos) en todas las poses [posición, mirada]. Devuelve { s, k }; si no cabe, sólo sube.
 // Borde superior de los subtítulos verticales (fracción del alto): `bottom` px sobre el borde y hasta dos líneas de 64 px con su caja.
 // shortcut: dos líneas estimadas a 1,25·fontSize; si cambia SubtitleEngine (fontSize, wordsPerGroup), recalcular.
-export const subTop = L => (L.size[1] - L.subtitles.bottom - 2.5 * 64) / L.size[1];
+export const subTop = (L, lines = 2) => (L.size[1] - L.subtitles.bottom - lines * 1.25 * 64) / L.size[1];
+// Líneas de subtítulos verticales en pantalla entre a y b (s, absolutos): grupos de 3 palabras o fin de frase, como createSubtitleGroups; 2 si alguno no cabe en una.
+// shortcut: ancho a 0,72·64 px por carácter (Arial 900 en mayúsculas) + 18 px entre palabras + 36 de la caja clave, en 880 px (SubtitleStyles); si cambia SubtitleEngine, recalcular.
+export function captionLines(words, a, b) {
+  const gs = []; let g = [];
+  for (const w of words) { const text = w.text.replace(/\[[^\]]*\]/g, '').trim(); if (!text) continue; g.push({ ...w, text }); if (g.length >= 3 || /[.!?]$/.test(text)) { gs.push(g); g = []; } }
+  if (g.length) gs.push(g);
+  return gs.some(g => g[0].startMs / 1000 < b && g.at(-1).endMs / 1000 > a && g.reduce((n, w) => n + w.text.length * 0.72 * 64, 18 * (g.length - 1) + 36) > 880) ? 2 : 1;
+}
 const back = ([p, l], s) => { const f = l.map((n, k) => n - p[k]), nf = Math.hypot(...f); return p.map((n, k) => n - f[k] / nf * s); };
 export function hookFit(poses, tops, feet, band, low = 0.62) {
   const tan = Math.tan(20 * Math.PI / 180);
@@ -485,7 +493,11 @@ export function compose(script, words, audioBase) {
         // 3D con desplazamiento (no la escena 1, G2): abre en plano entero —pies sobre los subtítulos, cabeza y manos bajo la franja— ~1 s o hasta el acercamiento
         // (como hookFit en 2D); si el órgano se nombra más tarde (> 2,2 s; antes, el plano entero dura hasta el acercamiento y no hay dos movimientos seguidos), vuelve en 0,6 s al plano pecho-cabeza de partida y el acercamiento sigue igual.
         if (!flat && moving && !first) {
-          const { s, k } = hookFit([[wide, wideLook]], hookY(), [[0, -LIFT, 0]], Math.max(topFrac, hookOn ? hookBand(script.hook) : 0), subTop(L)), p = back([wide, wideLook], s);
+          // franja de arriba: sólo la de lo que ya está en pantalla mientras dura el plano entero (hasta que la cámara llega al plano siguiente); una cifra que llega después no lo encoge
+          const k1 = camera.tracks[0].keyframes[1].time, t1 = T(Math.min(1, k1)), until = k1 > t1 + 1.2 ? T(t1 + 0.6) : camera.tracks[0].keyframes[2]?.time ?? d;
+          const shown = id => (entities.find(e => e.id === id)?.start ?? Infinity) < until, band = Math.max(0.12, hookOn ? hookBand(script.hook) : 0, shown('figure') || shown('cta') ? topFrac : 0);
+          // abajo, igual: los pies sobre las líneas de subtítulos que se ven en ese tramo (una línea deja ~4 % más de alto), con 24 px de aire: medido, sin él la suela roza la caja de la palabra clave
+          const { s, k } = hookFit([[wide, wideLook]], hookY(), [[0, -LIFT, 0]], band, subTop(L, captionLines(words, start, start + until)) - 24 / L.size[1]), p = back([wide, wideLook], s);
           const full = { position: [p[0], p[1] + k, p[2]], lookAt: wideLook.map((v, j) => j === 1 ? v + k : v) };
           camera.tracks = camera.tracks.map(t => {
             const kf = t.keyframes, a = full[t.property], tf = T(Math.min(1, kf[1].time));   // kf[1]: inicio del acercamiento (t0)
