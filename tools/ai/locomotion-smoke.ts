@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {ARM_SWINGS,FOOT_STRIKES,GAITS,cycleTime,gaitParams,locomotionState,rigPointWorld,type LocomotionSpec} from '../../src/engine/characters/Locomotion';
+import {ARM_SWINGS,FOOT_STRIKES,GAITS,cycleTime,gaitParams,locomotionState,rigPointWorld,shotCadence,type LocomotionSpec} from '../../src/engine/characters/Locomotion';
 import {SHIN,THIGH} from '../../src/engine/characters/BodyPosture';
 import {cartoonRig} from '../../src/engine/characters/CartoonCharacter3D';
 import {entityProps} from '../../src/engine/director/schemas/EntitySchema';
@@ -81,4 +81,18 @@ for(const gait of GAITS){
  const foot=rigPointWorld('leftFoot',{position:[1,0,0],size:3.4,facing:0},{...rig,travel:rig.loco!.travel});
  assert.ok(dist(foot,[1+rig.pose.legs[0].ankle[0],rig.pose.legs[0].ankle[1],rig.pose.legs[0].ankle[2]])<1e-9);
  const idle=cartoonRig({},clock);assert.equal(idle.loco,undefined);}
+// Plain walk/run action (realistic): in-place gait cycle with knee flexion and opposed arms; cadence out of phase with
+// the shot quarters (frames at 0/25/50/75/100 % differ), segment lengths kept; cartoon look unchanged.
+{const real={realism:'realistic'} as const;
+ assert.equal(shotCadence(110),110);
+ for(const shot of [2,3.3,4.4,5,6.6,8]){const c=shotCadence(110,shot),a=(shot/4*c/120)%1;
+  assert.ok(c>=94&&c<=130,`cadencia natural ${c}`);assert.ok(Math.min(a,1-a)>=.1,`fase no repetida en los cuartos (${shot}s → ${a.toFixed(2)})`);}
+ for(const action of ['walk','run'] as const){const shot=4.4,quarter=[0,.25,.5,.75,1].map(q=>cartoonRig({action,appearance:real},{t:q*shot,ts:q*shot,sceneT:q*shot,shot}));
+  let knee=0;for(const r of quarter){assert.ok(r.loco,`${action}: ciclo de marcha activo`);assert.equal(r.legSwing,0);
+   r.pose.legs.forEach(l=>{assert.ok(Math.abs(dist(l.hip,l.knee)-THIGH)<LEN_TOL&&Math.abs(dist(l.knee,l.ankle)-SHIN)<LEN_TOL,`${action}: longitudes`);
+    const u=[l.knee[0]-l.hip[0],l.knee[1]-l.hip[1],l.knee[2]-l.hip[2]],v=[l.ankle[0]-l.knee[0],l.ankle[1]-l.knee[1],l.ankle[2]-l.knee[2]];
+    const flex=Math.acos(Math.min(1,(u[0]*v[0]+u[1]*v[1]+u[2]*v[2])/THIGH/SHIN));assert.ok(flex<2.4,`${action}: rodilla en rango`);knee=Math.max(knee,flex);});}
+  assert.ok(knee>(action==='run'?.9:.35),`${action}: rodilla flexionada en el balanceo (${knee.toFixed(2)} rad)`);
+  const gaps=quarter.map(r=>r.pose.legs[1].ankle[2]-r.pose.legs[0].ankle[2]);assert.ok(Math.max(...gaps)-Math.min(...gaps)>.15,`${action}: los cuartos no repiten la pose`);}
+ assert.equal(cartoonRig({action:'walk'},{t:1,ts:1,sceneT:1,shot:4.4}).loco,undefined,'cartoon por defecto sin cambios');}
 console.log(`locomotion-smoke ok (${specs.length} gait variants)`);

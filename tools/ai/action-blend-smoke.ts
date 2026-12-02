@@ -36,11 +36,13 @@ for(let k=0;k<1;k+=.1)assert.ok(tip(k+.1).distanceTo(tip(k))<L*.35,'el dedo cora
 const clock={t:.3,ts:.3,sceneT:.3},real={realism:'realistic'} as const;
 const rig=(k?:number,appearance?:typeof real)=>cartoonRig({action:'idle',actionFrom:k===undefined?undefined:'walk',actionBlend:k,appearance},clock);
 const walkRig=cartoonRig({action:'walk',appearance:real},clock),idleRig=rig(undefined,real);
-assert.ok(Math.abs(walkRig.legSwing)>.1,'a 0,3 s la zancada está abierta');
+// La marcha realista es el ciclo de Locomotion (piernas por IK, legSwing=0): la zancada se mide entre tobillos.
+const stride=(r:typeof walkRig)=>r.pose.legs[1].ankle[2]-r.pose.legs[0].ankle[2]+r.legSwing;
+assert.ok(Math.abs(stride(walkRig))>.1,'a 0,3 s la zancada está abierta');
 assert.deepEqual(rig(0,real).pose.legs,walkRig.pose.legs,'k=0 son las piernas de la acción anterior');
-assert.equal(rig(0,real).legSwing,walkRig.legSwing);
+assert.equal(rig(0,real).legSwing,walkRig.legSwing);assert.equal(stride(rig(0,real)),stride(walkRig));
 assert.deepEqual(rig(1,real).pose.legs,idleRig.pose.legs,'k=1 son las de la nueva');
-let last=walkRig.legSwing;for(let k=.1;k<=1.001;k+=.1){const r=rig(k,real);assert.ok(Math.abs(r.legSwing-last)<=Math.abs(walkRig.legSwing)*.11,'la zancada se cierra poco a poco');last=r.legSwing;}
+let last=stride(walkRig);for(let k=.1;k<=1.001;k+=.1){const r=rig(k,real);assert.ok(Math.abs(stride(r)-last)<=Math.abs(stride(walkRig))*.11,'la zancada se cierra poco a poco');last=stride(r);}
 assert.deepEqual(rig(.5).pose,rig(undefined).pose,'cartoon sin cambios');assert.equal(rig(.5).legSwing,0);
 // Expresión: una pista expression en step funde la cara en ACTION_BLEND_SECONDS (props válidas) sin saltos.
 const etrack={property:'expression',keyframes:[{time:0,value:'focused'},{time:2,value:'surprised',easing:'step'}]};

@@ -5,7 +5,7 @@ import {Quaternion,Vector3} from 'three';
 import type {entityProps} from '../director/schemas/EntitySchema';
 import {armTarget,solveArm,type V3} from './ArticulatedPose';
 import {PIVOT,SEAT_TOP,LIE_HEIGHT,BENCH_TOP,STRETCH_POSTURES,CALF_WALL_Z,stretchHands,type Posture,type BodyPose,headCenterY,landmark,lerp3,localToUpper,upperToLocal,resolvePosture,climbStep,stairStep,STAIR,seatPose,touchPlan,defaultPostureDuration,applyStartle,startleEnvelope} from './BodyPosture';
-import {locomotionState,type LocomotionState} from './Locomotion';
+import {gaitParams,locomotionState,shotCadence,type LocomotionState,type LocomotionSpec} from './Locomotion';
 import {liftFrame,BAR_HALF,PLATE_X,PLATE_RADIUS,BENCH,type LiftFrame} from './LiftExercise';
 import {bodyLook,shadeColor as shade,REALISTIC_LEG_SCALE,type BodyLook} from './Appearance';
 import {RealisticMaterial,surfaceKind} from './RealisticMaterial';
@@ -27,7 +27,7 @@ export const LIMB_R=.13;
 const SHIN_LEN=.40;
 const SEATED_POSTURES:readonly string[]=['sit','sitCrossLegs','kneel'];
 type RigInput=Pick<Props,'expression'|'action'|'actionFrom'|'actionBlend'|'gestureHand'|'handTarget'|'posture'|'postureFrom'|'postureDuration'|'postureCycle'|'bodyTouch'|'seat'|'muscles'|'lieHeight'|'startleAt'|'startleIntensity'|'locomotion'|'workout'|'appearance'>;
-export type CharacterClock={t:number,ts:number,sceneT:number};
+export type CharacterClock={t:number,ts:number,sceneT:number,shot?:number};
 /** Character clocks: `t` acting time, `ts` posture time since entering the scene (scaled), `sceneT` scene seconds (unscaled). */
 export function characterClock(frame:number,fps:number,appear:number,{startFrame=0,animationSpeed=1,animationOffset=0}:{startFrame?:number,animationSpeed?:number,animationOffset?:number}):CharacterClock{
  return {t:Math.max(0,(frame-startFrame)/fps*animationSpeed+animationOffset),ts:Math.max(0,(frame-Math.max(startFrame,appear))/fps*animationSpeed),sceneT:Math.max(0,(frame-Math.max(startFrame,appear))/fps)};
@@ -70,7 +70,9 @@ export function calfWall(p:Pick<RigInput,'posture'|'postureFrom'|'postureCycle'|
  const e=effectivePosture(p);
  return p.seat!==false&&(e.posture==='calfStretch'||e.postureFrom==='calfStretch')?[0,0,CALF_WALL_Z+.05]:undefined;
 }
-function rigAt(p:RigInput,{t,ts,sceneT}:CharacterClock){
+/** In-place gait of a plain walk/run action; the cadence avoids repeating one pose at the shot quarters (shotCadence). */
+const implicitGait=(gait:'walk'|'run',shot?:number):LocomotionSpec=>({gait,travel:'inPlace',ground:false,cadence:shotCadence(gaitParams({gait}).cadence,shot)});
+function rigAt(p:RigInput,{t,ts,sceneT,shot}:CharacterClock){
  // postureCycle: con periodo fijo, arranca en «from» (effectivePosture)
  const cycle=p.postureCycle,action=p.action??'idle',{posture,postureFrom}=effectivePosture(p),bodyTouch=p.bodyTouch;
  const postureDuration=p.postureDuration??defaultPostureDuration(posture,postureFrom);
@@ -153,7 +155,10 @@ function rigAt(p:RigInput,{t,ts,sceneT}:CharacterClock){
   return {...base,pose:lift.pose,upper:{...lu,twist:0},pelvis:{lean:lu.lean,yaw:0,rise:0},arms:liftArms,bounce:0,legSwing:0,walk:false,stool:undefined,kneeCap:capOf(lift.pose.legs),lift};
  }
  // Gait cycle (Locomotion.ts) takes over legs, pelvis, trunk and arms while active; the body has no extra bounce so stance feet stay locked.
- const loco=p.locomotion&&posture==='stand'?locomotionState(p.locomotion,sceneT):undefined;
+ // A realistic walk/run action without an explicit locomotion uses the same in-place gait cycle (knee flexion in swing,
+ // contralateral arm swing, pelvis rotation, foot locking) instead of the stiff pendulum legs, so the stride reads in any frame.
+ const gait:LocomotionSpec|undefined=p.locomotion??(walk&&look.realistic?implicitGait(action==='run'?'run':'walk',shot):undefined);
+ const loco=gait&&posture==='stand'?locomotionState(gait,sceneT):undefined;
  if(!loco)return base;
  return {...base,pose:loco.pose,upper:{offset:loco.pose.offset,lean:loco.pose.lean,twist:loco.twist},pelvis:{lean:loco.pose.lean,yaw:loco.pelvisYaw,rise:0},arms:loco.arms,bounce:0,legSwing:0,walk:false,kneeCap:capOf(loco.pose.legs),loco};
 }
@@ -330,8 +335,8 @@ export const groundShift=(sideX:number,size:number,yaw:number):[number,number]=>
 export const BED_HALF_WIDTH=.69;
 // No wall-clock animations: all geometry and acting depend on the exact render frame.
 export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,expressionFrom,expressionBlend,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,locomotion,skeleton,impactWave,painHighlight,workout})=>{
- const frame=useCurrentFrame(),{fps}=useVideoConfig(),appear=useEntityAppearFrame();
- const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset});
+ const frame=useCurrentFrame(),{fps,durationInFrames}=useVideoConfig(),appear=useEntityAppearFrame();
+ const clock={...characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset}),shot:durationInFrames/fps};
  const {t,sceneT}=clock;
  // While the expression changes, discrete mood cues (head tilt, cartoon face) switch halfway; the realistic face blends continuously.
  const exprMid=expressionFrom&&(expressionBlend??1)<.5?expressionFrom:expression;
@@ -378,7 +383,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const effectRig:EffectRig={pose,arms:[arms[0],arms[1]],upper,hipCenter,legSwing:legSwing?[-legSwing,legSwing]:undefined};
  const drawMuscle=(m:typeof shown[number],base?:V3)=><RigMuscle3D key={m.k+':'+m.f.group+':'+m.f.sign+':'+m.f.part} frame={m.f as MuscleFrame} base={base} color={m.color} activation={m.activation} visibility={m.visibility*opacity} xray={m.xray} order={shown.indexOf(m)}/>;
  return <><group position={position} scale={size/3.4} rotation={[0,yaw,0]}>
-  {loco&&locomotion?.ground!==false&&locomotion?.travel!=='forward'&&<GaitGround shift={loco.groundShift} opacity={opacity}/>}
+  {loco&&locomotion&&locomotion.ground!==false&&locomotion.travel!=='forward'&&<GaitGround shift={loco.groundShift} opacity={opacity}/>}
   <group position={[sideX,bounce+legLift,loco?.travel??0]}>
   {loco&&<GaitGuides loco={loco} hipLine={!!locomotion?.guides?.hipLine} contact={!!locomotion?.guides?.contact} opacity={opacity}/>}
   {stairs&&K!==1&&(()=>{const hip=rigPose.legs[0].hip,z0=rigPose.legs[0].ankle[2],rise=K*STAIR.rise,floor=-(bounce+legLift);

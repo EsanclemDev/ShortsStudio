@@ -75,6 +75,17 @@ export function cycleTime(spec:Pick<LocomotionSpec,'slowMotion'|'start'>,t:numbe
  let tau=0;for(let i=1;i<cuts.length;i++){const a=cuts[i-1],b=cuts[i];if(b>a)tau+=(b-a)*timeScaleAt(spec,(a+b)/2);}
  return tau;
 }
+/**
+ * Cadence (steps/min) near the nominal one, within the natural range (-15 %/+18 %), whose stride is out of phase with the
+ * quarters of the shot: evenly spaced views of the shot (0/25/50/75/100 %) then show different gait phases instead of the
+ * same pose repeated. Without a shot length the nominal cadence is kept. Pure.
+ */
+export function shotCadence(nominal:number,shot?:number){
+ if(!shot||!(shot>0))return nominal;
+ let best=nominal,score=-Infinity;
+ for(let c=Math.round(nominal*.85);c<=Math.round(nominal*1.18);c++){const a=frac(shot/4*c/120),s=Math.min(a,1-a)-.25*Math.abs(c-nominal)/nominal;if(s>score+1e-9){score=s;best=c;}}
+ return best;
+}
 /** Amplitude 0..1: ramps in when the gait starts after the scene start and out before its end. */
 export function locomotionWeight(spec:LocomotionSpec,t:number){
  const t0=spec.start??0;if(t<t0)return 0;if(spec.end!==undefined&&t>=spec.end)return 0;
@@ -108,7 +119,9 @@ export function locomotionState(spec:LocomotionSpec,t:number):LocomotionState|un
   const pitch=footPitch(u,g.duty,p0)*k;
   const raise=Math.max(0,-Math.sin(pitch))*.12;
   return {ankle:[x,ANKLE_GROUND+raise+lift,z] as V3,pitch,u,sign};});
- const hips=[-1,1].map(sign=>{const x=sign*.22;return [x*Math.cos(yaw),0,-x*Math.sin(yaw)] as V3;});
+ // Lateral weight shift: the pelvis travels over the stance foot (peak at its midstance), ~4 cm walking, less when running.
+ const sway=-(g.gait==='walk'?.035:.02)*k*Math.cos(2*Math.PI*(us[0]-g.duty/2));
+ const hips=[-1,1].map(sign=>{const x=sign*.22;return [x*Math.cos(yaw)+sway,0,-x*Math.sin(yaw)] as V3;});
  // Pelvis height: gait nominal with a small midstance dip (running), lowered whenever a foot would be out of reach.
  const stanceDip=g.dip*k*Math.max(...us.map(u=>u<g.duty?Math.sin(Math.PI*u/g.duty):0));
  let hipY=lerp(HIP_Y,g.height,k)-stanceDip;
@@ -116,7 +129,7 @@ export function locomotionState(spec:LocomotionSpec,t:number):LocomotionState|un
  const legs=feet.map((f,i)=>{const hip:V3=[hips[i][0],hipY,hips[i][2]];const {elbow:knee,hand:ankle}=solveArm(hip,f.ankle,[0,0,1],THIGH,SHIN);
   return {hip,knee,ankle,toe:add(ankle,rotX(FOOT,-f.pitch))} as Leg;}) as [Leg,Leg];
  const lean=g.lean*k+(g.gait==='walk'?0:.03*k*Math.cos(4*Math.PI*us[0]));
- const pose:BodyPose={offset:[0,hipY-HIP_Y,0],lean,legs,seat:false};
+ const pose:BodyPose={offset:[sway,hipY-HIP_Y,0],lean,legs,seat:false};
  // Arms (upper-body frame): contralateral swing, forward when the same-side leg is back.
  const style=spec.armSwing??'relaxed',tense=spec.shoulders==='tense'||style==='tense',shoulderLift=(tense?.09:0)*k;
  const run=g.gait!=='walk';
@@ -124,7 +137,7 @@ export function locomotionState(spec:LocomotionSpec,t:number):LocomotionState|un
   const shoulder:V3=[sign*.42,1.99+shoulderLift,0];
   const rest:V3=[sign*.54,1.14,.03];
   let fwd:V3,back:V3,pole:V3;
-  if(!run){fwd=[sign*.52,1.22,.26];back=[sign*.52,1.18,-.22];pole=[sign*.7,-.8,-.2];}
+  if(!run){fwd=[sign*.50,1.34,.40];back=[sign*.50,1.20,-.30];pole=[sign*.7,-.8,-.2];}// ~25° shoulder flexion with the elbow bending forward, ~20° extension back
   else if(style==='tense'){fwd=[sign*.34,1.82,.30];back=[sign*.40,1.66,-.06];pole=[sign*.5,-.3,-1];}
   else{fwd=[sign*.40,1.62,.38];back=[sign*.46,1.30,-.30];pole=[sign*.25,-.3,-1];}
   if(style==='crossing'&&run)fwd=[-sign*.08,1.58,.36];
