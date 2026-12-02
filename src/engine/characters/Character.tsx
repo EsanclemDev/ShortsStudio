@@ -8,7 +8,8 @@ export type CharacterExpression =
   | "sad"
   | "neutral"
   | "effort"
-  | "tired";
+  | "tired"
+  | "confused";
 export type HandGesture =
   | "fist"
   | "thumbsUp"
@@ -32,6 +33,9 @@ export type CharacterProps = {
   dumbbells?: boolean;
   fatigue?: number;
   expression?: CharacterExpression;
+  /** Fundido de cara: expresión de partida y mezcla 0→1 hacia expression. */
+  expressionFrom?: CharacterExpression;
+  expressionBlend?: number;
   blink?: number;
   headTilt?: number;
   leftArm?: number;
@@ -75,6 +79,8 @@ export const Character: React.FC<CharacterProps> = ({
   dumbbells = false,
   fatigue = 0,
   expression = "happy",
+  expressionFrom,
+  expressionBlend = 1,
   blink = 0,
   headTilt = 0,
   leftArm = 0,
@@ -132,6 +138,39 @@ shoulderShift = 0,
     strokeLinejoin: "round" as const,
     strokeLinecap: "round" as const,
   };
+  // Cara 2D: cejas, ojos y boca por expresión (la boca habla con mouthOpen en neutral/happy).
+  const BROWS: Partial<Record<CharacterExpression, string>> = {
+    effort: "M 220 165 L 260 190 M 320 190 L 360 165",
+    surprised: "M 220 160 Q 240 118 262 148 M 318 148 Q 340 116 360 160",
+    tired: "M 218 190 Q 238 174 262 168 M 318 168 Q 342 174 362 190",
+    sad: "M 218 190 Q 238 174 262 168 M 318 168 Q 342 174 362 190",
+    confused: "M 220 162 Q 240 124 262 152 M 318 184 Q 340 178 362 186",
+  };
+  const face = (expression: CharacterExpression) => <>
+        <path d={BROWS[expression] ?? "M 220 188 Q 240 153 260 177 M 320 177 Q 340 145 360 168"} fill="none" stroke={ink} strokeWidth="10" strokeLinecap="round" />
+        {[250, 345].map((x) => (
+          <ellipse key={x} cx={x} cy="220" rx={expression === "surprised" ? 14 : 12}
+            ry={Math.max(2, (expression === "effort" ? 9 : expression === "tired" ? 13 : expression === "surprised" ? 29 : 25) * (1 - blink))}
+            fill={ink} transform={`rotate(-10 ${x} 220)`} />
+        ))}
+        {expression === "happy" && (
+          <g transform={`translate(0 290) scale(1 ${0.12 + mouthOpen * 0.88}) translate(0 -290)`}>
+            <path d="M 215 260 Q 300 295 385 245 Q 350 365 280 330 Q 230 310 215 260 Z" fill={ink} {...outline} />
+            <path d="M 246 303 Q 300 275 346 305 Q 300 350 246 303 Z" fill="#ff241c" />
+          </g>
+        )}
+        {expression === "surprised" && <ellipse cx="300" cy="292" rx="30" ry={34 + 10 * mouthOpen} fill={ink} />}
+        {expression === "sad" && <path d="M 260 310 Q 300 265 340 310" fill="none" stroke={ink} strokeWidth="10" strokeLinecap="round" />}
+        {expression === "effort" && (
+          <g><rect x="252" y="270" width="96" height="36" rx="9" fill="white" {...outline} /><path d="M 255 288 H 345 M 278 272 V 304 M 300 272 V 304 M 322 272 V 304" stroke={ink} strokeWidth="4" /></g>
+        )}
+        {expression === "tired" && <ellipse cx="300" cy="290" rx="25" ry="18" fill={ink} />}
+        {expression === "neutral" && (mouthOpen < 0.08
+          ? <path d="M 265 285 Q 300 290 335 280" fill="none" stroke={ink} strokeWidth="9" strokeLinecap="round" />
+          : <ellipse cx="300" cy="288" rx={30 - 6 * mouthOpen} ry={4 + 24 * mouthOpen} fill={ink} />)}
+        {expression === "confused" && <path d="M 262 292 Q 282 278 300 290 Q 318 302 338 282" fill="none" stroke={ink} strokeWidth="9" strokeLinecap="round" />}
+  </>;
+
   // Sombreado cel en 2 tonos: la forma en tono de sombra y encima la misma forma desplazada hacia la luz (arriba-izquierda), recortada a sí misma.
   const cel = (id: string, shape: (p: React.SVGProps<SVGPathElement & SVGEllipseElement>) => React.ReactElement, fill: string, dx = -16, dy = -12) => clean ? (
     <g>
@@ -338,87 +377,9 @@ shoulderShift = 0,
         <path d={hair} fill={appearance.hairColor ?? ink} {...outline} />
         <path d={hair} fill="url(#crayon)" /></>}
 
-        {/* Cejas */}
-        <path
-          d={expression === "effort" ? "M 220 165 L 260 190 M 320 190 L 360 165" : "M 220 188 Q 240 153 260 177 M 320 177 Q 340 145 360 168"}
-          fill="none"
-          stroke={ink}
-          strokeWidth="10"
-          strokeLinecap="round"
-        />
-
-        {/* Ojos */}
-        {[250, 345].map((x) => (
-          <ellipse
-            key={x}
-            cx={x}
-            cy="220"
-            rx="12"
-            ry={Math.max(2, (expression === "effort" ? 9 : expression === "tired" ? 13 : 25) * (1 - blink))}
-            fill={ink}
-            transform={`rotate(-10 ${x} 220)`}
-          />
-        ))}
-
-        {/* Boca */}
-{expression === "happy" && (
-  <g
-    transform={`
-  translate(0 290)
-  scale(1 ${0.12 + mouthOpen * 0.88})
-  translate(0 -290)
-`}
-  >
-    <path
-      d="M 215 260 Q 300 295 385 245
-         Q 350 365 280 330
-         Q 230 310 215 260 Z"
-      fill={ink}
-      {...outline}
-    />
-    <path
-      d="M 246 303 Q 300 275 346 305
-         Q 300 350 246 303 Z"
-      fill="#ff241c"
-    />
-  </g>
-)}
-
-        {expression === "surprised" && (
-          <ellipse
-            cx="300"
-            cy="290"
-            rx="30"
-            ry="40"
-            fill={ink}
-          />
-        )}
-
-        {expression === "sad" && (
-          <path
-            d="M 260 310 Q 300 265 340 310"
-            fill="none"
-            stroke={ink}
-            strokeWidth="10"
-            strokeLinecap="round"
-          />
-        )}
-
-        {expression === "effort" && (
-          <g><rect x="252" y="270" width="96" height="36" rx="9" fill="white" {...outline} /><path d="M 255 288 H 345 M 278 272 V 304 M 300 272 V 304 M 322 272 V 304" stroke={ink} strokeWidth="4" /></g>
-        )}
-        {expression === "tired" && (
-          <ellipse cx="300" cy="290" rx="25" ry="18" fill={ink} />
-        )}
-        {expression === "neutral" && (
-          <path
-            d="M 265 285 Q 300 290 335 280"
-            fill="none"
-            stroke={ink}
-            strokeWidth="9"
-            strokeLinecap="round"
-          />
-        )}
+        {expressionFrom && expressionFrom !== expression && expressionBlend < 1
+          ? <><g opacity={1 - expressionBlend}>{face(expressionFrom)}</g><g opacity={expressionBlend}>{face(expression)}</g></>
+          : face(expression)}
       </g>
       {/* Brazos */}
 {[-1, 1].map((side) => {

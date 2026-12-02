@@ -58,9 +58,21 @@ export function cartoonRig(p:RigInput,clock:CharacterClock){
 }
 // Knee cap grows continuously with flexion (hip–ankle distance 0.79 → 0.75; a straight leg measures 0.80), invisible on a straight leg.
 const capOf=(legs:BodyPose['legs'])=>legs.map(l=>clamp01((.79-Math.hypot(l.ankle[0]-l.hip[0],l.ankle[1]-l.hip[1],l.ankle[2]-l.hip[2]))/.04)) as [number,number];
+/**
+ * Effective posture pair, the single rule for every posture reader (rig, leg pass, supports): a postureCycle (repeticiones
+ * de pie ↔ sentadilla…) is the transition from→to going back and forth, so it wins over posture/postureFrom. Pure.
+ */
+export function effectivePosture(p:Pick<RigInput,'posture'|'postureFrom'|'postureCycle'>){
+ return {posture:p.postureCycle?.to??p.posture??'stand',postureFrom:p.postureCycle?.from??p.postureFrom};
+}
+/** Calf-stretch wall bars (local position) while calfStretch is either end of the effective transition; none with seat:false. Pure. */
+export function calfWall(p:Pick<RigInput,'posture'|'postureFrom'|'postureCycle'|'seat'>):V3|undefined{
+ const e=effectivePosture(p);
+ return p.seat!==false&&(e.posture==='calfStretch'||e.postureFrom==='calfStretch')?[0,0,CALF_WALL_Z+.05]:undefined;
+}
 function rigAt(p:RigInput,{t,ts,sceneT}:CharacterClock){
- // postureCycle: repeticiones (de pie ↔ sentadilla…) como una transición que va y vuelve con periodo fijo y arranca en «from»
- const cycle=p.postureCycle,action=p.action??'idle',posture=cycle?.to??p.posture??'stand',postureFrom=cycle?.from??p.postureFrom,bodyTouch=p.bodyTouch;
+ // postureCycle: con periodo fijo, arranca en «from» (effectivePosture)
+ const cycle=p.postureCycle,action=p.action??'idle',{posture,postureFrom}=effectivePosture(p),bodyTouch=p.bodyTouch;
  const postureDuration=p.postureDuration??defaultPostureDuration(posture,postureFrom);
  const w=Math.sin(t*(action==='run'?9:5)),transition=!!postureFrom&&postureFrom!==posture;
  const settle=cycle&&transition?Math.min(.999,(1-Math.cos(2*Math.PI*ts/cycle.period))/2):transition?Math.min(1,ts/postureDuration):1;
@@ -291,8 +303,8 @@ const floorSeated=(x:string)=>x==='seatedForwardFold';
  * the floor under the pelvis when seated on it) and the resulting lifted legs. The cartoon (K = 1) returns the rig unchanged. Pure.
  */
 export function realisticLegPass(r:{pose:BodyPose,groundK:number,settle:number,look:BodyLook,lift?:{bench?:boolean},pelvis?:{lean:number,rise:number}},q:Pick<RigInput,'posture'|'postureFrom'|'postureCycle'|'lieHeight'|'appearance'|'seat'>){
- // A postureCycle is the same transition as postureFrom→posture (rigAt resolves it the same way): bed and bedside from frame 0 too.
- const p={...q,posture:q.postureCycle?.to??q.posture,postureFrom:q.postureCycle?.from??q.postureFrom};
+ // A postureCycle is the same transition as postureFrom→posture (same rule as rigAt): bed and bedside from frame 0 too.
+ const p={...q,...effectivePosture(q)};
  const {look,lift}=r,posture=p.posture??'stand',K=look.realistic?REALISTIC_LEG_SCALE:1,lieH=p.lieHeight??LIE_HEIGHT;
  const floorK=postureWeight(floorSeated,posture,p.postureFrom,r.settle);
  // The floor takes the pelvis only once the knees have passed (last quarter of sitting down, first of getting up): no drop through a kneel.
@@ -324,7 +336,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  // While the expression changes, discrete mood cues (head tilt, cartoon face) switch halfway; the realistic face blends continuously.
  const exprMid=expressionFrom&&(expressionBlend??1)<.5?expressionFrom:expression;
  const {pose:rigPose,upper,pelvis,arms,bounce,legSwing,groundK,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression:exprMid,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
- const K=look.realistic?REALISTIC_LEG_SCALE:1,lieH=lieHeight??LIE_HEIGHT;
+ const K=look.realistic?REALISTIC_LEG_SCALE:1,lieH=lieHeight??LIE_HEIGHT,calfWallAt=calfWall({posture,postureFrom,postureCycle,seat});
  const {pose,legLift,bed,bedside}=realisticLegPass({pose:rigPose,groundK,settle,look,lift,pelvis},{posture,postureFrom,postureCycle,lieHeight,appearance,seat}),stairs=rigPose.stairs;
  // Beside the bed on the camera side when seen in profile (local +x turns to world -z·sin(facing)).
  const sideX=bedside*(Math.sin(facing)>0?-1:1);
@@ -487,7 +499,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    {lieH-m>.01&&<mesh position={[0,(lieH-m)/2,zc]} receiveShadow castShadow><boxGeometry args={[1.38,lieH-m,len+.06]}/>{mat(seatColor,a)}</mesh>}
    {bed.pillow>.02&&<mesh position={[0,lieH+bed.pillow/2-.015,bed.headZ]} scale={[.36,bed.pillow/2+.015,.22]}><sphereGeometry args={[1,28,16]}/>{mat('#f6f3ec',a)}</mesh>}
   </group>;})()}
-  {seat&&(posture==='calfStretch'||postureFrom==='calfStretch')&&<group position={[0,0,CALF_WALL_Z+.05]}>{/* Open support (wall bars): palms on the top rail, the body stays visible from the front. */}
+  {calfWallAt&&<group position={calfWallAt}>{/* Open support (wall bars): palms on the top rail, the body stays visible from the front. */}
    {[-1,1].map(e=><mesh key={e} position={[e*.85,1.05,0]}><cylinderGeometry args={[.05,.05,2.1,14]}/>{mat('#9aa3b2')}</mesh>)}
    {[.75,1.80+pose.offset[1]].map((y,i)=><mesh key={'r'+i} position={[0,y,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.045,.045,1.8,14]}/>{mat('#c8ccd6')}</mesh>)}
   </group>}

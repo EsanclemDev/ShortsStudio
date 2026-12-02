@@ -137,12 +137,13 @@ test('G3: si la acción del frame 0 es locomoción, la última escena no la copi
   }
 });
 
-test('G3: la cara del último frame es la expresión del frame 0 (fundido que termina en el último frame); en 2D no se emite expresión', async () => {
+test('G3: la cara del último frame es la expresión del frame 0 (fundido que termina en el último frame), también en 2D; sin expresión en el guion, el 2D no la emite (la deriva la acción)', async () => {
   const exprAt = (e, t) => e.tracks.find(x => x.property === 'expression')?.keyframes.findLast(f => f.time <= t)?.value ?? e.props.expression;
+  const plain = await run(script({}, { estilo: '2d' }));
+  assert.ok(plain.scenes.every(sc => sc.entities.every(e => e.props?.expression === undefined && !e.tracks?.some(t => t.property === 'expression'))), '2D sin expresión pedida: cara derivada de la acción');
   for (const estilo of ['3d', '2d']) {
     const s = script({ expression: 'surprised' }, { estilo }); s.beats[3].expression = 'thinking';
     const v = await run(s), p0 = v.scenes[0].entities.find(e => e.id === 'presenter'), last = v.scenes.at(-1), who = last.entities.find(e => e.id === 'presenter'), d = Math.round((last.end - last.start) * 1000) / 1000;
-    if (estilo === '2d') { assert.ok(v.scenes.every(sc => sc.entities.every(e => e.props?.expression === undefined && !e.tracks?.some(t => t.property === 'expression'))), '2D sin expresión'); continue; }
     assert.strictEqual(exprAt(p0, 0), 'surprised'); assert.strictEqual(who.props.expression, 'focused', 'la escena final arranca con su propia cara');
     const k = who.tracks.find(t => t.property === 'expression').keyframes;
     assert.strictEqual(exprAt(who, d), exprAt(p0, 0), 'último frame == frame 0');

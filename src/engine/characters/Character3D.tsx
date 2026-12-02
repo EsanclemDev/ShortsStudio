@@ -19,7 +19,7 @@ import {
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
-import { Character, type CharacterAppearance } from "./Character";
+import { Character, type CharacterAppearance, type CharacterExpression } from "./Character";
 
 import {
   getCharacterPose,
@@ -28,6 +28,10 @@ import {
 } from "../animations/characterAnimations";
 import { squashStretch } from "./SquashStretch";
 import { upperBodyLean } from "../animations/frontalGait";
+
+type Mood = "neutral" | "happy" | "surprised" | "laugh" | "focused" | "confused";
+// Equivalencia con las caras del muñeco 2D.
+const FACE_2D: Record<Mood, CharacterExpression> = { neutral: "neutral", happy: "happy", surprised: "surprised", laugh: "happy", focused: "effort", confused: "confused" };
 
 type Character3DProps = {
   action?: CharacterAction;
@@ -39,6 +43,10 @@ type Character3DProps = {
   startFrame?: number;
   billboard?: boolean;
   mouthOpen?: number;
+  /** Cara explícita (vocabulario del esquema, compartido con cartoon3d); sin ella, la deriva la acción. */
+  expression?: Mood;
+  expressionFrom?: Mood;
+  expressionBlend?: number;
   appearance?: CharacterAppearance;
   animationSpeed?: number;
   animationOffset?: number;
@@ -53,7 +61,10 @@ export const Character3D: React.FC<Character3DProps> = ({
   opacity = 1,
   startFrame = 0,
   billboard = true,
-  mouthOpen = 1,
+  mouthOpen,
+  expression,
+  expressionFrom,
+  expressionBlend,
   appearance,
   animationSpeed = 1,
   animationOffset = 0
@@ -113,7 +124,8 @@ export const Character3D: React.FC<Character3DProps> = ({
             {...characterProps}
             drinkContainer={drinkContainer}
             appearance={appearance}
-            mouthOpen={mouthOpen ?? characterProps.mouthOpen}
+            {...(expression ? { expression: FACE_2D[expression], expressionFrom: expressionFrom && FACE_2D[expressionFrom], expressionBlend } : {})}
+            mouthOpen={mouthOpen ?? (expression && FACE_2D[expression] === "happy" ? 1 : characterProps.mouthOpen)}
           />
         );
         if (!trunkLean) return <g>{body}</g>;

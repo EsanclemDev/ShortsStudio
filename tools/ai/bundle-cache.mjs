@@ -18,8 +18,8 @@ export async function cachedBundle({root,bundle,keep=3}){
  await bundle({entryPoint:join(root,'src/index.ts'),outDir:tmp});
  if(complete(dir))rmSync(tmp,{recursive:true,force:true});   // otro proceso ganó la carrera
  else{rmSync(dir,{recursive:true,force:true});try{renameSync(tmp,dir);}catch(e){if(!complete(dir))throw e;rmSync(tmp,{recursive:true,force:true});}}
- // Poda: las temporales de otros procesos sólo si llevan más de 1 h (pueden estar empaquetando).
- const now=Date.now(),old=readdirSync(base).map(n=>({n,t:statSync(join(base,n)).mtimeMs})).filter(o=>!o.n.includes('.tmp-')||now-o.t>3600e3);
+ // Poda (una temporal ajena puede desaparecer entre readdir y stat): las temporales de otros procesos sólo si llevan más de 1 h (pueden estar empaquetando).
+ const now=Date.now(),old=readdirSync(base).flatMap(n=>{try{return[{n,t:statSync(join(base,n)).mtimeMs}];}catch{return[];}}).filter(o=>!o.n.includes('.tmp-')||now-o.t>3600e3);
  const fin=old.filter(o=>!o.n.includes('.tmp-')).sort((a,b)=>b.t-a.t).slice(keep),stale=old.filter(o=>o.n.includes('.tmp-'));
  for(const o of [...fin,...stale])rmSync(join(base,o.n),{recursive:true,force:true});
  return dir;

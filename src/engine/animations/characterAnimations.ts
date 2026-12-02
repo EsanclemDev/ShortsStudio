@@ -23,6 +23,8 @@ export type CharacterAction =
   | "flex"
   | "celebrate";
 
+export const HAPPY_ACTIONS: readonly CharacterAction[] = ["wave", "dance", "thumbsUp", "flex", "celebrate"];
+
 export type CharacterPose = CharacterProps & {
   offsetY: number;
   rotation: number;
@@ -36,8 +38,10 @@ export const getCharacterPose = (
   time: number,
   workout?: WorkoutConfig
 ): CharacterPose => {
+  const happy = HAPPY_ACTIONS.includes(action);
   const pose: CharacterPose = {
-    expression: "happy",
+    // Cara derivada de la acción: sonrisa abierta sólo en gestos alegres; el resto, neutra (las acciones con cara propia la fijan abajo).
+    expression: happy ? "happy" : "neutral",
     blink: Math.max(
       0,
       1 - Math.abs((time % 3) - 1.5) / 0.1
@@ -54,7 +58,7 @@ export const getCharacterPose = (
     leftHand: "fist",
     rightHand: "fist",
     heldObject: "none",
-    mouthOpen: 0,
+    mouthOpen: happy ? 1 : 0,
     offsetY: 0,
     rotation: 0,
     scale: 1 + Math.sin(time * 3) * 0.008,

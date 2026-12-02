@@ -571,3 +571,15 @@
 1. Crecimiento: el bucle 3D empalma ya cámara, acción y cara.
 2. Motor: sombra que acompaña al cuerpo junto a la cama y ciclos de tumbarse con cama.
 3. Procesos: la captura de QA está ya en su mínimo determinista (~10 s); subir concurrencia rompería la comparabilidad.
+
+## Iteración 31 — 2026-12-02 (17:53–18:15, cierre de la iteración interrumpida de las 15:21)
+
+- La iteración de las 15:21 dejó sin commit (editado 15:22–15:26, LOCK caducado) la **expresión en el personaje 2D**: el esquema ya admite `expression`/`expressionFrom`/`expressionBlend` en `cartoon2d`; `Character.tsx` dibuja cejas, ojos y boca por expresión (añade `confused`) con fundido; sin expresión explícita la cara la deriva la acción (sonrisa abierta sólo en `wave/dance/thumbsUp/flex/celebrate`, el resto neutra; antes siempre `happy`). `compose()` pasa la expresión del guion al 2D y `loopBack()` empalma también la cara en 2D.
+- Esta ejecución empezó a las 17:53 (ventana de director desde las 18:00), así que sólo **verificó** ese diff: tsc OK (69 s), check-desktop 503/503 (11 s), tools/check.mjs 59/60 → 60/60 tras repetir, QA objetiva 40/40 en escaleras 2D, caminata 2D e hipo 3D (compose sin voz + visual-check). Capturas en `capturas/49-expresion-2d/` (sólo después).
+- **[C] Flake de `bundle-cache.mjs`**: `mechanism-smoke` falló con ENOENT porque la poda hacía `statSync` sobre una temporal de otro proceso que desaparecía entre `readdir` y `stat` (smokes en paralelo). Ahora ignora las entradas que ya no existen. Repetido: OK.
+- Ojo: las props guardadas de `escaleras-reto-25-7-2` dan 36/40 (encuadre 6) porque son de un compose antiguo; recompuestas dan 40/40. Para medir, recomponer siempre.
+
+**Resumen:**
+1. Crecimiento/2D: el muñeco 2D ya actúa con la cara (sorpresa, esfuerzo, duda, alegría) y el bucle empalma la cara.
+2. Procesos: eliminado un fallo intermitente de la caché de bundle en smokes paralelos.
+3. Sin cambios nuevos de motor en la ventana del director; siguiente: pendiente 7 (órganos húmedos/translúcidos) y 8 (realista sentado/tumbado/16:9).

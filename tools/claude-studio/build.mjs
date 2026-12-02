@@ -302,8 +302,8 @@ export function loopBack(first, last) {
       k.push({ time: tk, value: goal, easing: 'step' });
   }
   // Cara: la expresión del frame 0 de la escena 1 entra con el mismo fundido (pista expression) y lo termina en el último frame.
-  // Sólo con expresión explícita (cartoon3d; el muñeco 2D no la admite). La cara no afecta al encuadre, así que no depende de `fix`.
-  const e0 = c0?.props?.visualStyle === 'cartoon3d' && (c0.tracks?.find(t => t.property === 'expression')?.keyframes.findLast(f => f.time <= 0)?.value ?? c0.props.expression);
+  // Sólo con expresión explícita (2D: sólo si el guion la pide; si no, la cara la deriva la acción). La cara no afecta al encuadre, así que no depende de `fix`.
+  const e0 = c0 && (c0.tracks?.find(t => t.property === 'expression')?.keyframes.findLast(f => f.time <= 0)?.value ?? c0.props.expression);
   if (e0 && c1?.props?.expression && tk > 0) {
     let ex = (c1.tracks ??= []).find(t => t.property === 'expression');
     if (!ex) c1.tracks.push(ex = { property: 'expression', keyframes: [{ time: 0, value: c1.props.expression }] });
@@ -352,7 +352,7 @@ export function compose(script, words, audioBase) {
     const facing = moving && !b.organ ? (action === 'climb' ? 1.3 : 0.7) * (i % 2 ? -1 : 1) : 0;
     const presenter = flat ? {
       id: 'presenter', type: 'character', start: 0,
-      props: { visualStyle: 'cartoon2d', action: act2d(action), size: SIZE, position: [0, 0, 0], appearance: { lineStyle: 'clean' } },   // 2D profesional: línea limpia, sombra en 2 tonos y squash & stretch
+      props: { visualStyle: 'cartoon2d', action: act2d(action), ...(EXPRESSION[b.expression] ? { expression: EXPRESSION[b.expression] } : {}), size: SIZE, position: [0, 0, 0], appearance: { lineStyle: 'clean' } },   // 2D profesional: línea limpia, sombra en 2 tonos y squash & stretch
       tracks: [{ property: 'action', keyframes: [{ time: 0, value: act2d(action) }, ...(d > 3 && !moving ? [{ time: d / 2, value: act2d(action) === 'idle' ? 'thumbsUp' : 'idle', easing: 'step' }] : [])] }],
     } : {
       id: 'presenter', type: 'character', start: 0,

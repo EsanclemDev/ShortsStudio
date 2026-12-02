@@ -50,5 +50,5 @@ assert.equal(face(2).p.expressionFrom,'focused');assert.equal(face(2).p.expressi
 assert.deepEqual(face(2).f,face(1).f,'k=0 es la cara anterior');assert.deepEqual(face(3).f,faceAct({mood:'surprised',t:0}),'pasado el fundido, la nueva');
 const span=Math.abs(face(3).f.brow[0]-face(1).f.brow[0]);let pb=face(1).f.brow[0];
 for(let t=2;t<2.4;t+=1/30){const b=face(t).f.brow[0];assert.ok(Math.abs(b-pb)<=span*.25,'la ceja sube poco a poco');pb=b;}
-assert.ok(!entityProps.character.safeParse({visualStyle:'cartoon2d',expressionFrom:'happy'}).success,'expressionFrom exige cartoon3d');
+assert.ok(entityProps.character.safeParse({visualStyle:'cartoon2d',expressionFrom:'happy'}).success,'expressionFrom también en 2D (fundido de cara)');
 console.log('action-blend-smoke OK');

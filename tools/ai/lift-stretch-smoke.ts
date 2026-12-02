@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cartoonRig} from '../../src/engine/characters/CartoonCharacter3D';
+import {calfWall,cartoonRig,effectivePosture} from '../../src/engine/characters/CartoonCharacter3D';
 import {CALF_WALL_Z,SHIN,STRETCH_POSTURES,THIGH,upperToLocal,type BodyPose} from '../../src/engine/characters/BodyPosture';
 import {LIFT_EXERCISES,PLATE_RADIUS,BENCH,liftPose,repDepth} from '../../src/engine/characters/LiftExercise';
 import {bodyLook} from '../../src/engine/characters/Appearance';
@@ -54,6 +54,24 @@ for(const posture of STRETCH_POSTURES){
   if(f===0||f===30||f===60)checkBody(`stand→${posture}@${f}`,r,{lifted:posture==='quadStretch'?[1]:[]});
  }
 }
+// postureCycle with calfStretch (antes la espaldera sólo miraba posture/postureFrom y faltaba en todo el ciclo): the wall bars
+// are there in every frame, fixed, and the palms reach them at the stretch end; same rule (effectivePosture) as the rig.
+{const old=(p:{posture?:string,postureFrom?:string,postureCycle?:unknown,seat?:boolean})=>(p.seat??true)&&((p.posture??'stand')==='calfStretch'||p.postureFrom==='calfStretch');
+ for(const [from,to] of [['stand','calfStretch'],['calfStretch','stand']] as const){const q={postureCycle:{from,to,period:2}};let oldN=0,newN=0,palmN=0;
+  for(let f=0;f<=120;f+=2){const s=f/30,r=cartoonRig(q,clock(s)),w=calfWall(q),k=to==='calfStretch'?r.settle:1-r.settle;
+   if(old(q))oldN++;if(w)newN++;
+   assert.deepEqual(w,[0,0,CALF_WALL_Z+.05],`ciclo ${from}↔${to} t=${s.toFixed(2)}: espaldera presente y fija`);
+   assert.deepEqual(effectivePosture(q),{posture:to,postureFrom:from},'ciclo: postura efectiva');
+   if(k>=.98){palmN++;[0,1].forEach(i=>assert.ok(Math.abs(handLocal(r,i)[2]-(CALF_WALL_Z-.13))<.03,`ciclo ${from}↔${to} t=${s.toFixed(2)}: palma ${i} en la espaldera`));}
+   if(f%30===0)checkBody(`ciclo ${from}↔${to}@${s}`,r);}
+  assert.ok(palmN>0,`ciclo ${from}↔${to}: llega al estiramiento`);
+  assert.ok(oldN===0&&newN===61,`ciclo ${from}↔${to}: espaldera antes ${oldN}/61, ahora ${newN}/61`);}
+ assert.equal(calfWall({postureCycle:{from:'stand',to:'calfStretch',period:2},seat:false}),undefined,'seat:false: la escena trae su apoyo');
+ assert.equal(calfWall({postureCycle:{from:'stand',to:'squat',period:2},posture:'calfStretch'}),undefined,'el ciclo manda sobre posture');
+ // Without postureCycle nothing changes: same answer as the old rule.
+ for(const posture of [undefined,'stand','calfStretch','squat'] as const)for(const postureFrom of [undefined,'stand','calfStretch'] as const)for(const seat of [undefined,true,false]){
+  const p={posture,postureFrom,seat};assert.equal(!!calfWall(p),old(p),`sin ciclo: igual que antes (${JSON.stringify(p)})`);
+  assert.deepEqual(effectivePosture(p),{posture:posture??'stand',postureFrom},'sin ciclo: posture/postureFrom tal cual');}}
 
 // B. Barbell lifts: hands IK-locked to the bar, bar level, plates above floor/bench, feet planted, reps cycle.
 for(const exercise of LIFT_EXERCISES){
