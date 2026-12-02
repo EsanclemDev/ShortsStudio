@@ -27,3 +27,23 @@ test('actorShape follows posture: stand unchanged, hinge/lie/stretches modelled,
  const e = {type: 'character', props: c, tracks: [{property: 'props.posture', keyframes: [{time: 0, value: 'stand'}, {time: 2, value: 'lie'}]}]};
  assert.ok(ext({body: actorAt(e, 0).body}, 2) >= ext(lie, 2) - 1e-9, 'track de postura incluido');
 });
+
+test('realistic stand↔lie with bed: silhouette holds the bed at position and the standing body beside it (bedside); cartoon/seat:false unchanged', () => {
+ const {actorShape, actorAt} = require('./spatial.cjs'), real = {visualStyle: 'cartoon3d', appearance: {realism: 'realistic'}};
+ const xs = s => s.body.map(p => p[0]), k = 3.4 / 3.4;
+ const down = actorShape({...real, postureFrom: 'stand', posture: 'lie'}, 3.4), up = actorShape({...real, postureFrom: 'lie', posture: 'stand'}, 3.4);
+ // facing 0: bedside on local +x (sideX = +bedside); bed spans ±0.69 around position, standing body ~1.06 to its side.
+ assert.ok(Math.min(...xs(down)) <= -.69 * k + 1e-9, 'cama: borde izquierdo');
+ assert.ok(Math.max(...xs(down)) >= (1.06 + .5) * k, 'cuerpo de pie al lado de la cama');
+ assert.ok(Math.min(...down.body.map(p => p[2])) <= -2.17 && Math.max(...down.body.map(p => p[2])) >= 1.17, 'cama: cabecero a pies');
+ assert.ok(Math.max(...down.head.map(p => p[0])) > 1, 'cabeza de pie desplazada');
+ const bb = s => [0, 1, 2].flatMap(i => [Math.min(...s.body.map(p => p[i])), Math.max(...s.body.map(p => p[i]))]);
+ assert.deepEqual(bb(up), bb(down), 'los dos sentidos dan la misma silueta');
+ // facing +π/2 (sin>0): the body waits on local -x.
+ assert.ok(Math.min(...xs(actorShape({...real, facing: Math.PI / 2, postureFrom: 'stand', posture: 'lie'}, 3.4))) <= -(1.06 + .5));
+ const e = {type: 'character', props: {...real, facing: Math.PI / 2, postureFrom: 'stand', posture: 'lie', position: [0, 0, 0]}};
+ assert.ok(Math.max(...actorAt(e, 0).body.map(p => p[2])) >= 1.06 + .5 - 1e-9, 'actorAt usa el facing (local -x → mundo +z)');
+ // Lying alone: bed included, nothing shifted.
+ const lie = actorShape({...real, posture: 'lie'}, 3.4);
+ assert.ok(Math.max(...xs(lie)) < 1.06 && Math.min(...lie.body.map(p => p[2])) <= -2.17, 'tumbado: cama sin desplazamiento');
+});
