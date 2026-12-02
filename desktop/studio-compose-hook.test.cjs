@@ -132,6 +132,32 @@ for (const estilo of ['3d', '2d']) {
   });
 }
 
+// G7 2D (organAside): el plano del wow no es más abierto que el de la misma escena sin wow, y el órgano en su pico (×WOW) no pisa la cara.
+test('G7 2d: plano wow igual o más cerrado que sin wow y el pico del órgano fuera de la caja de la cara', async () => {
+  const { FACE_2D, HEAD_2D } = await load(), { BOUNDS } = require('./cartoon-organ-placement.cjs'), FLAT_DY = 0.94 * 3.4 - 0.45 - HEAD_2D.top, tan = Math.tan(20 * Math.PI / 180);
+  const uv = (p, l, q) => { const f = l.map((n, k) => n - p[k]), fw = f.map(n => n / Math.hypot(...f)), r = [-fw[2], 0, fw[0]].map(n => n / Math.hypot(fw[0], fw[2]));
+    const u = [r[1] * fw[2] - r[2] * fw[1], r[2] * fw[0] - r[0] * fw[2], r[0] * fw[1] - r[1] * fw[0]], d = q.map((n, k) => n - p[k]), z = d[0] * fw[0] + d[1] * fw[1] + d[2] * fw[2];
+    return [0.5 + (d[0] * r[0] + d[2] * r[2]) / z / tan / 2 / (9 / 16), 0.5 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / z / tan / 2]; };
+  const rect = pts => [0, 1].map(j => [Math.min(...pts.map(p => p[j])), Math.max(...pts.map(p => p[j]))]);
+  const fig = { value: '8,6', unit: 'METs', at: 'aire' };
+  for (const mid of [B.heart, B.lungs, { ...B.lungs, figure: fig }, { ...B.heart, action: 'talk', figure: fig }]) {
+    const s = wowScript([B.heart, mid, B.heart], { estilo: '2d' }), v = await run(s), off = await run({ ...s, wow: false }), sc = v.scenes[2], tag = `${mid.organ}${mid.figure ? ' con cifra' : ''}`;
+    const pos = c => c.tracks.find(t => t.property === 'position').keyframes, look = c => c.tracks.find(t => t.property === 'lookAt').keyframes;
+    assert.ok(Math.max(...pos(sc.camera).slice(2).map(f => f.value[2])) <= Math.max(...pos(off.scenes[2].camera).slice(2).map(f => f.value[2])) + 1e-9, `${tag}: el wow abre el plano`);
+    const face = [[-1, 1], [1, 1], [-1, 0], [1, 0]].map(([sx, top]) => [sx * FACE_2D.half, (top ? FACE_2D.top : FACE_2D.chin) + FLAT_DY, 0]);
+    for (const cam of [pos(sc.camera).at(-2), pos(sc.camera).at(-1)].map(f => [f.value, look(sc.camera).at(-1).value])) {
+      const F = rect(face.map(q => uv(...cam, q)));
+      for (const e of sc.entities.filter(x => x.type === 'anatomy')) {
+        const sk = e.tracks.find(t => t.property === 'scale').keyframes, n = sk.findIndex(f => f.value === Math.max(...sk.map(g => g.value)));
+        const p = e.tracks.find(t => t.property === 'position').keyframes[n].value, k = sk[n].value, [mn, mx] = BOUNDS[e.props.type];
+        const O = rect([0, 1, 2, 3, 4, 5, 6, 7].map(c => [0, 1, 2].map(j => p[j] + ((c >> j) & 1 ? mx : mn)[j] * k)).map(q => uv(...cam, q)));
+        assert.ok(O[0][1] <= F[0][0] || O[0][0] >= F[0][1] || O[1][1] <= F[1][0] || O[1][0] >= F[1][1], `${tag}: ${e.props.type} en su pico pisa la cara`);
+        assert.ok(O[0][0] >= 0 && O[0][1] <= 1 && O[1][1] <= 0.62 + 1e-6, `${tag}: ${e.props.type} en su pico sale del plano o entra en los subtítulos`);
+      }
+    }
+  }
+});
+
 test('G7: sin órgano en la central se elige la intermedia con órgano más cercana; sin ninguna, nada', async () => {
   const { wowScene } = await load();
   assert.strictEqual(wowScene(wowScript([B.heart, B.none, B.none])), 1);

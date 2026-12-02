@@ -109,9 +109,10 @@ export const FACE_2D = { half: 160 * SIZE / 1100, hair: 210 * SIZE / 1100, top: 
 // Brazos del muñeco 2D por acción: [izquierdo, derecho] = [alcance horizontal desde el eje, y más alta del brazo] en unidades del SVG (Character.tsx),
 // con mano (y botella) incluidas, máximos sobre el ciclo de getCharacterPose (src/engine/animations/characterAnimations.ts).
 // shortcut: tabla calculada desde las poses (hombro (300±120, 390), brazo (±65, 80), antebrazo (∓30, 70), mano +45); si cambian las poses 2D, recalcular.
+// walk/run: frontalGait con la cintura escapular (shoulderLift/shoulderShift, e07feaa), sin descontar la inclinación ni la caída de cadera (cota segura).
 export const ARM_2D = { idle: [[192, 457], [210, 445]], talk: [[192, 457], [302, 367]], thumbsUp: [[192, 457], [326, 291]], wave: [[192, 457], [309, 212]], point: [[192, 457], [325, 305]],
   drink: [[192, 457], [235, 195]], surprised: [[316, 340], [316, 340]], flex: [[261, 194], [261, 194]], bicepsCurl: [[198, 364], [198, 364]], exhausted: [[198, 453], [198, 453]],
-  celebrate: [[246, 214], [246, 214]], run: [[251, 367], [251, 367]], walk: [[260, 410], [260, 410]], climb: [[241, 402], [241, 402]], dance: [[326, 233], [316, 282]] };
+  celebrate: [[246, 214], [246, 214]], run: [[251, 323], [251, 323]], walk: [[260, 391], [260, 391]], climb: [[241, 402], [241, 402]], dance: [[326, 233], [316, 282]] };
 // Brazos de una escena (todas las acciones de su pista) → lado del órgano: el del brazo más bajo (la mano que gesticula no lo pisa); si van parejos, `fallback`.
 // Devuelve también lo que sale el muñeco por el lado de la cara (pelo o brazo) y el brazo del lado del órgano, en coordenadas de organPush.
 export function asideArms(actions, fallback) {
@@ -195,8 +196,8 @@ const raise = (camera, dy) => !dy ? camera : { ...camera, position: camera.posit
 export const pushStart = (at, d) => T(Math.min(Math.max(0.3, at), Math.max(0.3, d - 1.2)));   // el acercamiento empieza con la palabra del órgano, con al menos 1,2 s de plano cerrado
 // box: caja [mn, mx] del grupo de órganos en el pecho; side: +1 órgano a la derecha, −1 a la izquierda; f: alto del órgano buscado (fracción del plano).
 // reach: lo que sale el muñeco por el lado de la cara (pelo o brazo; queda dentro con margen); arm: brazo del lado del órgano {reach, top} (el órgano no lo pisa).
-// top: lo más alto del muñeco que la franja no puede tapar (la frente; con cifra, las puntas del pelo).
-export function organAside(wide, wideLook, box, at, d, topFrac = 0.12, side = 1, f = 0.2, { reach = FACE_2D.hair, arm = null, top = FACE_2D.top } = {}) {
+// top: lo más alto del muñeco que la franja no puede tapar (la frente; con cifra, las puntas del pelo). maxH: alto máximo del plano final (nunca más abierto).
+export function organAside(wide, wideLook, box, at, d, topFrac = 0.12, side = 1, f = 0.2, { reach = FACE_2D.hair, arm = null, top = FACE_2D.top, maxH = Infinity } = {}) {
   const tan = Math.tan(20 * Math.PI / 180), A = 9 / 16, m = 0.04, gap = 0.04, low = 0.62, t0 = pushStart(at, d), t1 = T(Math.min(d, t0 + 0.9));
   const [mn, mx] = box, w = mx[0] - mn[0], h = mx[1] - mn[1], depth = mx[2] - mn[2], c0 = mn.map((n, i) => (n + mx[i]) / 2), Hwide = 2 * tan * wide[2];
   const layout = H => {
@@ -225,13 +226,13 @@ export function organAside(wide, wideLook, box, at, d, topFrac = 0.12, side = 1,
   // y nunca tan cerrado que, con `top` bajo la franja, la barbilla caiga en los subtítulos (cara a z=0: v = topFrac + (top − y)/H)
   const n0 = Math.max(0, Math.ceil(((top - FACE_2D.chin) / (low - topFrac) - 2.4) / 0.05 - 1e-9));   // sobre la misma rejilla de 0,05 desde 2,4
   let L = layout(2.4 + 0.05 * n0);
-  for (let n = n0 + 1, Hmax = Hwide * ASIDE_OPEN; L.frac < f && 2.4 + 0.05 * (n - 1) < Hmax; n++) { const c = layout(Math.min(Hmax, 2.4 + 0.05 * n)); if (c.frac > L.frac) L = c; }
+  for (let n = n0 + 1, Hmax = Math.min(maxH, Hwide * ASIDE_OPEN); L.frac < f && 2.4 + 0.05 * (n - 1) < Hmax; n++) { const c = layout(Math.min(Hmax, 2.4 + 0.05 * n)); if (c.frac > L.frac) L = c; }
   const close = [L.xc, L.lookY, L.Z + 0.15], end = [L.xc, L.lookY, L.Z], look = [L.xc, L.lookY, 0];   // acercamiento final lento: la medida se hace en el plano final, el más cerrado
   const camera = { mode: 'static', position: wide, lookAt: wideLook, tracks: [
     { property: 'position', keyframes: [{ time: 0, value: wide }, { time: t0, value: wide, easing: 'linear' }, { time: t1, value: close, easing: 'easeInOut' }, ...(t1 < d ? [{ time: T(d), value: end, easing: 'linear' }] : [])] },
     { property: 'lookAt', keyframes: [{ time: 0, value: wideLook }, { time: t0, value: wideLook, easing: 'linear' }, { time: t1, value: look, easing: 'easeInOut' }] }] };
   // cada órgano del grupo escala k alrededor del centro del grupo y va al centro de la columna
-  return { camera, t0, t1, k: L.k, frac: L.frac, move: p => L.c.map((n, i) => n + (p[i] - c0[i]) * L.k) };
+  return { camera, t0, t1, k: L.k, frac: L.frac, H: 2 * tan * L.Z, move: p => L.c.map((n, i) => n + (p[i] - c0[i]) * L.k) };
 }
 // Plano con acercamiento; si dura más de 4,5 s, corte seco a mitad a un contraplano más cerrado del otro lado (ritmo ~4 s por plano).
 // El cerebro dentro de la cabeza asoma por el cráneo; como los órganos del torso, se muestra flotando junto a la sien, como un inserto.
@@ -390,9 +391,11 @@ export function compose(script, words, audioBase) {
         if (!first && !cta && kf0.length === 2 && t0 >= 0.9 && (kf0[1].value !== 'idle' || t0 < kf0[1].time)) presenter.tracks[0].keyframes = kf0[1].value === 'idle' ? [kf0[0], { ...kf0[1], time: t0 }] : [{ ...kf0[0], value: kf0[1].value }, { ...kf0[1], time: t0, value: 'idle' }];
         const kf1 = presenter.tracks[0].keyframes, acts = kf1.filter((f, n) => first || f.time >= t0 || !(kf1[n + 1]?.time <= t0)).map(f => f.value);   // gestos durante el acercamiento y el plano cerrado
         const arms = asideArms([...new Set(acts)], i % 2 ? -1 : 1);   // lado opuesto a la mano que gesticula (medido: con la mano baja de talk también sale mayor que encima de ella)
-        // G7: la columna se calcula para el órgano en su pico (×WOW): el pulso no pisa la cara ni sale del plano
+        // G7: la columna se calcula para el órgano en su pico (×WOW), así el pulso no pisa la cara (FACE_2D) ni sale del plano; el plano final no es más
+        // abierto que el de la escena sin wow (maxH) y, dentro de ese límite, es el que más amplía el pico (f = ∞). Antes se abría (z 4,8 → 6,3).
         const c0 = box[0].map((n, k) => (n + box[1][k]) / 2), wbox = wow ? box.map(p => p.map((n, k) => c0[k] + (n - c0[k]) * WOW)) : box;
-        const aside = organAside(wide, wideLook, wbox, at, d, band, arms.side, 0.2 * (wow ? WOW : 1), { ...arms, top: top2D });
+        const opts = { ...arms, top: top2D }, aside = wow ? organAside(wide, wideLook, wbox, at, d, band, arms.side, Infinity, { ...opts, maxH: organAside(wide, wideLook, box, at, d, band, arms.side, 0.2, opts).H })
+          : organAside(wide, wideLook, box, at, d, band, arms.side, 0.2, opts);
         camera = aside.camera;
         for (const e of parts) {
           // un órgano que en reposo tapa la cara (cerebro: placeFlat lo pone sobre la cabeza, mayor que ella) no aparece hasta que se nombra: brota pequeño y sale a su columna

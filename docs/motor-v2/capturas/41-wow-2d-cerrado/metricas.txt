@@ -1,0 +1,8 @@
+# G7 2D: escena wow, cámara final (z) y alto proyectado del grupo de órganos (px de 1920). En los .jpg, arriba antes y abajo después (frames 0/25/50/75/100 %).
+escaleras-reto-25-7-2 escena 4 antes z 6.18 órgano pico 503 px, reposo 382 px; 1 m a z=0 = 427 px
+escaleras-reto-25-7-2 escena 4 despues z 4.67 órgano pico 404 px, reposo 308 px; 1 m a z=0 = 565 px
+caminata-japonesa escena 4 antes z 5.98 órgano pico 541 px, reposo 415 px; 1 m a z=0 = 441 px
+caminata-japonesa escena 4 despues z 4.67 órgano pico 422 px, reposo 325 px; 1 m a z=0 = 565 px
+por-que-ruge-la-tripa escena 3 antes z 6.25 órgano pico 528 px, reposo 406 px; 1 m a z=0 = 422 px
+por-que-ruge-la-tripa escena 3 despues z 4.67 órgano pico 406 px, reposo 313 px; 1 m a z=0 = 565 px
+# QA objetiva (tools/studio/qa.cjs): 40/40 antes y después en escaleras 2D y caminata 2D; hipo 3D 40/40 (props 3D idénticas byte a byte).
