@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cartoonRig,realisticLegs,realisticBenchGap,realisticTrunkLow,realisticDepth,realisticBackAt,realisticSeatTop,realisticBackGap,realisticLieSupport,realisticPelvisLow,realisticThighRoot,postureWeight,LIMB_R} from '../../src/engine/characters/CartoonCharacter3D';
+import {cartoonRig,realisticLegPass,realisticLegs,realisticBenchGap,realisticTrunkLow,realisticDepth,realisticBackAt,realisticSeatTop,realisticBackGap,realisticLieSupport,realisticPelvisLow,realisticThighRoot,postureWeight,LIMB_R} from '../../src/engine/characters/CartoonCharacter3D';
 import {REALISTIC_LEG_SCALE,bodyLook} from '../../src/engine/characters/Appearance';
 import {soleBottom,SOLE_DROP} from '../../src/engine/characters/RealisticShoe';
 import {seatPose,upperToLocal,BENCH_TOP,headCenterY,LIE_HEIGHT,PIVOT,POSTURES,BODY_LANDMARKS,type Posture} from '../../src/engine/characters/BodyPosture';
@@ -153,4 +153,22 @@ for(const m of [0,.8,1]){
 // y su pendiente gira poco entre tramos (sin disco plano ni esquina; el perfil anterior giraba 0,63 rad en un vértice).
 {const D=PELVIS_DEPTH*.27*look.torso[1]*.8,p=PELVIS_PROFILE.slice(0,PELVIS_PROFILE.findIndex(q=>q[0]>=.93)+1),ang=p.slice(1).map((q,i)=>Math.atan2(q[1]-p[i][1],(q[0]-p[i][0])*D));
  ang.slice(1).forEach((a,i)=>{assert.ok(a>ang[i],'fondo de la pelvis convexo');assert.ok(a-ang[i]<.35,`fondo de la pelvis sin esquina (giro ${(a-ang[i]).toFixed(2)} rad)`);});}
+// Paso de piernas realista del renderer (realisticLegPass) con complexiones y gestos: asiento bajo los glúteos y suelas en el suelo (sentado, sentadilla),
+// tronco sobre la cama (tumbado) y, sentado en el suelo, pelvis y talones apoyados en el suelo sin que rodilla, espinilla o suela lo atraviesen
+// en ningún frame de la bajada (antes la pelvis flotaba 0,196 y las suelas 0,143 porque el apoyo se calculaba con la puntera levantada).
+{const pelvisAt=(lk:ReturnType<typeof bodyLook>,r:ReturnType<typeof cartoonRig>,x:{pose:any,legLift:number})=>realisticPelvisLow(lk,{offset:[0,x.pose.offset[1]+r.pelvis.rise,0],lean:r.pelvis.lean})+x.legLift;
+ const low=(x:{pose:any,legLift:number},kr:number)=>Math.min(...x.pose.legs.map((l:any)=>Math.min(l.knee[1]-kr,l.ankle[1]-kr*2/3,l.toe[1]+soleBottom(l.ankle,l.toe))))+x.legLift;
+ const soleMin=(x:{pose:any,legLift:number})=>Math.min(...x.pose.legs.map((l:any)=>l.toe[1]+soleBottom(l.ankle,l.toe)))+x.legLift;
+ for(const ap of [{},{build:'stocky',muscularity:1},{build:'slim'},{age:'senior'}] as const)for(const action of ['idle','explain','point'] as const){
+  const appearance={realism:'realistic' as const,...ap},lk=bodyLook(appearance),kr=LIMB_R*lk.limb*lk.thigh*.78;
+  for(const posture of ['sit','squat','lie','seatedForwardFold'] as const)for(let f=0;f<=90;f+=3){const s=f/30,q={posture,postureFrom:'stand' as const,action,appearance},r=cartoonRig(q,{t:s,ts:s,sceneT:s}),x=realisticLegPass(r,q),tag=`${posture} ${JSON.stringify(ap)} ${action} t=${s.toFixed(2)}`;
+   x.pose.legs.forEach((l,i)=>{const o=r.pose.legs[i];assert.ok(Math.abs(len(l.hip,l.knee)-K*len(o.hip,o.knee))<1e-9&&Math.abs(len(l.knee,l.ankle)-K*len(o.knee,o.ankle))<1e-9&&Math.abs(len(l.ankle,l.toe)-len(o.ankle,o.toe))<1e-9,`${tag}: longitudes`);});
+   if(posture==='lie'){if(r.settle>=1){const pl=pelvisAt(lk,r,x);assert.ok(Math.abs(pl-LIE_HEIGHT)<.01||pl>LIE_HEIGHT,`${tag}: pelvis sin hundirse en la cama (${(pl-LIE_HEIGHT).toFixed(3)})`);}continue;}
+   if(posture==='seatedForwardFold'){assert.ok(low(x,kr)>-.012,`${tag}: ninguna pierna atraviesa el suelo (${low(x,kr).toFixed(3)})`);
+    if(r.settle>=1){assert.ok(Math.abs(pelvisAt(lk,r,x))<.005,`${tag}: pelvis apoyada en el suelo (${pelvisAt(lk,r,x).toFixed(3)})`);assert.ok(Math.abs(soleMin(x))<.005,`${tag}: talones en el suelo (${soleMin(x).toFixed(3)})`);}continue;}
+   assert.ok(Math.abs(soleMin(x))<.003,`${tag}: suela en el suelo (${soleMin(x).toFixed(3)})`);
+   if(posture==='sit'&&r.settle>=1){const top=realisticSeatTop(r.stool!,K,lk),root=realisticThighRoot(lk,x.pose,r.pelvis,x.pose.legs[0].hip),th=x.pose.legs[0].hip[1]+root.center[1]-root.radius+x.legLift;
+    assert.ok(Math.abs(Math.min(pelvisAt(lk,r,x),th)-top)<.005,`${tag}: glúteos sobre el asiento (hueco ${(Math.min(pelvisAt(lk,r,x),th)-top).toFixed(3)})`);}}}
+ // El cartoon no pasa por el apoyo realista.
+ for(const posture of ['sit','seatedForwardFold','lie'] as const){const q={posture,postureFrom:'stand' as const},r=cartoonRig(q,{t:3,ts:3,sceneT:3}),x=realisticLegPass(r,q);assert.equal(x.pose,r.pose);assert.equal(x.legLift,0);}}
 console.log('realistic-poses-smoke OK');

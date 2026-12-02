@@ -283,16 +283,36 @@ export function realisticSeatTop(seated:BodyPose,K:number,look:BodyLook):number{
  const limbR=LIMB_R*look.limb,pelvis=realisticPelvisLow(look,seated),root=realisticThighRoot(look,seated,{lean:seated.lean,yaw:0,rise:0},seated.legs[0].hip),thighs=seated.legs[0].hip[1]+root.center[1]-root.radius;
  return Math.min(pelvis,thighs)+realisticLegs(seated,K,0,0,limbR*look.thigh*.78).legLift;
 }
+/** Postures seated on the floor: the realistic pelvis rests on the floor and the longer legs lie on it (like the lying body on its bed). */
+const floorSeated=(x:string)=>x==='seatedForwardFold';
+/**
+ * The realistic leg pass of a rig frame, shared by the renderer and the smokes: which support carries the body (bench, bed when lying,
+ * the floor under the pelvis when seated on it) and the resulting lifted legs. The cartoon (K = 1) returns the rig unchanged. Pure.
+ */
+export function realisticLegPass(r:{pose:BodyPose,groundK:number,settle:number,look:BodyLook,lift?:{bench?:boolean},pelvis?:{lean:number,rise:number}},p:Pick<RigInput,'posture'|'postureFrom'|'lieHeight'|'appearance'>){
+ const {look,lift}=r,posture=p.posture??'stand',K=look.realistic?REALISTIC_LEG_SCALE:1,lieH=p.lieHeight??LIE_HEIGHT;
+ const floorK=postureWeight(floorSeated,posture,p.postureFrom,r.settle);
+ // The floor takes the pelvis only once the knees have passed (last quarter of sitting down, first of getting up): no drop through a kneel.
+ const supportK=lift?.bench?1:Math.max(postureWeight(x=>x==='lie',posture,p.postureFrom,r.settle),smooth((floorK-.75)/.25));
+ // Realistic lying: the trunk rests on the bed top (lieHeight) and the longer legs lie on it; the cartoon is unchanged.
+ const bed=K!==1&&!lift?.bench&&(posture==='lie'||p.postureFrom==='lie')?realisticLieSupport(look,K,lieH):undefined;
+ const kR=LIMB_R*look.limb*look.thigh*.78,floor=K!==1&&!lift?.bench&&!bed&&(floorSeated(posture)||floorSeated(p.postureFrom??''));
+ // Seated on the floor: the settled realistic pelvis (lean and roll as drawn) sinks onto the floor and the longer legs swing up on the hips until the heels rest on it.
+ const floorGap=()=>{const q=resolvePosture('seatedForwardFold'),pv=r.pelvis??{lean:q.lean,rise:0};return realisticPelvisLow(look,{offset:[q.offset[0],q.offset[1]+pv.rise,q.offset[2]],lean:q.lean+pv.lean-r.pose.lean});};
+ const gap=bed?bed.gap:lift?.bench&&K!==1?realisticBenchGap(look):floor?floorGap():realisticBackGap(bodyLook({...p.appearance,realism:undefined}).torso[1],look.torso[1]);
+ let out=realisticLegs(r.pose,K,r.groundK,supportK,kR,gap,bed?lieH:floor?0:undefined);
+ // Sitting down on the floor: the body never sinks a knee, shin or sole below the floor on its way down (the swung legs move with the lift, so re-check).
+ for(let k=0,g=gap;floor&&supportK>0&&k<4;k++){const low=Math.min(...out.pose.legs.map(l=>Math.min(l.knee[1]-kR,l.ankle[1]-kR*2/3,soleY(l))))+out.legLift;if(low>-1e-3)break;g+=low/supportK;out=realisticLegs(r.pose,K,r.groundK,supportK,kR,g,0);}
+ return {...out,supportK,bed};
+}
 // No wall-clock animations: all geometry and acting depend on the exact render frame.
 export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,locomotion,skeleton,impactWave,painHighlight,workout})=>{
  const frame=useCurrentFrame(),{fps}=useVideoConfig(),appear=useEntityAppearFrame();
  const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset});
  const {t,sceneT}=clock;
  const {pose:rigPose,upper,pelvis,arms,bounce,legSwing,groundK,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
- const K=look.realistic?REALISTIC_LEG_SCALE:1,supportK=lift?.bench?1:postureWeight(x=>x==='lie',posture,postureFrom,settle);
- // Realistic lying: the trunk rests on the bed top (lieHeight) and the longer legs lie on it; the cartoon is unchanged.
- const lieH=lieHeight??LIE_HEIGHT,bed=K!==1&&!lift?.bench&&(posture==='lie'||postureFrom==='lie')?realisticLieSupport(look,K,lieH):undefined;
- const {pose,legLift}=realisticLegs(rigPose,K,groundK,supportK,LIMB_R*look.limb*look.thigh*.78,bed?bed.gap:lift?.bench&&K!==1?realisticBenchGap(look):realisticBackGap(bodyLook({...appearance,realism:undefined}).torso[1],look.torso[1]),bed?lieH:undefined),stairs=rigPose.stairs;
+ const K=look.realistic?REALISTIC_LEG_SCALE:1,lieH=lieHeight??LIE_HEIGHT;
+ const {pose,legLift,supportK,bed}=realisticLegPass({pose:rigPose,groundK,settle,look,lift,pelvis},{posture,postureFrom,lieHeight,appearance}),stairs=rigPose.stairs;
  const laugh=mood==='laugh',smile=mood==='happy'||laugh,wide=mood==='surprised',confused=mood==='confused';
  // Lying at rest before a startle the eyes stay closed (asleep); the startle opens them.
  const asleep=lying&&startleK<.05&&(startleAt===undefined||clock.sceneT<startleAt)&&!expression;

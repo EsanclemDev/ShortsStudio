@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import {POSTURES,resolvePosture} from '../../src/engine/characters/BodyPosture';
 import {armTarget} from '../../src/engine/characters/ArticulatedPose';
 import {LEG_R,MUSCLE_GROUPS,PELVIC_ORIGINS,UPPER_ARM_R,armsFor,bulge,muscleActivation,muscleFrames,muscleVisibility,onPelvis,revealOf,rigFor,type MuscleFrame} from '../../src/engine/anatomy/MuscleRig';
-import {LIMB_R,cartoonRig,postureWeight,realisticBackGap,realisticLegs,realisticLieSupport} from '../../src/engine/characters/CartoonCharacter3D';
-import {LIE_HEIGHT,PIVOT} from '../../src/engine/characters/BodyPosture';
-import {REALISTIC_LEG_SCALE,bodyLook} from '../../src/engine/characters/Appearance';
+import {LIMB_R,cartoonRig,realisticLegPass} from '../../src/engine/characters/CartoonCharacter3D';
+import {PIVOT} from '../../src/engine/characters/BodyPosture';
+import {bodyLook} from '../../src/engine/characters/Appearance';
 import {PELVIS_DEPTH,PELVIS_PROFILE,TORSO_BASE} from '../../src/engine/characters/SculptedTorso';
 import {compressionAt,fascicleAt,fascicleLayout,nerveRadiusAt,pulseIntensity,pulsesAt,type NerveConfig} from '../../src/engine/anatomy/PeripheralNerve';
 import {fusiformRadius} from '../../src/engine/anatomy/RigMuscle3D';
@@ -128,10 +128,8 @@ assert.equal(pulsesAt({...nerve,signal:{...nerve.signal,start:2}},1).length,0,'s
 // Realistic pelvis: rectus femoris (AIIS), hamstrings (ischial tuberosity) and adductors (pubis) are born on the tilted pelvis and keep their
 // insertions; in every posture their axis stays within the body (pelvis shell ∪ both thighs, as drawn) instead of crossing the skin or floating.
 {const look=bodyLook({realism:'realistic'}),LR=LIMB_R*look.limb,W=.49*look.torso[0]*look.chest,D=.27*look.torso[1]*.8*PELVIS_DEPTH,P=PELVIS_PROFILE;
- // shortcut: mirrors CartoonCharacter3D's realistic leg pass (cartoonRig → realisticLegs); update both if that call changes.
- const drawn=(p:any,s:number)=>{const r=cartoonRig({...p,appearance:{realism:'realistic'}},{t:s,ts:s,sceneT:s}),bed=p.posture==='lie'?realisticLieSupport(look,REALISTIC_LEG_SCALE,LIE_HEIGHT):undefined;
-  const supportK=postureWeight(x=>x==='lie',p.posture,p.postureFrom,r.settle);
-  const {pose}=realisticLegs(r.pose,REALISTIC_LEG_SCALE,r.groundK,supportK,LR*look.thigh*.78,bed?bed.gap:realisticBackGap(bodyLook({}).torso[1],look.torso[1]),bed?LIE_HEIGHT:undefined);
+ // The renderer's own realistic leg pass (supports: bed, bench, floor).
+ const drawn=(p:any,s:number)=>{const q={...p,appearance:{realism:'realistic'}},r=cartoonRig(q,{t:s,ts:s,sceneT:s}),{pose}=realisticLegPass(r,q);
   return {pose,arms:[r.arms[0],r.arms[1]],pelvis:r.pelvis} as any;};
  const toRest=(r:any,p:V):V=>{const f=r.pelvis,o=r.pose.offset;let d:V=[p[0]-PIVOT[0]-o[0],p[1]-PIVOT[1]-o[1]-f.rise,p[2]-PIVOT[2]-o[2]];
   d=[d[0],d[1]*Math.cos(f.lean)+d[2]*Math.sin(f.lean),-d[1]*Math.sin(f.lean)+d[2]*Math.cos(f.lean)];return [d[0]*Math.cos(f.yaw)-d[2]*Math.sin(f.yaw),d[1],d[0]*Math.sin(f.yaw)+d[2]*Math.cos(f.yaw)];};
