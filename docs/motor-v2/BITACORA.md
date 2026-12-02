@@ -558,3 +558,16 @@
 1. Crecimiento: el bucle 3D cierra exacto aunque el cierre señale.
 2. Motor: cama presente desde el inicio, modelo espacial por postura y carrera 2D con hombros y codos más creíbles.
 3. Procesos: la caché del bundle ya aguanta capturas en paralelo. Siguiente: sombra de contacto con `bedside`, expresión animable para empalmar la cara en el bucle y hooks < 1,5 s.
+
+## 2026-12-02 15:09–15:45 · Iteración 30 (fuera de franja: cara en el bucle, sombra junto a la cama, ciclo con cama, tiempo de captura)
+- Sin renders activos al empezar (sólo procesos de Playwright MCP); LOCK escrito y borrado. Un commit de código (`6a8c1fc`). Con todo junto: check-desktop 503/503, tsc OK, tools/check.mjs 60/60. QA objetiva 40/40 en hipo 3D, tripa 3D y caminata 2D (compose sin voz con captions en caché + visual-check).
+- **Expresión animable por pista (G3/A)**: una pista `expression` en el personaje cartoon3d hace un fundido de 0,35 s (`expressionFrom`/`expressionBlend`, análogos a `actionFrom`/`actionBlend`); la cara realista interpola cejas, párpados, sonrisa y ojos. `loopBack()` la usa: la última escena acaba con la cara del frame 0. Hipo real: frame 0 `surprised`, última escena `happy` → pista que vuelve a `surprised` en 3,97 s. Diferencia de parámetros faciales último frame/frame 0: 1,40 → 0; salto máximo por frame 0,2 (sin fundido sería 1,40). En 2D no se emite (el esquema no admite expresión). Tests: `studio-compose-hook.test.cjs` y `action-blend-smoke`.
+- **Sombra de contacto con `bedside`**: el personaje cartoon3d dibuja su propia sombra, desplazada con el mismo `sideX` que el cuerpo (`EntityRenderer` ya no la dibuja para cartoon3d; 2D igual que antes). Antes quedaba hasta 1,24 u lejos de los pies, bajo la cama; ahora coincide con el cuerpo. Mismo tamaño y opacidad.
+- **`postureCycle` con `lie`**: `realisticLegPass` resuelve el ciclo como `rigAt` (to → posture, from → postureFrom): cama desde el frame 0, cuerpo junto a ella y piernas que no atraviesan el colchón también en ciclos (antes, sin cama en todo el ciclo). Smoke `realistic-poses-smoke` ampliado (ciclos stand↔lie, lie↔stand, sit↔lie; sombra = origen del cuerpo con 5 giros × 2 tamaños). Capturas en `capturas/48-sombra-bedside-ciclo/` (sólo después; el antes está medido).
+- **[C] Tiempo de captura de QA (medida, sin cambio)**: `visual-check` (35 frames, bundle en caché) tarda ~10 s a c=1: ~5,5 s de stills y ~4,5 s de arranque, `selectComposition`, evidencia de píxeles y contact sheet (ffmpeg ~0,4 s). c=4 baja a ~8 s, pero sus píxeles difieren de c=1, y c=6/8 ni siquiera son reproducibles entre ejecuciones: se mantiene c=1 por comparabilidad. El coste grande es el bundle en frío (72 s), ya cacheado por huella.
+- **Riesgos:** el fundido de cara sólo se ha comprobado numéricamente (sin captura del último frame). `calfStretch` sigue sin leer `postureCycle`. Dos subagentes editaron `CartoonCharacter3D.tsx` a la vez; el diff final se revisó y las suites pasan, pero conviene asignar archivos disjuntos.
+
+**Resumen:**
+1. Crecimiento: el bucle 3D empalma ya cámara, acción y cara.
+2. Motor: sombra que acompaña al cuerpo junto a la cama y ciclos de tumbarse con cama.
+3. Procesos: la captura de QA está ya en su mínimo determinista (~10 s); subir concurrencia rompería la comparabilidad.

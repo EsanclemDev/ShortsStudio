@@ -137,3 +137,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] `postureCycle` con `lie`: pasar por el leg pass (cama).
   - [G2] Hooks por debajo de 1,5 s en los guiones nuevos (editorial, no código).
   - [A] Medir la translucidez en escenas con músculos y nervios.
+
+### Estado tras la iteración 30 (2026-12-02 15:45)
+- Hecho: expresión animable por pista y empalme de la cara en el bucle; sombra de contacto con `bedside`; `postureCycle` con `lie` y cama; medida de `visual-check` (se queda en c=1).
+- Siguientes:
+  - [A] `calfStretch` y demás soportes que leen `posture`/`postureFrom` deben leer también `postureCycle`.
+  - [A/G3] Captura del último frame frente al frame 0 en hipo/tripa para validar visualmente el empalme de cara y acción.
+  - [B] Expresiones en el muñeco 2D (hoy el esquema las rechaza; sonríe casi siempre, DIRECTOR_LOG 01-12).
+  - [G2] Hooks por debajo de 1,5 s en los guiones nuevos (editorial).
+  - [A] Medir la translucidez en escenas con músculos y nervios.
