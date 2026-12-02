@@ -495,3 +495,11 @@
   1. Ventana del director: sólo análisis; motor intacto.
   2. G5: regla de tema propuesta (sensación involuntaria vivida, pregunta en segunda persona sobre la sensación), con muestra de 11 Reels.
   3. Siguiente (fuera de franja): pasar la regla a GUIONES.md, G6 en código (GOP 2 s + sondeo/resume del contenedor IG), G1 y G2.
+
+## 2026-12-02 10:35 · Iteración 25 (franja del director 10:00–11:30: sólo revisión)
+- Sin cambios de código. Sin renders activos (sólo procesos de Playwright MCP). LOCK escrito y borrado.
+- **G1 (diseño)**: el scope `yt-analytics.readonly` ya está concedido, así que retención media, % visto, compartidos y suscriptores se pueden medir sin pedir permisos; Instagram tiene ya un sondeo de insights (`discover.mjs`) que se puede llevar a `cli.mjs stats`. Plan concreto en PLAN.md («Diseño de G1»), con ventana nueva de 72 h y `null` (no 0) cuando Analytics aún no tiene datos.
+- **Resumen:**
+  1. Ventana del director: sólo revisión; motor intacto.
+  2. G1 queda diseñado y sin bloqueo de OAuth para YouTube; IG depende de si el token tiene `instagram_manage_insights` (no se pide).
+  3. Siguiente (fuera de franja): implementar G1 en tres pasos, luego G6 en código y G2.
