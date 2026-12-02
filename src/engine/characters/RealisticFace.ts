@@ -28,7 +28,11 @@ export function blinkAt(t:number){
 // Speech accents: soft pulses roughly every half second while talking (brow lifts and small nods).
 export function accentAt(t:number){const i=Math.floor(t/.52),x=t/.52-i;return hash(i+40)>.45?Math.sin(Math.PI*x)**2*(.5+.5*hash(i+90)):0;}
 // moodFrom/moodBlend: while the expression changes, every facial parameter interpolates from the previous mood (k=0) to `mood` (k=1).
-export function faceAct({mood,t,talking=false,gazeBias=[0,0],asleep=false,moodFrom,moodBlend=1}:{mood:Mood,t:number,talking?:boolean,gazeBias?:[number,number],asleep?:boolean,moodFrom?:Mood,moodBlend?:number}):FaceAct{
+// rest (0..1): time-driven acting (blinks, saccades, head drift, accents) returns to its state at t=0 (loop closure).
+export function faceAct(args:{mood:Mood,t:number,talking?:boolean,gazeBias?:[number,number],asleep?:boolean,moodFrom?:Mood,moodBlend?:number,rest?:number}):FaceAct{
+ const r=Math.max(0,Math.min(1,args.rest??0));if(r>0){const f=faceAct({...args,rest:0}),z=faceAct({...args,t:0,rest:0}),l=(a:number,b:number)=>a+(b-a)*r;
+  return {...f,open:l(f.open,z.open),gaze:[l(f.gaze[0],z.gaze[0]),l(f.gaze[1],z.gaze[1])],brow:[l(f.brow[0],z.brow[0]),l(f.brow[1],z.brow[1])],head:[l(f.head[0],z.head[0]),l(f.head[1],z.head[1]),l(f.head[2],z.head[2])]};}
+ const {mood,t,talking=false,gazeBias=[0,0],asleep=false,moodFrom,moodBlend=1}=args;
  const to=MOODS[mood]??MOODS.neutral,from=moodFrom?MOODS[moodFrom]??to:to,mk=Math.max(0,Math.min(1,moodBlend)),mix=(a:number,b:number)=>a+(b-a)*mk;
  const m={lid:mix(from.lid,to.lid),lower:mix(from.lower,to.lower),brow:[mix(from.brow[0],to.brow[0]),mix(from.brow[1],to.brow[1])] as [number,number],smile:mix(from.smile,to.smile),wide:mix(from.wide,to.wide)};
  const blink=asleep?0:blinkAt(t);

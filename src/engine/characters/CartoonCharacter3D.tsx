@@ -27,7 +27,7 @@ const clamp01=(x:number)=>Math.max(0,Math.min(1,x));
 export const LIMB_R=.13;
 const SHIN_LEN=.40;
 const SEATED_POSTURES:readonly string[]=['sit','sitCrossLegs','kneel'];
-type RigInput=Pick<Props,'expression'|'action'|'actionFrom'|'actionBlend'|'gestureHand'|'handTarget'|'posture'|'postureFrom'|'postureDuration'|'postureCycle'|'bodyTouch'|'seat'|'muscles'|'lieHeight'|'startleAt'|'startleIntensity'|'locomotion'|'workout'|'appearance'>;
+type RigInput=Pick<Props,'expression'|'action'|'actionFrom'|'actionBlend'|'gestureHand'|'handTarget'|'posture'|'postureFrom'|'postureDuration'|'postureCycle'|'bodyTouch'|'seat'|'muscles'|'lieHeight'|'startleAt'|'startleIntensity'|'restPhase'|'locomotion'|'workout'|'appearance'>;
 export type CharacterClock={t:number,ts:number,sceneT:number,shot?:number,before?:number[]};
 /**
  * Character clocks: `t` acting time, `ts` posture time since entering the scene (scaled), `sceneT` scene seconds (unscaled),
@@ -84,6 +84,8 @@ function rigAt(p:RigInput,{t,ts,sceneT,shot,before}:CharacterClock){
  // postureCycle: con periodo fijo, arranca en «from» (effectivePosture)
  const cycle=p.postureCycle,action=p.action??'idle',{posture,postureFrom}=effectivePosture(p),bodyTouch=p.bodyTouch;
  const postureDuration=p.postureDuration??defaultPostureDuration(posture,postureFrom);
+ // restPhase (0..1): idle micro-motion (bounce, breath, head sway) returns to its phase at the clock origin t=0, so a looped short's last frame matches frame 0.
+ const m=1-clamp01(p.restPhase??0);
  const w=Math.sin(t*(action==='run'?9:5)),transition=!!postureFrom&&postureFrom!==posture;
  const settle=cycle&&transition?Math.min(.999,(1-Math.cos(2*Math.PI*ts/cycle.period))/2):transition?Math.min(1,ts/postureDuration):1;
  // Hand–body contact: the selected hand moves to an anatomical landmark once the posture has settled, then rubs gently.
@@ -98,7 +100,7 @@ function rigAt(p:RigInput,{t,ts,sceneT,shot,before}:CharacterClock){
  const lying=posture==='lie'&&settle>=.5;
  const pose0=applyStartle(crouching?(posture==='lie'?resolvePosture('sit','lie',plan!.crouch*touchK,lieOpts):resolvePosture('squat','stand',plan!.crouch*touchK)):resolvePosture(posture,postureFrom,settle,lieOpts),lying?'lie':posture,startleK);
  // Breathing: visible chest rise when lying at rest, subtle otherwise (≈15 breaths/min).
- const breath=Math.sin(sceneT*Math.PI*2/4)*(lying?1:.3)*(1-Math.min(1,startleK));
+ const breath=m*Math.sin(sceneT*Math.PI*2/4)*(lying?1:.3)*(1-Math.min(1,startleK));
  const grounded=posture==='stand'&&settle>=1&&!(plan&&plan.crouch>0&&touchK>0),walk=['walk','run'].includes(action)&&grounded;
  const look=bodyLook(p.appearance);
  // Realistic climbing walks up procedural stairs (drawn by the renderer); the cartoon keeps the in-place step-ups.
@@ -107,20 +109,20 @@ function rigAt(p:RigInput,{t,ts,sceneT,shot,before}:CharacterClock){
  const groundK=(posture==='stand'?smooth(settle):0)*(1-(crouching?plan!.crouch*touchK:0));
  const extraLean=plan?plan.lean*touchK:0;
  const mood=startleK>.12?'surprised':p.expression??(action==='laugh'?'laugh':action==='surprised'?'surprised':['selfTickle','think'].includes(action)?'focused':['wave','talk','celebrate','dance','explain','thumbsUp'].includes(action)?'happy':'neutral');
- const headRoll=mood==='confused'?.14+Math.sin(t*1.6)*.03:action==='think'?.12:mood==='laugh'?Math.sin(t*8)*.035:Math.sin(t*2)*.025;
- const headRotation:V3=[(mood==='laugh'?-.09+Math.sin(t*8)*.035:action==='think'?.09:-extraLean*.5)+look.headForward,0,headRoll];
+ const headRoll=m*(mood==='confused'?Math.sin(t*1.6)*.03:action==='think'?0:mood==='laugh'?Math.sin(t*8)*.035:Math.sin(t*2)*.025)+(mood==='confused'?.14:action==='think'?.12:0);
+ const headRotation:V3=[(mood==='laugh'?-.09+m*Math.sin(t*8)*.035:action==='think'?.09:-extraLean*.5)+look.headForward,0,headRoll];
  const touch=bodyTouch?landmark(pose,bodyTouch,selSign,look.head,headRotation):undefined;
  // Held stretches breathe: the trunk sinks a little deeper into the stretch on each exhalation (≈15 breaths/min).
  const isStretch=(x:string)=>(STRETCH_POSTURES as readonly string[]).includes(x);
  const stretchK=postureWeight(isStretch,posture,postureFrom,settle);
- const stretchSway=Math.sin(sceneT*Math.PI*2/4)*.035*stretchK;
+ const stretchSway=m*Math.sin(sceneT*Math.PI*2/4)*.035*stretchK;
  const upper={offset:pose.offset,lean:pose.lean+extraLean+stretchSway};
  const stretchTo=isStretch(posture)?stretchHands(posture as Posture,pose):undefined;
  const stretchFrom=transition&&postureFrom&&isStretch(postureFrom)?stretchHands(postureFrom as Posture,pose):undefined;
  const stretchToK=stretchTo?(transition?smooth((settle-.35)/.6):1)*(bodyTouch?0:1):0;
  const stretchFromK=stretchFrom?1-smooth(settle/.45):0;
  const laugh=(p.expression??(action==='laugh'?'laugh':'neutral'))==='laugh';
- const bounce=laugh?Math.sin(t*10)*.035:walk?Math.abs(w)*.06:Math.sin(t*2)*(.008+.010*groundK);
+ const bounce=m*(laugh?Math.sin(t*10)*.035:walk?Math.abs(w)*.06:Math.sin(t*2)*(.008+.010*groundK));
  const toUpper=(q:V3)=>localToUpper(q,upper);
  const seatK=postureWeight(x=>SEATED_POSTURES.includes(x),posture,postureFrom,settle);
  const squatK=postureWeight(x=>x==='squat',posture,postureFrom,settle);
@@ -132,7 +134,7 @@ function rigAt(p:RigInput,{t,ts,sceneT,shot,before}:CharacterClock){
  const restOnThigh=(sign:number):V3=>{const l=landmark(pose,'thigh',sign).point;return lerp3(toUpper([l[0]+sign*.04,l[1]+.02,l[2]]),[sign*.62,1.36,.14],legK);};
  const squatArms=(sign:number):V3=>lerp3([sign*.26,1.78,.58],[sign*.30,2.02,.80],legK);
  const target=(sign:number,selected:boolean,act:string=action):V3=>{
-  const base=armTarget(act,sign,t,selected,p.handTarget?toUpper(p.handTarget):undefined);
+  const ht=p.handTarget?toUpper(p.handTarget):undefined,base=m<1?lerp3(armTarget(act,sign,0,selected,ht),armTarget(act,sign,t,selected,ht),m):armTarget(act,sign,t,selected,ht);
   const idleArm=act==='idle'||(!selected&&!['explain','laugh','surprised','celebrate','dance','flex','exhausted','bicepsCurl','bicepsCurlFatigue','walk','run','climb'].includes(act));
   let out=base;
   if(idleArm){if(squatK>0)out=lerp3(out,squatArms(sign),squatK);if(seatK>0)out=lerp3(out,restOnThigh(sign),seatK);}
@@ -346,24 +348,24 @@ export const groundShift=(sideX:number,size:number,yaw:number):[number,number]=>
 /** Half width of the realistic procedural bed (base box 1.38 wide). */
 export const BED_HALF_WIDTH=.69;
 // No wall-clock animations: all geometry and acting depend on the exact render frame.
-export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,expressionFrom,expressionBlend,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,locomotion,skeleton,impactWave,painHighlight,workout})=>{
+export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,expressionFrom,expressionBlend,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,restPhase,locomotion,skeleton,impactWave,painHighlight,workout})=>{
  const frame=useCurrentFrame(),{fps,durationInFrames}=useVideoConfig(),appear=useEntityAppearFrame(),sceneFrames=useSceneShotFrames(),beforeFrames=useSceneShotBefore();
  const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset},sceneFrames??durationInFrames-appear,beforeFrames);
  const {t,sceneT}=clock;
  // While the expression changes, discrete mood cues (head tilt, cartoon face) switch halfway; the realistic face blends continuously.
  const exprMid=expressionFrom&&(expressionBlend??1)<.5?expressionFrom:expression;
- const {pose:rigPose,upper,pelvis,arms,bounce,legSwing,groundK,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression:exprMid,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
+ const {pose:rigPose,upper,pelvis,arms,bounce,legSwing,groundK,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression:exprMid,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,restPhase,locomotion,workout,appearance},clock);
  const K=look.realistic?REALISTIC_LEG_SCALE:1,lieH=lieHeight??LIE_HEIGHT,calfWallAt=calfWall({posture,postureFrom,postureCycle,seat});
  const {pose,legLift,bed,bedside}=realisticLegPass({pose:rigPose,groundK,settle,look,lift,pelvis},{posture,postureFrom,postureCycle,lieHeight,appearance,seat}),stairs=rigPose.stairs;
  // Beside the bed on the camera side when seen in profile (local +x turns to world -z·sin(facing)).
  const sideX=bedside*(Math.sin(facing)>0?-1:1);
- const yaw=facing+(handTarget||bodyTouch||lying||loco||lift||stretchK>0?0:Math.sin(t*1.5)*.035),shadowShift=groundShift(sideX,size,yaw);
+ const yaw=facing+(handTarget||bodyTouch||lying||loco||lift||stretchK>0?0:Math.sin(t*1.5)*.035*(1-(restPhase??0))),shadowShift=groundShift(sideX,size,yaw);
  const laugh=mood==='laugh',smile=mood==='happy'||laugh,wide=mood==='surprised',confused=mood==='confused';
  // Lying at rest before a startle the eyes stay closed (asleep); the startle opens them.
  const asleep=lying&&startleK<.05&&(startleAt===undefined||clock.sceneT<startleAt)&&!expression;
- const blink=asleep?.10:Math.max(.10,Math.min(1,Math.abs((t%3.1)-1.5)*14));
+ const rest=restPhase??0,blink=asleep?.10:Math.max(.10,Math.min(1,Math.abs((t%3.1)-1.5)*14))*(1-rest)+rest;
  // Realistic facial acting: irregular blinks, lids and brows by mood, saccades biased toward the action, speech accents and head micro-motion.
- const face=look.realistic?faceAct({...(expressionFrom&&expression&&mood===exprMid?{mood:expression,moodFrom:expressionFrom,moodBlend:expressionBlend}:{mood:mood as Mood}),t,asleep,talking:['talk','explain','point'].includes(action)||mouthOpen>.05,gazeBias:action==='point'?[selSign*.8,.1]:action==='think'?[selSign*.5,.7]:action==='exhausted'?[0,-.6]:[0,0]}):undefined;
+ const face=look.realistic?faceAct({...(expressionFrom&&expression&&mood===exprMid?{mood:expression,moodFrom:expressionFrom,moodBlend:expressionBlend}:{mood:mood as Mood}),t,asleep,talking:['talk','explain','point'].includes(action)||mouthOpen>.05,gazeBias:action==='point'?[selSign*.8,.1]:action==='think'?[selSign*.5,.7]:action==='exhausted'?[0,-.6]:[0,0],rest}):undefined;
  const skin=appearance?.skinColor??'#eab18b',shirt0=look.shirt,hair=look.hairColor,shorts=look.legs,shoe=appearance?.shoeColor??'#f4f3ec',legSkin=look.pants?shorts:skin,LR=LIMB_R*look.limb;const shirt=shirt0;
  // Realistic look: physically based surfaces (skin rim/fake subsurface, cloth sheen, glossy eyes); the cartoon default keeps its standard material.
  const skinColors=[skin,shade(skin,.96)],eyeColors=['#f4efe8',look.eyeColor,'#12161c'];

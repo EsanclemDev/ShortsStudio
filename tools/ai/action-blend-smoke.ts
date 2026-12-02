@@ -53,4 +53,14 @@ assert.deepEqual(face(2).f,face(1).f,'k=0 es la cara anterior');assert.deepEqual
 const span=Math.abs(face(3).f.brow[0]-face(1).f.brow[0]);let pb=face(1).f.brow[0];
 for(let t=2;t<2.4;t+=1/30){const b=face(t).f.brow[0];assert.ok(Math.abs(b-pb)<=span*.25,'la ceja sube poco a poco');pb=b;}
 assert.ok(entityProps.character.safeParse({visualStyle:'cartoon2d',expressionFrom:'happy'}).success,'expressionFrom también en 2D (fundido de cara)');
+// restPhase (bucle G3): el micro-movimiento de reposo vuelve a su fase de t=0 sin tocar la acción; a 0 no cambia nada.
+{const clk=(t:number)=>({t,ts:t,sceneT:t}),base={action:'surprised',expression:'surprised',appearance:{realism:'realistic'}} as never;
+ const r0=cartoonRig(base,clk(0)),rEnd=cartoonRig({...(base as object),restPhase:1} as never,clk(21.1)),rMid=cartoonRig({...(base as object),restPhase:.5} as never,clk(21.1)),rFree=cartoonRig(base,clk(21.1));
+ assert.ok(Math.abs(rFree.bounce)>.005&&Math.abs(rFree.headRotation[2])>.01,'sin restPhase el reposo oscila');
+ assert.ok(rEnd.bounce==r0.bounce&&rEnd.breath==r0.breath&&rEnd.headRotation.every((x,i)=>x==r0.headRotation[i]),"reposo en su fase de t=0");
+ assert.ok(Math.abs(rMid.bounce-rFree.bounce/2)<1e-12,'mezcla continua');
+ const wrist=(r:typeof r0)=>JSON.stringify(r.arms,(_,v)=>typeof v==='number'?+v.toFixed(9):v);assert.equal(wrist(rEnd),wrist(r0),'brazos en su fase de t=0 (objetivo IK, sin estirar)');
+ assert.deepEqual(cartoonRig({...(base as object),restPhase:0} as never,clk(21.1)),rFree,'restPhase 0 = animación de siempre');
+ const fz=faceAct({mood:'surprised',t:0}),fr=faceAct({mood:'surprised',t:21.1,rest:1});assert.ok([...fr.head,...fr.gaze,fr.open].every((x,i)=>Math.abs(x-[...fz.head,...fz.gaze,fz.open][i])<1e-12),'cara en su fase de t=0');
+ assert.ok(entityProps.character.safeParse({visualStyle:'cartoon3d',restPhase:1}).success&&!entityProps.character.safeParse({visualStyle:'cartoon3d',restPhase:2}).success);}
 console.log('action-blend-smoke OK');

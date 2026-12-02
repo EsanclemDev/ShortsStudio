@@ -289,8 +289,10 @@ export function loopBack(first, last) {
     act.keyframes.push({ time: rest, value: 'idle', easing: 'step' }); fix = null;
   }
   if (fix) { pose = [probe.camera.position, probe.camera.lookAt]; console.warn(`bucle: en la pose inicial la mano de ${last.id} quedaría cortada; acaba alejada ×${fix.dolly} (desplazada ${fix.truck})`); }
+  // la inercia de la cámara cinematográfica (gaussiana σ ≤ 0,16 s) se queda corta si la llegada acaba en d: llega 0,33 s (2σ) antes del último frame, con la misma duración (0,6 s)
+  const c1t = T(Math.max(0, d - 1 / FPS - 0.33)), c0t = T(Math.max(0, c1t - 0.6));
   const tracks = ['position', 'lookAt'].map((property, j) => { const k = camKeys(last.camera, property);
-    return { property, keyframes: [...k.filter(f => f.time < t0), { time: t0, value: sampleKeys(k, t0), easing: k.find(f => f.time >= t0)?.easing ?? 'linear' }, { time: d, value: pose[j], easing: 'easeInOut' }] }; });
+    return { property, keyframes: [...k.filter(f => f.time < c0t), { time: c0t, value: sampleKeys(k, c0t), easing: k.find(f => f.time >= c0t)?.easing ?? 'linear' }, ...(c1t > c0t ? [{ time: c1t, value: pose[j], easing: 'easeInOut' }] : []), { time: d, value: pose[j], easing: 'linear' }] }; });
   last.camera = { ...last.camera, tracks: [...tracks, ...(last.camera.tracks ?? []).filter(t => t.property !== 'position' && t.property !== 'lookAt')] };
   // Pose del personaje: con la cámara exacta, la acción del frame 0 de la escena 1 entra con su fundido (REST) y lo termina en el último frame.
   // Sólo si no es locomoción, el `point` del cierre sigue ≥ 1 s y la mano cabe con la cámara de la vuelta en cada frame desde media mezcla; si no, como antes.
@@ -321,6 +323,8 @@ export function loopBack(first, last) {
       last.entities.push({ ...o, id: o.id + '-loop', start: t0, props: { ...o.props, opacity: 0, ...(f ? { position: turn(o.props.position), rotation: [0, (o.props.rotation?.[1] ?? 0) + f, 0] } : {}) },
         tracks: [...(o.tracks ?? []).filter(t => t.property !== 'opacity').map(t => ({ property: t.property, keyframes: [{ time: 0, value: t.property === 'position' ? turn(sampleKeys(t.keyframes, 0)) : sampleKeys(t.keyframes, 0) }] })),
           { property: 'opacity', keyframes: [{ time: 0, value: 0 }, { time: T(d - t0), value: o.props.opacity ?? 1, easing: 'easeInOut' }] }] });
+  // micro-movimiento de reposo (rebote, respiración, cabeza, mirada) vuelve a su fase de t=0 en el último frame: el corte del bucle no salta
+  if (c1?.props?.visualStyle === 'cartoon3d' && tk > 0) { c1.props.restPhase = 0; (c1.tracks ??= []).push({ property: 'restPhase', keyframes: [{ time: t0, value: 0 }, { time: T(d - 1 / FPS), value: 1, easing: 'easeInOut' }] }); }
   return !fix;
 }
 
