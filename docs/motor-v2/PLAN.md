@@ -107,3 +107,13 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
 - **G4 (cierre para compartir)**. Última escena: `point` hacia cámara (`facing: 0`, en 2D `act2d` lo convierte en `talk`: hay que permitir `point` en 2D sólo aquí o añadir un gesto 2D de señalar a cámara) + entidad `text` (ya existe en el registro, capa screen) «Envíaselo a quien…» en `L.figure`, sin promesas (memoria `cta-no-promises`). Opt-out `script.cta === false`. Ojo con `keepGestures`: ya aleja la cámara para no cortar la mano. Test: última escena con entidad `text` y acción `point`.
 - **G7 (momento wow a mitad)**. Escena `round(n/2)`: si tiene órgano, `organPush` con plano más cerrado (`topFrac` menor y escala ×1,3 del órgano) y `figureCallout` con el dato del beat; si no tiene, se elige la escena con órgano más cercana a la mitad. No hay modelo interior de órganos (no existe `cutaway` en `src/engine/anatomy`): primer paso, acercamiento extremo; segundo paso (A), corte/vista interior procedural del órgano.
 - Orden fuera de franja: G6 en código (GOP 2 s) → G1 (72 h + campos) → G2 → G4 → G3 → G7. Subagentes: G6 y G1 mecánicos (sonnet); G2/G4 juntos (opus, mismo `compose()`, no en paralelo con G3/G7).
+
+### Estado tras la iteración 27 (2026-12-02 12:50)
+- Hecho: G6 en código (GOP 2 s y resume/retry de Instagram en el reintento), G1 (72 h y retención/compartidos; IG depende de `instagram_manage_insights`, sin pedir), G2, G3, G4, G7 en `compose()`, G0 braceo e inclinación al correr, `keepGestures` con pista de `lookAt` constante.
+- Siguientes:
+  - [G7/B] Momento wow 2D sin abrir el plano: órgano en el lado libre con el pico calculado contra la cara (hoy z 4,8 → 6,3).
+  - [G4] Texto del CTA con caja o contorno y un tamaño cercano al de la cifra; comprobar su legibilidad en la QA.
+  - [G2] Guiones con la primera frase por debajo de 1,5 s (el aviso salta en todos); regla en `GUIONES.md` ya puesta, falta aplicarla a los guiones nuevos.
+  - [G3/A] Bucle exacto en 3D cuando la escena 1 es un plano cerrado y el cierre señala (por ejemplo, señalar con la mano del lado interior).
+  - [B] Hombros encogidos al correr en 2D (en `Character.tsx`).
+  - [G1] Probar `yt-analytics.ts` con datos reales en la siguiente ejecución del director (sólo lectura).
