@@ -605,3 +605,17 @@
 1. Revisión sin código por la ventana del director.
 2. `postureCycle` en soportes: ya hecho; plan corregido.
 3. G3: localizada la causa del cambio de fondo en el bucle; listo para implementar fuera de ventana.
+
+## Iteración 34 — 2026-12-02 (20:08–20:25)
+
+- Sin renders activos; LOCK escrito y borrado. Se encontró sin commit el cambio del director de las 19:20 (`beat.muscles` y repeticiones sostenidas de `bicepsCurl`, ya verificado por él): commit c226c3d.
+- **[G3] Bucle que empalma entorno y órgano** (`loopBack` en build.mjs): el último plano usa el acento de la escena 1 (entorno y luz; antes `ACCENT[i % n]` cambiaba el fondo) y, si no tiene órgano propio y la postura coincide, el órgano del frame 0 vuelve con un fundido en los últimos 0,6 s. Medido con compose sin voz + visual-check, sin subtítulos: SSIM entre el primer y el último frame en hipo 0,67 → 0,79 y en tripa 0,67 → 0,78. Lo que queda es la caja del CTA, que se espera. Tests en `studio-compose-hook.test.cjs`. Capturas en `capturas/52-bucle-acento/`.
+- **[C] Runner** (`tools/studio/run.mjs`, etapa `direction`): rehace props.json si cambia la huella de guion + build.mjs + voz y la voz está en caché, sin pasos manuales como el del DIRECTOR_LOG de las 19:20. Nunca gasta voz. Las fichas sin huella sólo la guardan. Test en `studio-runner-cache.test.cjs`.
+- **[A] `walk`/`run` del realista** (subagente opus): sin `locomotion` explícita usan el ciclo de `Locomotion` en el sitio (rodilla en el balanceo, pie bloqueado, braceo contralateral, peso lateral). `shotCadence` elige una cadencia natural cuya fase no se repite en los cuartos del plano: antes el ciclo de 1,09 s coincidía con el muestreo de la QA y los 5 frames salían iguales. Movimiento: run-full 1,81 → 3,1; walk-full 1,82 → 1,96 (de frente la zancada va en profundidad y cuenta poco). `action-blend-smoke` mide ahora la zancada entre tobillos porque `legSwing` vale 0 por diseño. Capturas en `capturas/51-walk-3d/`.
+- **[G0] Braceo 2D** (subagente opus): la mano adelantada sale mayor por perspectiva (`handDepth`), cruza hacia la línea media y el codo va más flexionado al correr. Escala de las manos adelantada/atrasada: 1,21/0,87 al caminar (antes 1/1). Smoke nuevo `arm-swing-2d-smoke`. `ARM_2D.walk` pasa de 391 a 386; no se ajustó al alcance medido porque el plano se cerraba y cortaba los pies. Capturas en `capturas/53-braceo-2d/`.
+- Verificación: tsc OK; check-desktop 509/509 (11 s); tools/check.mjs 61/61 (28 s); QA objetiva 40/40 en hipo 3D, escaleras y caminata 2D, todos recompuestos sin voz.
+
+**Resumen:**
+1. Crecimiento: el bucle ya vuelve al mismo fondo y al mismo órgano (SSIM 0,67 → 0,79).
+2. Motor: el realista camina y corre con un ciclo biomecánico legible en la QA, y el 2D bracea de frente.
+3. Procesos: el runner rehace las props solo cuando cambian el guion o la composición.

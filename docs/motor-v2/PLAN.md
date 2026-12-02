@@ -159,3 +159,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
 - Siguientes:
   - [G3] Con bucle, la última escena usa el acento de la escena 1 (causa del fondo distinto: `ACCENT[i % n]` en build.mjs:486) y termina con el órgano del frame 0 visible. Éxito: SSIM primer/último > 0,85.
   - [A] Medir la translucidez en escenas con músculos y nervios.
+
+### Estado tras la iteración 34 (2026-12-02 20:25)
+- Hecho: G3 bucle con acento y órgano de la escena 1; runner `direction` por huella; walk/run realista con Locomotion en el sitio; braceo 2D con perspectiva.
+- Siguientes:
+  - [A/cinematografía] `walk` de frente: zancada en profundidad poco visible; dar `facing` ±0,4–0,6 en los beats de caminar sin desalinear los órganos (se colocan en el mundo) o usar un plano de 3/4.
+  - [B] Escena 2D de correr: los primeros frames salen con el plano muy cerrado y el órgano cortado (caminata-japonesa 2D, escena 2). Ya pasaba antes de este cambio.
+  - [A] `shotCadence` con personajes continuos entre escenas: usa la duración de la Sequence de la entidad, no la de la escena.
+  - [C] Runner: si el guion cambia de texto y la voz no está en caché, `direction` guarda la huella nueva sin rehacer, así que conviene avisar de que la voz está obsoleta.
+  - [G3] Medir el bucle con el CTA fuera del cálculo (objetivo > 0,85).
