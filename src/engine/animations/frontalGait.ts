@@ -20,21 +20,25 @@ export const RUN: Gait = {
   // period 2/3 s: 180 pasos/min y un número entero de frames por ciclo a 30 y 60 fps (bucle exacto en vídeo).
   period: 2 / 3, stance: 0.35, arm: 40, elbow: 90, elbowGain: 0.7, adduct: 0.35, lean: 14, flight: 14, shrug: 10, twist: 10, raise: 3,
   hip: [[0, 25], [0.35, -15], [0.5, -2], [0.8, 45], [1, 25]],
-  knee: [[0, 18], [0.15, 40], [0.35, 15], [0.6, 105], [0.82, 70], [0.95, 22], [1, 18]],
+  // Rodilla sin clave en el contacto: llega en flexión mínima (0,93) y aterriza ya flexionándose con la tibia vertical (~26°, igual que la
+  // cadera), así la carga baja la cadera desde el contacto hasta el apoyo medio (con clave en 0 la rodilla se paraba y la cadera repuntaba 2,5 px).
+  knee: [[0.14, 44], [0.35, 15], [0.6, 105], [0.82, 70], [0.93, 20]],
 };
 
 const LEG = 95;   // muslo y pantorrilla del SVG (proyección vertical sin flexión)
 const rad = (d: number) => (d * Math.PI) / 180;
 const frac = (x: number) => x - Math.floor(x);
 
-// Interpolación coseno entre claves: derivada nula en cada clave y bucle exacto (la clave 1 repite la 0).
+// Interpolación coseno entre claves: derivada nula en cada clave y bucle exacto (la clave 1 repite la 0). Si no hay claves en 0 y 1, el
+// tramo de la última a la primera cruza el 0 (cíclico): la articulación pasa por el contacto con velocidad no nula.
 export function sample(keys: Keys, p: number): number {
-  const u = frac(p);
-  for (let i = 1; i < keys.length; i++) {
-    const [a, va] = keys[i - 1], [b, vb] = keys[i];
-    if (u <= b) { const s = (1 - Math.cos(Math.PI * (u - a) / (b - a))) / 2; return va + (vb - va) * s; }
+  const u = frac(p), n = keys.length;
+  for (let i = 0; i <= n; i++) {
+    const [a, va] = i ? keys[i - 1] : [keys[n - 1][0] - 1, keys[n - 1][1]];
+    const [b, vb] = i < n ? keys[i] : [keys[0][0] + 1, keys[0][1]];
+    if (u <= b && b > a) { const s = (1 - Math.cos(Math.PI * (u - a) / (b - a))) / 2; return va + (vb - va) * s; }
   }
-  return keys[keys.length - 1][1];
+  return keys[n - 1][1];
 }
 
 /** Proyección vertical de la pierna (px) con flexión sagital de cadera `h` y rodilla `k`. */

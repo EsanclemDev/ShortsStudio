@@ -99,6 +99,15 @@ assert.ok(hd(0.3 * WALK.period) < hd(0) - 5, `caminar: bote ${hd(0)} → ${hd(0.
 // Correr: lo más alto en mitad del vuelo, lo más bajo en el apoyo medio.
 const hr = (q: number) => getCharacterPose('run', q * RUN.period).hipDrop ?? 0;
 assert.ok(hr(0.425) < hr(0) && hr(0.15) > hr(0), 'correr: vuelo arriba, apoyo medio abajo');
+// Amortiguación al correr (G0, iteración 58): del contacto al apoyo medio la cadera sólo baja (antes repuntaba 2,5 px tras el contacto
+// porque la rodilla aterrizaba parada). Muestreo a 30 puntos de la fase de carga; caminar sube a propósito (péndulo invertido).
+let runVertical = 0; while (sample(RUN.hip, runVertical) > 0) runVertical += 1e-3;
+for (let i = 1, prevDrop = hr(0); i <= 30; i++) {
+  const h = hr((i / 30) * runVertical);
+  assert.ok(h >= prevDrop - 0.05, `correr: la cadera sube ${(prevDrop - h).toFixed(2)} px entre el contacto y el apoyo medio (fase ${((i / 30) * runVertical).toFixed(3)})`);
+  prevDrop = h;
+}
+assert.ok(hr(runVertical) - hr(0) > 8, `correr: la cadera baja ${(hr(runVertical) - hr(0)).toFixed(1)} px del contacto al apoyo medio`);
 // El SVG escorza: con la rodilla de balanceo flexionada la zapatilla sube.
 const svg = (p: object) => renderToStaticMarkup(React.createElement(Character, p));
 assert.notEqual(svg({leftHipFlex: 40, leftKneeFlex: 90}), svg({}));
