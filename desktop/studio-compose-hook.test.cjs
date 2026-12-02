@@ -102,3 +102,54 @@ test('G3: en 16:9 no hay bucle', async () => {
   const v = await run(script({}, { format: 'long' }));
   assert.ok(!near(camAt(v.scenes.at(-1).camera, 'position', true), camAt(v.scenes[0].camera, 'position', false)));
 });
+
+// G7: momento wow a mitad. La escena central (round(n/2), nunca la 1 ni la última) con órgano crece ×1,3 con el acercamiento y vuelve.
+const scaleKeys = sc => sc.entities.filter(e => e.type === 'anatomy').map(e => e.tracks?.find(t => t.property === 'scale')?.keyframes);
+const pulsed = sc => { const k = scaleKeys(sc); return k.length > 0 && k.every(kf => kf && Math.max(...kf.map(f => f.value)) > kf.at(-1).value * 1.25); };
+const wowScript = (beats, extra = {}) => ({ slug: 'test', title: 'Test', hook: '¿Por qué pasa?', ...extra, beats: [
+  { text: '¿Por qué pasa esto?', action: 'talk' }, ...beats, { text: 'Y al parar todo vuelve a la calma poco a poco.', action: 'talk' }] });
+const B = {
+  heart: { text: 'Tu corazón late más rápido cuando subes.', organ: 'heart', action: 'explain' },
+  lungs: { text: 'Tus pulmones piden más aire al subir escaleras rápido.', organ: 'lungs', action: 'point' },
+  none: { text: 'Y eso se nota enseguida en las piernas.', action: 'talk' },
+};
+for (const estilo of ['3d', '2d']) {
+  test(`G7 ${estilo}: la escena central con órgano recibe el pulso ×1,3 y un plano no más abierto en 3D; el resto, no`, async () => {
+    const { wowScene, WOW } = await load(), s = wowScript([B.heart, B.lungs, B.heart], { estilo });   // 5 escenas → central = 3
+    assert.strictEqual(wowScene(s), 2);
+    const v = await run(s), off = await run({ ...s, wow: false });
+    assert.ok(pulsed(v.scenes[2]), 'pulso en la escena central');
+    for (const kf of scaleKeys(v.scenes[2])) assert.ok(Math.abs(Math.max(...kf.map(f => f.value)) / kf.at(-1).value - WOW) < 1e-9);
+    const dur = scaleKeys(v.scenes[2])[0], up = dur.findIndex(f => f.value === Math.max(...dur.map(g => g.value)));
+    assert.ok(dur.at(-1).time - dur[up - 1].time >= 1.5 - 1e-9 && dur.at(-1).time - dur[up - 1].time <= 2.5, 'tramo de 1,5–2,5 s');
+    assert.ok([1, 3].every(i => !pulsed(v.scenes[i])), 'sólo la escena central');
+    if (estilo === '3d') {
+      const z = sc => sc.camera.tracks[0].keyframes.at(-1).value[2];
+      assert.ok(z(v.scenes[2]) <= z(off.scenes[2]) + 1e-9, 'plano igual o más cerrado');
+    }
+    assert.ok(!off.scenes.some(pulsed), 'wow:false → nada');
+  });
+}
+
+test('G7: sin órgano en la central se elige la intermedia con órgano más cercana; sin ninguna, nada', async () => {
+  const { wowScene } = await load();
+  assert.strictEqual(wowScene(wowScript([B.heart, B.none, B.none])), 1);
+  assert.strictEqual(wowScene(wowScript([B.none, B.none, B.lungs])), 3);
+  assert.strictEqual(wowScene(wowScript([B.none, B.none, B.none])), -1);
+  assert.strictEqual(wowScene({ beats: [{ ...B.heart }, B.none, { ...B.lungs }] }), -1, 'nunca la primera ni la última');
+  const v = await run(wowScript([B.heart, B.none, B.none]));
+  assert.ok(pulsed(v.scenes[1]) && !v.scenes.some((sc, i) => i !== 1 && pulsed(sc)));
+});
+
+test('G7: la cifra de la escena wow coincide con el acercamiento', async () => {
+  const s = wowScript([B.heart, { ...B.lungs, figure: { value: '8,6', unit: 'METs', at: 'aire' } }, B.heart]);
+  const v = await run(s), sc = v.scenes[2], fig = sc.entities.find(e => e.type === 'figureCallout');
+  const kf = sc.camera.tracks.find(t => t.property === 'position').keyframes, push = kf.find((f, n) => n > 0 && f.easing === 'easeInOut');
+  assert.ok(fig && Math.abs(kf[kf.indexOf(push) - 1].time - fig.start) < 0.002, `acercamiento desde la cifra (${fig?.start})`);
+});
+
+test('G7: en 16:9 no hay momento wow', async () => {
+  const { wowScene } = await load(), s = wowScript([B.heart, B.lungs, B.heart], { format: 'long' });
+  assert.strictEqual(wowScene(s), -1);
+  assert.ok(!(await run(s)).scenes.some(pulsed));
+});

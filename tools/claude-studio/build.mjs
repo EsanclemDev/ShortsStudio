@@ -283,7 +283,24 @@ export function loopBack(first, last) {
   return !fix;
 }
 
+// G7: momento wow a mitad. Escena round(n/2) (nunca la 1 ni la última, ≥ 3 escenas, sólo vertical); sin órgano en ella, la intermedia con órgano más cercana.
+// −1 si no hay ninguna o script.wow === false.
+export const WOW = 1.3;
+export function wowScene(script) {
+  const n = script.beats.length, mid = Math.round(n / 2) - 1, ok = i => script.beats[i].organ && (!script.beats[i].posture || script.beats[i].posture === 'stand');
+  if (script.format === 'long' || script.wow === false || n < 3) return -1;
+  return Array.from({ length: n - 2 }, (_, k) => k + 1).filter(ok).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b)[0] ?? -1;
+}
+// Pulso del órgano: la pista acaba en `to` en z (fin del acercamiento); ahí llega a `peak`, lo mantiene y vuelve a `to` en b (tiempos de la entidad).
+const wowPulse = (kf, peak, b) => {
+  const z = kf.at(-1).time, to = kf.at(-1).value;
+  return [...kf.slice(0, -1), { ...kf.at(-1), value: peak }, ...(b - z >= 0.5 ? [{ time: T(Math.max(z, b - 0.4)), value: peak, easing: 'linear' }, { time: T(b), value: to, easing: 'easeInOut' }] : [])];
+};
+// Coronilla real del personaje articulado (modelo espacial de la QA) en cualquiera de sus acciones, en coordenadas de mundo.
+const crownTop = e => Math.max(...[...new Set([e.props.action, ...e.tracks.flatMap(t => t.keyframes.map(k => k.value))])].flatMap(action => spatial.actorAt({ ...e, props: { ...e.props, action }, tracks: [] }, 0).head.map(p => p[1])));
+
 export function compose(script, words, audioBase) {
+  const wowAt = wowScene(script);
   const times = beatTimes(script.beats, words);
   if (times[0].end > 1.5) console.warn(`hook: la primera frase acaba en ${times[0].end.toFixed(2)} s (> 1,5 s); acórtala para enganchar desde el principio`);
   const hookEnd = Math.min(2.5, times[0].end + 0.3, (times[1] ? Math.round((times[1].start - 0.1) * 1000) / 1000 : 99) - 0.05);
@@ -294,7 +311,7 @@ export function compose(script, words, audioBase) {
     let b = beat;
     const start = i === 0 ? 0 : times[i].start - 0.1;
     const end = i === script.beats.length - 1 ? duration : times[i + 1].start - 0.1;
-    const first = i === 0, cta = i === script.beats.length - 1 && !long && script.cta !== false;   // G2: escena 1; G4: cierre para compartir (sólo vertical)
+    const first = i === 0, cta = i === script.beats.length - 1 && !long && script.cta !== false, wow = i === wowAt;   // G7: momento wow   // G2: escena 1; G4: cierre para compartir (sólo vertical)
     const d = (Math.round(end * 1000) - Math.round(start * 1000)) / 1000;   // sin end, las entidades duran exactamente su escena
     // narrador en off: el personaje actúa pero no habla (sin talk ni lipsync); los gestos de hablar pasan a gesto/reposo
     const off = script.narrador === 'off', OFF = { talk: 'idle', explain: 'point' };
@@ -333,7 +350,7 @@ export function compose(script, words, audioBase) {
         props: { value: b.figure.value, ...(b.figure.unit ? { unit: b.figure.unit } : {}), ...(b.figure.label ? { label: b.figure.label } : {}), tone: b.figure.tone ?? 'neutral' },
         layout: L.figure });   // fuera de la franja tapada; en 16:9, en el tercio derecho junto al personaje
     }
-    let camera;
+    let camera, wowC = null, wowT = null;   // G7: centro del protagonista (x, z del pulso) e inicio del acercamiento
     // agachado/sentado la cabeza baja ~0,9; con cifra en pantalla se deja hueco arriba bajando al sujeto en el encuadre
     const dy = ({ squat: -0.9, kneel: -0.8, sit: -0.9, hinge: -0.5, lie: -1.6 }[b.posture] ?? 0) * (b.reps ? 0.5 : 1), top = b.figure || (i === 0 && b.posture) ? 0.35 : 0;
     // con el hookText en pantalla, la coronilla (en 2D, la frente o, con cifra, el pelo) y las manos alzadas quedan bajo su borde real (posturas: la cabeza baja dy)
@@ -357,7 +374,7 @@ export function compose(script, words, audioBase) {
       const o = organs.at(-1), pl = entities.at(-1).props, [mn, mx] = BOUNDS[o];
       const center = mx.map((n, k) => pl.position[k] + (n + mn[k]) / 2 * pl.scale + (flat ? (k === 1 ? -FLAT_DY : 0) : (k === 1 ? ORGAN_DY : k === 0 ? ORGAN_DX : 0)));
       const w = words.find(x => x.startMs / 1000 >= start && x.startMs / 1000 < end && ORGAN_WORD[o]?.test(tokens(x.text)[0] ?? ''));
-      const wide = [side * 0.22, 2.5 + dy, 5.4], wideLook = [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], at = w ? w.startMs / 1000 - start : d * 0.3, topFrac = Math.max(ctaBand, b.figure ? (flat && !long ? figureBand(L, b.figure.label) : 0.27) : 0.12), top2D = b.figure && !long ? FACE_2D.hairTop : FACE_2D.top;   // 2D con cifra: el pelo queda bajo la caja y su rótulo
+      const wide = [side * 0.22, 2.5 + dy, 5.4], wideLook = [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], fig = wow && entities.find(e => e.type === 'figureCallout'), at = fig ? fig.start : w ? w.startMs / 1000 - start : d * 0.3, topFrac = Math.max(ctaBand, b.figure ? (flat && !long ? figureBand(L, b.figure.label) : 0.27) : 0.12), top2D = b.figure && !long ? FACE_2D.hairTop : FACE_2D.top;   // 2D con cifra: el pelo queda bajo la caja y su rótulo
       if (flat && !long && b.figure) { const k = bandLift([[wide, wideLook]], FACE_2D.hairTop, topFrac); wide[1] += k; wideLook[1] += k; }   // también el plano de partida
       if (hookOn) { const k = bandLift([[wide, wideLook]], hookY(), hookBand(script.hook)); wide[1] += k; wideLook[1] += k; }   // plano de partida bajo el hookText
       if (flat && !long && script.organLayout !== 'center') {   // por defecto en 2D vertical (organLayout: 'center' lo desactiva): órgano ≥ 18 % del alto en 27/32 escenas medidas frente a 2/32 en el pecho
@@ -372,7 +389,9 @@ export function compose(script, words, audioBase) {
         if (!first && !cta && kf0.length === 2 && t0 >= 0.9 && (kf0[1].value !== 'idle' || t0 < kf0[1].time)) presenter.tracks[0].keyframes = kf0[1].value === 'idle' ? [kf0[0], { ...kf0[1], time: t0 }] : [{ ...kf0[0], value: kf0[1].value }, { ...kf0[1], time: t0, value: 'idle' }];
         const kf1 = presenter.tracks[0].keyframes, acts = kf1.filter((f, n) => first || f.time >= t0 || !(kf1[n + 1]?.time <= t0)).map(f => f.value);   // gestos durante el acercamiento y el plano cerrado
         const arms = asideArms([...new Set(acts)], i % 2 ? -1 : 1);   // lado opuesto a la mano que gesticula (medido: con la mano baja de talk también sale mayor que encima de ella)
-        const aside = organAside(wide, wideLook, box, at, d, band, arms.side, 0.2, { ...arms, top: top2D });
+        // G7: la columna se calcula para el órgano en su pico (×WOW): el pulso no pisa la cara ni sale del plano
+        const c0 = box[0].map((n, k) => (n + box[1][k]) / 2), wbox = wow ? box.map(p => p.map((n, k) => c0[k] + (n - c0[k]) * WOW)) : box;
+        const aside = organAside(wide, wideLook, wbox, at, d, band, arms.side, 0.2 * (wow ? WOW : 1), { ...arms, top: top2D });
         camera = aside.camera;
         for (const e of parts) {
           // un órgano que en reposo tapa la cara (cerebro: placeFlat lo pone sobre la cabeza, mayor que ella) no aparece hasta que se nombra: brota pequeño y sale a su columna
@@ -382,11 +401,19 @@ export function compose(script, words, audioBase) {
           const a = T(aside.t0 - e.start), z = T(aside.t1 - e.start), p0 = e.props.position, sc = e.props.scale;   // tiempos de pista relativos a la entidad
           const kf = (from, to) => first ? [{ time: 0, value: to }] : [{ time: 0, value: from }, ...(a > 0 ? [{ time: a, value: from, easing: 'linear' }] : []), { time: z, value: to, easing: 'easeInOut' }];
           e.tracks = [{ property: 'position', keyframes: kf(p0, aside.move(lift(p0)).map((v, k) => k === 1 ? v + FLAT_DY : v)) }, { property: 'scale', keyframes: kf(late ? sc * 0.1 : sc, sc * aside.k) }];
+          if (wow) {   // G7: pulso ×WOW alrededor del centro de la columna, desde el acercamiento hasta ~2,2 s después de su inicio
+            const lc = aside.move(c0), to = e.tracks[0].keyframes.at(-1).value, b = T(Math.min(d, aside.t0 + 2.2) - e.start);
+            e.tracks = [{ property: 'position', keyframes: wowPulse(e.tracks[0].keyframes, to.map((v, k) => (k === 1 ? lc[k] + FLAT_DY : lc[k]) + (v - (k === 1 ? lc[k] + FLAT_DY : lc[k])) * WOW), b) },
+              { property: 'scale', keyframes: wowPulse(e.tracks[1].keyframes, sc * aside.k * WOW, b) }];
+          }
         }
       } else {
         // con el hookText aún en pantalla al acercarse, la coronilla y las manos alzadas quedan bajo su borde real (en 2D las manos nunca pasan de la frente: ARM_2D)
         const hook = first ? hookOn : !long && hookEnd - start > pushStart(at, d), head = flat ? { ...HEAD_2D, face: top2D } : { top: hook || cta ? Math.max(HEAD_TOP, handsTop(presenter) - LIFT) : HEAD_TOP };   // G4: la mano que señala tampoco entra en la franja del texto
-        camera = organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, hook ? Math.max(topFrac, hookBand(script.hook)) : topFrac, flat || hook || cta ? head : undefined);
+        // G7 sin cifra ni hookText: plano más cerrado, con la coronilla real (modelo de la QA) bajo una franja mínima; con cifra se mantiene su banda (no tapa la cara)
+        const wowClose = wow && !flat && !b.figure && !hook;
+        camera = organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, wowClose ? 0.03 : hook ? Math.max(topFrac, hookBand(script.hook)) : topFrac, wowClose ? { top: crownTop(presenter) - LIFT } : flat || hook || cta ? head : undefined);
+        if (wow) { wowC = center; wowT = pushStart(at, d); }
       }
       if (first) camera = closeStart(camera, d);   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
     } else if (moving) {
@@ -416,6 +443,14 @@ export function compose(script, words, audioBase) {
     camera = { ...camera, position: camera.position.map((v, k) => k === 1 ? v + up : v), lookAt: camera.lookAt.map((v, k) => k === 1 ? v + up : v),
       tracks: camera.tracks.map(t => ({ ...t, keyframes: t.keyframes.map(f => ({ ...f, value: Array.isArray(f.value) ? f.value.map((v, k) => k === 1 ? v + up : v) : f.value })) })) };
     if (!flat) for (const e of entities) if (e.type === 'anatomy' && e.props.position) e.props.position = e.props.position.map((v, k) => k === 1 ? v + LIFT + ORGAN_DY : k === 0 ? v + ORGAN_DX : v);
+    // G7: el grupo crece ×WOW con el acercamiento desde su borde alto (medido: alrededor del centro la tráquea tapa la cara) y se adelanta (no se hunde en el pecho)
+    const organsNow = entities.filter(x => x.type === 'anatomy'), groupTop = wowC && Math.max(...organsNow.map(e => e.props.position[1] + BOUNDS[e.props.type][1][1] * e.props.scale));
+    if (wowC) for (const e of organsNow) {
+      const c = [wowC[0], groupTop, wowC[2]], p = e.props.position, s = e.props.scale, [bmn, bmx] = BOUNDS[e.props.type];
+      const a = T(Math.max(0, wowT - e.start)), z = T(Math.min(d, wowT + 0.9) - e.start), b = T(Math.min(d, wowT + 2.2) - e.start), still = v => [{ time: 0, value: v }, ...(a > 0 ? [{ time: a, value: v, easing: 'linear' }] : []), { time: z, value: v, easing: 'easeInOut' }];
+      const peak = p.map((v, k) => c[k] + (v - c[k]) * WOW + (k === 2 ? (bmx[2] - bmn[2]) * s * (WOW - 1) / 2 : 0));
+      e.tracks = [{ property: 'position', keyframes: wowPulse(still(p), peak, b) }, { property: 'scale', keyframes: wowPulse(still(s), s * WOW, b) }];
+    }
     const scene = { id: 'scene-' + (i + 1), start: Math.round(start * 1000) / 1000, end: Math.round(end * 1000) / 1000, presentation: 'clean', look: 'cinematic',
       accent: ACCENT[i % ACCENT.length], environment: 'studio', camera,
       transition: { type: 'cut', durationInFrames: 1 }, entities };
