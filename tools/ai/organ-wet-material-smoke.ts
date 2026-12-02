@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {WET_ORGAN,organMaterialProps} from '../../src/engine/anatomy/AnatomyMaterial';
+import {WET_ORGAN,TRANSLUCENCY_GLSL,WET_UNIFORMS_GLSL,injectWetShader,organMaterialProps} from '../../src/engine/anatomy/AnatomyMaterial';
 import {RIM_GLSL} from '../../src/engine/characters/RealisticMaterial';
 const base={color:'#d34a50',activity:.5,roughness:.55,metalness:.02,alpha:1};
 // Aspecto por defecto (cartoon / app de escritorio): exactamente el material estándar de siempre.
@@ -26,4 +26,17 @@ assert.deepEqual(organMaterialProps(nerve,false),{color:'#efcf8f',roughness:.5,m
 assert.equal(organMaterialProps(muscle,true).clearcoat,WET_ORGAN.clearcoat);
 assert.ok(organMaterialProps(nerve,true).clearcoat!>0&&organMaterialProps(nerve,true).clearcoat!<WET_ORGAN.clearcoat,'vaina más mate que un órgano');
 assert.equal(organMaterialProps(nerve,true).emissive,'#000000');
+// Translucidez falsa (iteración 39): sólo suma luz de las direccionales de la escena, tenue, sin tiempo, y declara todos sus uniforms.
+assert.match(TRANSLUCENCY_GLSL,/gl_FragColor\.rgb\s*\+=/);assert.doesNotMatch(TRANSLUCENCY_GLSL,/gl_FragColor\s*=|time|random/i);
+assert.match(TRANSLUCENCY_GLSL,/directionalLights\[i\]/);assert.match(TRANSLUCENCY_GLSL,/#if NUM_DIR_LIGHTS > 0[\s\S]*#endif/);
+for(const u of TRANSLUCENCY_GLSL.match(/\bu[A-Z]\w+/g)!)assert.ok(WET_UNIFORMS_GLSL.includes(u+';'),'uniform declarado: '+u);
+assert.ok(WET_ORGAN.sss.strength>0&&WET_ORGAN.sss.strength<=.2,'translucidez tenue (no aplana el volumen)');
+assert.ok(WET_ORGAN.sss.wrap>0&&WET_ORGAN.sss.wrap<1&&WET_ORGAN.sss.power>=1);
+// La inyección real: el fragment del material físico de three acaba con dithering_fragment; ahí entran translucidez y borde, y todos los uniforms existen.
+const sh={uniforms:{} as Record<string,{value:unknown}>,fragmentShader:'void main(){\n#include <opaque_fragment>\n#include <dithering_fragment>\n}'};
+injectWetShader(sh);
+assert.ok(sh.fragmentShader.includes(TRANSLUCENCY_GLSL)&&sh.fragmentShader.indexOf(TRANSLUCENCY_GLSL)<sh.fragmentShader.indexOf(RIM_GLSL),'translucidez antes del borde');
+assert.ok(sh.fragmentShader.trimEnd().endsWith('#include <dithering_fragment>\n}'),'dithering conservado al final');
+for(const u of WET_UNIFORMS_GLSL.match(/\bu[A-Z]\w+/g)!)assert.ok(u in sh.uniforms,'uniform con valor: '+u);
+assert.equal((sh.uniforms.uSssStrength as {value:number}).value,WET_ORGAN.sss.strength);
 console.log('organ-wet-material-smoke OK');
