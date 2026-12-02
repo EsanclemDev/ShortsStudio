@@ -543,3 +543,17 @@
 1. Crecimiento: CTA legible con caja y wow 2D más cerrado, sin pisar la cara.
 2. Motor: hombros 2D vivos con bucle exacto, realista apoyado en el suelo y órganos translúcidos ligados a la luz.
 3. Siguiente: la cama presente desde el inicio al tumbarse, `actorShape` para el realista sentado, hooks de menos de 1,5 s y el bucle exacto en 3D al señalar.
+
+## 2026-12-02 14:09–14:45 · Iteración 29 (fuera de franja: cama, bucle 3D, actorShape, carrera 2D, caché del bundle)
+- Sin renders activos al empezar; LOCK escrito y borrado. Cinco commits de código. Al final, con todo junto: check-desktop 500/500 (10,3 s), tsc OK (13,8 s), tools/check.mjs 60/60 (17,2 s). QA objetiva 40/40 en hipo 3D, tripa 3D, escaleras 2D y caminata 2D (compose sin voz + visual-check de los cuatro en 53 s).
+- **Cama desde el frame 0** (`6fa7717`): en el realista que pasa de pie a tumbado (o al revés) la cama está opaca y fija desde el inicio, sin fundido. Para que las piernas no atraviesen el colchón, el cuerpo de pie espera junto a la cama (`bedside`) y sólo se desplaza a ella entre el 65 % y el 90 % de la transición, cuando las piernas ya superan el colchón; los pies no patinan. Tumbado, la pose final es idéntica a la anterior. Smoke `realistic-poses-smoke` en los dos sentidos. Capturas en `capturas/43-cama-desde-inicio/`.
+- **G3 bucle exacto en 3D al señalar** (`21f30fc`): si la mano que señala no cabe en la pose del frame 0, el brazo vuelve a reposo justo antes de los últimos 0,6 s y la cámara acaba exacta en el frame 0 (diferencia del último keyframe 0,100 → 0,000 en hipo y tripa; 0 frames con la mano fuera). Señala ~1,55 s en vez de 2,5 s. En 2D no cambia nada. Capturas en `capturas/44-bucle-3d-point/`.
+- **actorShape por postura** (`6e41258`): el modelo espacial ya conoce `lie`, `hinge` y los estiramientos, y une las posturas de `postureCycle` y de los tracks de postura. De pie sale idéntico.
+- **G0 carrera 2D** (`83761bf`): hombros elevados de forma sostenida al correr (+4,0 px sobre caminar, antes +1,05) y codo más cerca de 90° (rango 54–126° → 70–110°). Caminar idéntico (200 poses comparadas). Capturas en `capturas/45-hombros-carrera-tension/`.
+- **[C] caché del bundle** (`6eef327`): dos subagentes rompieron la caché compartida al capturar a la vez (carpeta con `index.html` sin `bundle.js`). Ahora cada proceso empaqueta en una carpeta temporal y la publica con un rename atómico, y una caché sin `bundle.js` se rehace. Tests de carrera en `bundle-cache.test.cjs`.
+- **Riesgos:** con la cama, el cuerpo de pie queda ~1,06 u desplazado de `position`; la sombra de contacto y el autoencuadre siguen centrados en `position` (la cama puede salir cortada en un perfil). `postureCycle` con `lie` sigue sin cama. En el bucle 3D la cámara empalma exacta pero la pose no (frame 0 en `wave`, final en reposo). Los hooks de los guiones siguen > 1,5 s (hipo 1,92 s, escaleras 7,44 s, caminata 6,88 s).
+
+**Resumen:**
+1. Crecimiento: el bucle 3D cierra exacto aunque el cierre señale.
+2. Motor: cama presente desde el inicio, modelo espacial por postura y carrera 2D con hombros y codos más creíbles.
+3. Procesos: la caché del bundle ya aguanta capturas en paralelo. Siguiente: autoencuadre que siga a `bedside`, pose de cierre que empalme con la del frame 0 y hooks < 1,5 s.
