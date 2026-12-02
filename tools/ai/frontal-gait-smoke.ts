@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {Character} from '../../src/engine/characters/Character';
+import {Character, SOLE} from '../../src/engine/characters/Character';
 import {getCharacterPose} from '../../src/engine/animations/characterAnimations';
 import {RUN, WALK, legLength, sample, upperBodyLean} from '../../src/engine/animations/frontalGait';
 // Caminar y correr del muñeco 2D frontal (G0): pie de apoyo fijo, pie de balanceo levantado, vuelo al correr, brazos en oposición,
@@ -104,4 +104,21 @@ const svg = (p: object) => renderToStaticMarkup(React.createElement(Character, p
 assert.notEqual(svg({leftHipFlex: 40, leftKneeFlex: 90}), svg({}));
 assert.ok(svg({hipDrop: 12}).includes('viewBox="0 -12 600 1000"'));
 assert.equal(svg({}), svg({leftHipFlex: 0, leftArmSwing: 0, hipDrop: 0}), 'reposo idéntico');
+// Doble apoyo al caminar (G0, iteración 57): con el talón despegado la punta sigue en el suelo (flexión plantar, la zapatilla se estira
+// hacia abajo). Antes ningún frame tenía las dos suelas en el suelo (el pie de atrás flotaba hasta 27 px). Suela = pie + toeReach.
+const soles = (p: ReturnType<typeof getCharacterPose>) => feet(p).map((y, i) => y + ((i ? p.rightToeReach : p.leftToeReach) ?? 0));
+for (const [action, g, minBoth] of [['walk', WALK, 5], ['run', RUN, 0]] as const) {
+  const n = Math.round(g.period * 30); let both = 0, air = 0, step = 0, prev = soles(getCharacterPose(action, 0));
+  for (let i = 1; i <= n; i++) {
+    const p = getCharacterPose(action, i / 30), s = soles(p);
+    assert.ok(s.every((y) => y <= GROUND + 1e-6), `${action} f=${i}: suela bajo el suelo`);
+    assert.ok(Math.max(p.leftToeReach ?? 0, p.rightToeReach ?? 0) <= 0.6 * SOLE, `${action} f=${i}: pie inclinado más de lo plausible`);
+    if (s.every((y) => y > GROUND - 0.5)) both++; if (s.every((y) => y < GROUND - 0.5)) air++;
+    step = Math.max(step, ...s.map((y, k) => Math.abs(y - prev[k]))); prev = s;
+  }
+  assert.ok(both >= minBoth && both <= 0.35 * n, `${action}: doble apoyo en ${both}/${n} frames`);
+  if (action === 'run') { assert.equal(both, 0, 'correr sin doble apoyo'); assert.ok(air >= 4, `correr: vuelo en ${air}/${n} frames`); }
+  assert.ok(step < 36, `${action}: la suela salta ${step.toFixed(1)} px en un frame`);
+}
+assert.ok(svg({leftToeReach: 20}).includes(`scale(1 ${1 + 20 / SOLE})`), 'la zapatilla se estira hacia el suelo');
 console.log(`frontal-gait-smoke OK (braceo caminar ${swingDy.walk.toFixed(1)} px, correr ${swingDy.run.toFixed(1)} px; hombros con contra-rotación y rebote en fase)`);

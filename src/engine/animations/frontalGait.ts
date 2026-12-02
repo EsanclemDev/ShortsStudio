@@ -52,6 +52,18 @@ export function hipHeight(g: Gait, p: number): number {
   return h0 + (h1 - h0) * u + 4 * g.flight * u * (1 - u);
 }
 
+const TOE_OFF = 0.12;   // fracción de ciclo tras el despegue en que el tobillo vuelve de la flexión plantar a neutro
+
+/** Px que la suela del pie (desfase `o`: 0 izquierdo, 0,5 derecho) debe estirarse hacia el suelo por flexión plantar. En apoyo, si su
+ *  pierna escorzada es más corta que la que fija la cadera (talón despegado al final del apoyo / doble apoyo), el talón sube y la punta
+ *  sigue en el suelo; de frente el pie inclinado hacia abajo se ve más alto. Tras el despegue se relaja en TOE_OFF (sin salto). */
+export function toeReach(g: Gait, p: number, o: number): number {
+  const q = frac(p + o), len = (x: number) => legLength(sample(g.hip, x), sample(g.knee, x));
+  if (q < g.stance) return Math.max(0, hipHeight(g, p) - len(q));
+  const u = (q - g.stance) / TOE_OFF;
+  return u >= 1 ? 0 : Math.max(0, hipHeight(g, g.stance - o) - len(g.stance)) * (1 + Math.cos(Math.PI * u)) / 2;
+}
+
 export function frontalGait(g: Gait, time: number) {
   const p = time / g.period, pl = frac(p), pr = frac(p + 0.5);
   // Brazo en oposición: adelante cuando la pierna contraria llega adelante (contacto de talón).
@@ -73,6 +85,7 @@ export function frontalGait(g: Gait, time: number) {
     leftShoulderLift: lift(sL), rightShoulderLift: lift(-sL), shoulderShift: g.twist * sL,
     trunkLean: g.lean,
     hipDrop: 2 * LEG - hipHeight(g, p),
+    leftToeReach: toeReach(g, p, 0), rightToeReach: toeReach(g, p, 0.5),
   };
 }
 

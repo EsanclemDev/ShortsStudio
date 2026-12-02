@@ -70,9 +70,14 @@ hipDrop?: number;
 leftShoulderLift?: number;
 rightShoulderLift?: number;
 shoulderShift?: number;
+/** Px que la suela se estira hacia abajo por flexión plantar (talón despegado, punta en el suelo); 0 = pie plano. */
+leftToeReach?: number;
+rightToeReach?: number;
 };
 
 const SHADE = "#2b1d5c";   // sombra fría (violeta) mezclada al 30 %: el segundo tono
+/** Px de la suela de la zapatilla bajo el tobillo (path `shoe`): escalar en y por 1 + d/SOLE baja la suela d px. */
+export const SOLE = 55;
 
 /** Escala de perspectiva de la mano con flexión sagital de hombro `swing` y codo `flex` (grados, + hacia cámara): 1 en reposo. */
 export const handDepth = (swing: number, flex: number) => {
@@ -117,6 +122,8 @@ hipDrop = 0,
 leftShoulderLift = 0,
 rightShoulderLift = 0,
 shoulderShift = 0,
+leftToeReach = 0,
+rightToeReach = 0,
 }) => {
   const fore = (deg: number) => Math.cos((deg * Math.PI) / 180);
   const muscle = Math.max(0, Math.min(1, appearance.upperBodyMuscularity ?? appearance.muscularity ?? 0));
@@ -287,7 +294,7 @@ shoulderShift = 0,
         <g
           transform={`translate(${side * 13} ${shinY})
             rotate(${-(legAngle + kneeAngle) * 0.5})
-            scale(${-side} 1)`}
+            scale(${-side} ${1 + (side === -1 ? leftToeReach : rightToeReach) / SOLE})`}
         >
           {clean ? cel(`shoe${side}`, (p) => <path d={shoe} {...p} />, yellow, 16 * side, -10) : <>
           <path d={shoe} fill={yellow} {...sticker} />
