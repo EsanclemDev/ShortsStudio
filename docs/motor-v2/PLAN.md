@@ -146,3 +146,10 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [B] Expresiones en el muñeco 2D (hoy el esquema las rechaza; sonríe casi siempre, DIRECTOR_LOG 01-12).
   - [G2] Hooks por debajo de 1,5 s en los guiones nuevos (editorial).
   - [A] Medir la translucidez en escenas con músculos y nervios.
+
+### Estado tras la iteración 32 (2026-12-02 18:20, sólo medición)
+- Siguientes:
+  - [G3] El plano de bucle debe terminar con el entorno/gradación de la escena 1 (fundido de color de fondo en los últimos ~0,5 s) y con el órgano del frame 0 visible si lo había. Medida de éxito: SSIM primer/último frame sin overlays > 0,85 (hoy 0,63–0,65).
+  - [G2] Reescribir la primera frase de los 9 guiones que pasan de 1,5 s (editorial; no tocar los ya publicados).
+  - [G3] Guiones nuevos de 20–30 s (hoy 3/10).
+  - Pendientes de la iteración 30 siguen abiertos (`calfStretch` con `postureCycle`, translucidez con músculos y nervios).

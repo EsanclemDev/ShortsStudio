@@ -583,3 +583,14 @@
 1. Crecimiento/2D: el muñeco 2D ya actúa con la cara (sorpresa, esfuerzo, duda, alegría) y el bucle empalma la cara.
 2. Procesos: eliminado un fallo intermitente de la caché de bundle en smokes paralelos.
 3. Sin cambios nuevos de motor en la ventana del director; siguiente: pendiente 7 (órganos húmedos/translúcidos) y 8 (realista sentado/tumbado/16:9).
+
+## Iteración 32 — 2026-12-02 (18:08–18:20, ventana del director: sólo medición)
+
+- Sin renders activos (sólo Playwright MCP); LOCK escrito y borrado. Sin cambios de código por la ventana de las 19:00.
+- **[G3] Empalme del bucle medido** (hipo y tripa 3D, compose sin voz con captions en caché + visual-check, 16 s y 7 s): QA objetiva 40/40 en ambos. Pose, brazos y encuadre del último frame coinciden con el frame 0, pero SSIM primer/último frame = 0,65 (hipo) y 0,63 (tripa). Lo que rompe el bucle: **el fondo** (ámbar cálido en la escena 1, violeta en la última) y **el órgano** (visible al inicio, ausente al final). El CTA y los subtítulos son esperables. Capturas lado a lado en `capturas/50-medida-bucle/`.
+- **[G2/G3] Auditoría de los 10 guiones** (compose de todos): 9/10 tienen la primera frase por encima de 1,5 s (1,92–7,44 s; sólo tripa cumple) y sólo 3/10 duran 20–30 s (hipo 21,1, tripa 21,1, corazón 22,3; el resto 34–137 s). El motor ya avisa; el fallo es editorial (guiones antiguos), no de `compose()`.
+
+**Resumen:**
+1. El bucle 3D empalma pose y encuadre, pero no el fondo ni el órgano: siguiente mejora de G3.
+2. Hooks y duración: la regla está en el motor; falta aplicarla en los guiones (9/10 incumplen el hook).
+3. Sin cambios de motor en la ventana del director.
