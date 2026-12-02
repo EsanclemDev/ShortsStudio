@@ -544,7 +544,7 @@
 2. Motor: hombros 2D vivos con bucle exacto, realista apoyado en el suelo y órganos translúcidos ligados a la luz.
 3. Siguiente: la cama presente desde el inicio al tumbarse, `actorShape` para el realista sentado, hooks de menos de 1,5 s y el bucle exacto en 3D al señalar.
 
-## 2026-12-02 14:09–14:45 · Iteración 29 (fuera de franja: cama, bucle 3D, actorShape, carrera 2D, caché del bundle)
+## 2026-12-02 14:09–14:23 · Iteración 29 (fuera de franja: cama, bucle 3D, actorShape, carrera 2D, caché del bundle)
 - Sin renders activos al empezar; LOCK escrito y borrado. Cinco commits de código. Al final, con todo junto: check-desktop 500/500 (10,3 s), tsc OK (13,8 s), tools/check.mjs 60/60 (17,2 s). QA objetiva 40/40 en hipo 3D, tripa 3D, escaleras 2D y caminata 2D (compose sin voz + visual-check de los cuatro en 53 s).
 - **Cama desde el frame 0** (`6fa7717`): en el realista que pasa de pie a tumbado (o al revés) la cama está opaca y fija desde el inicio, sin fundido. Para que las piernas no atraviesen el colchón, el cuerpo de pie espera junto a la cama (`bedside`) y sólo se desplaza a ella entre el 65 % y el 90 % de la transición, cuando las piernas ya superan el colchón; los pies no patinan. Tumbado, la pose final es idéntica a la anterior. Smoke `realistic-poses-smoke` en los dos sentidos. Capturas en `capturas/43-cama-desde-inicio/`.
 - **G3 bucle exacto en 3D al señalar** (`21f30fc`): si la mano que señala no cabe en la pose del frame 0, el brazo vuelve a reposo justo antes de los últimos 0,6 s y la cámara acaba exacta en el frame 0 (diferencia del último keyframe 0,100 → 0,000 en hipo y tripa; 0 frames con la mano fuera). Señala ~1,55 s en vez de 2,5 s. En 2D no cambia nada. Capturas en `capturas/44-bucle-3d-point/`.

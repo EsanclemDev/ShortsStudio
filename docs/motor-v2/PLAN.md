@@ -128,7 +128,7 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [G2] Hooks por debajo de 1,5 s en los guiones nuevos.
   - [C] Subcarpeta de scratch por subagente, para que no se pisen.
 
-### Estado tras la iteración 29 (2026-12-02 14:45)
+### Estado tras la iteración 29 (2026-12-02 14:23)
 - Hecho: cama desde el frame 0 con el cuerpo esperando al lado, bucle exacto 3D al señalar, `actorShape` por postura, hombros/codos al correr en 2D, caché del bundle atómica.
 - Siguientes:
   - [A] Autoencuadre (`camera-director`) y sombra de contacto que sigan el desplazamiento `bedside` mientras el cuerpo está de pie.
