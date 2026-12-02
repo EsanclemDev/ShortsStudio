@@ -103,5 +103,15 @@ for(const gait of GAITS){
    const shot=characterClock(a,FPS,a,{},b-a).shot!,after=spread(shot),before=spread(span/FPS);
    console.log(`  continua ${action} escena ${(b-a)/FPS}s: mínima distancia entre poses QA (rodillas/tobillos) con el tramo ${before.toFixed(3)} → ahora ${after.toFixed(3)}`);
    assert.equal(shot,(b-a)/FPS,'shot = duración de la escena');
-   assert.ok(after>.1,`${action}: los cuartos de la escena ${(b-a)/FPS}s no repiten la pose (${after.toFixed(3)})`);}}}
+   assert.ok(after>.1,`${action}: los cuartos de la escena ${(b-a)/FPS}s no repiten la pose (${after.toFixed(3)})`);}}
+ // Same continuous character: the gait phase carries across the cut (no pose jump). Scene 2 integrates scene 1's shot.
+ for(const action of ['walk','run'] as const){const cut=99,end=249;
+  const legs=(f:number,before?:number[])=>{const c=f<cut?characterClock(f,FPS,0,{},cut):characterClock(f,FPS,cut,{},end-cut,before);
+   return cartoonRig({action,appearance:real},c).pose.legs.flatMap(l=>[l.knee,l.ankle]);};
+  const jump=(x:V[],y:V[])=>Math.max(...x.map((p,k)=>dist(p,y[k])));
+  let step=0;for(let f=1;f<end;f++)if(f!==cut)step=Math.max(step,jump(legs(f-1,[cut]),legs(f,[cut])));
+  const before=jump(legs(cut-1),legs(cut)),after=jump(legs(cut-1,[cut]),legs(cut,[cut]));
+  console.log(`  corte ${action}: salto de pose (rodillas/tobillos) ${before.toFixed(3)} → ${after.toFixed(3)} (paso normal máx ${step.toFixed(3)})`);
+  assert.ok(after<=step*1.5,`${action}: salto en el corte ${after.toFixed(3)} > 1,5 × paso normal ${step.toFixed(3)}`);
+  assert.equal(JSON.stringify(characterClock(10,FPS,0,{},cut,[])),JSON.stringify(characterClock(10,FPS,0,{},cut)),'sin planos previos no cambia');}}
 console.log(`locomotion-smoke ok (${specs.length} gait variants)`);

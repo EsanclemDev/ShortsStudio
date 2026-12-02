@@ -7,10 +7,10 @@ export function characterSpan(video:VideoConfig,scene:Scene,id:string){
  const scenes=video.scenes, i=scenes.indexOf(scene), fps=video.fps;
  const interval=(s:Scene)=>{const e=s.entities.find(e=>e.id===id&&e.type==='character');return e?{start:toFrame(s.start,fps)+toFrame(e.start??0,fps),end:toFrame(s.start,fps)+entityEndFrame(e.end,s.start,s.end,fps)}:undefined;};// same rounding as the scene, or the last frame drops and the chain breaks
  const current=interval(scene);if(!current)return undefined;
- let {start,end}=current;
- for(let j=i-1;j>=0;j--){const p=interval(scenes[j]);if(!p||p.end!==start)break;start=p.start;}
+ let {start,end}=current;const before:number[]=[];
+ for(let j=i-1;j>=0;j--){const p=interval(scenes[j]);if(!p||p.end!==start)break;start=p.start;before.unshift(p.end-p.start);}
  for(let j=i+1;j<scenes.length;j++){const n=interval(scenes[j]);if(!n||n.start!==end)break;end=n.end;}
- return {start,end};
+ return {start,end,before};
 }
 export function cameraAt(scene:Scene,time:number){const c=scene.camera;if(!c||!(c.position||c.lookAt||c.tracks?.length))return undefined;
  const get=(property:string,fallback:Vec):Vec=>{const t=c.tracks?.find(t=>t.property===property);return t?sampleTrack(t,time) as Vec:fallback;};

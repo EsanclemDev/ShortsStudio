@@ -30,5 +30,6 @@ assert.throws(()=>compileJourney({...scene,entities:[scene.entities[0],{...scene
   {id:'a',environment:'studio',start:0,end:8.78,entities:[pres]},{id:'b',environment:'studio',start:8.78,end:12.86,entities:[pres]},{id:'c',environment:'studio',start:12.86,end:16,entities:[pres]}]});
  const span=characterSpan(v as any,v.scenes[1] as any,'p')!;
  assert.equal(span.end,480,'presenter span must chain to the video end');
+ assert.deepEqual(span.before,[263],'previous shots of the span, in frames (gait phase carries across the cut)');
  assert.ok(resolveFrame(v as any,385).entities.some(e=>e.id==='p'),'presenter on the last frame of scene b');}
 console.log('timeline-boundary-smoke OK');
