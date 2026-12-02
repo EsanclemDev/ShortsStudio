@@ -129,7 +129,7 @@ test('compose 2D aside: el gesto va antes del acercamiento, el órgano respeta l
   const { BOUNDS } = require('./cartoon-organ-placement.cjs');
   const beats = [{ text: 'mira', action: 'talk' }, { text: 'hola mira tu estomago ahora ruge muy fuerte hoy', action: 'talk', organ: 'stomach' }, { text: 'y ahora tu cerebro piensa mucho rato sin parar', action: 'talk', organ: 'brain' }];   // escena 1 (G2) con reglas propias
   const words = beats.flatMap(b => b.text.split(' ')).map((text, n) => ({ text, startMs: n * 600, endMs: n * 600 + 500 }));
-  const video = compose({ slug: 't', title: 't', hook: 'h', estilo: '2d', organLayout: 'aside', cta: false, beats }, words, 'audio/t');   // sin cierre G4
+  const video = compose({ slug: 't', title: 't', hook: 'h', estilo: '2d', organLayout: 'aside', cta: false, loop: false, beats }, words, 'audio/t');   // sin cierre G4 ni pose de bucle G3 (se prueba en studio-compose-hook)
   for (const s of video.scenes.slice(1)) {
     const t0 = s.camera.tracks[0].keyframes[1].time, act = s.entities[0].tracks[0].keyframes;
     assert.deepStrictEqual(act.map(k => k.value), ['talk', 'idle'], `${s.id}: gesto y reposo`);
@@ -150,7 +150,7 @@ test('compose 2D aside con narrador en off: el reposo pedido queda en el plano c
   const { compose } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
   const beats = [{ text: 'mira', action: 'talk' }, { text: 'hola mira tu estomago ahora ruge muy fuerte hoy', action: 'talk', organ: 'stomach' }, { text: 'y luego tu corazon late mucho rato sin parar', action: 'talk', organ: 'heart' }];
   const words = beats.flatMap(b => b.text.split(' ')).map((text, n) => ({ text, startMs: n * 600, endMs: n * 600 + 500 }));
-  const video = compose({ slug: 't', title: 't', hook: 'h', estilo: '2d', organLayout: 'aside', narrador: 'off', cta: false, beats }, words, 'audio/t');
+  const video = compose({ slug: 't', title: 't', hook: 'h', estilo: '2d', organLayout: 'aside', narrador: 'off', cta: false, loop: false, beats }, words, 'audio/t');
   for (const s of video.scenes.slice(1)) {
     const act = s.entities[0].tracks[0].keyframes, t0 = s.camera.tracks[0].keyframes[1].time;
     assert.deepStrictEqual(act.map(k => [k.value, k.time]), [['thumbsUp', 0], ['idle', t0]], s.id);

@@ -47,7 +47,7 @@ for (const estilo of ['3d', '2d']) {
     assert.strictEqual(text.props.text, 'Envíaselo a quien lo necesite');
     assert.ok(text.layout.top >= 220 && text.start >= 0);
     assert.ok(text.props.fontSize >= 80 && text.props.box, 'G4: cierre legible (tamaño cercano a la cifra y caja)');
-    assert.strictEqual(actions(last).at(-1), 'point');
+    assert.ok(actions(last).includes('point'), 'señala al cerrar (G3 puede añadir después la acción del frame 0)');
     assert.ok(v.scenes.slice(0, -1).every(s => !s.entities.some(e => e.type === 'text')), 'sólo en la última escena');
     const custom = await run(script({}, { estilo, shareTo: 'sube escaleras cada día' }));
     assert.strictEqual(custom.scenes.at(-1).entities.find(e => e.type === 'text').props.text, 'Envíaselo a quien sube escaleras cada día');
@@ -61,7 +61,7 @@ test('G4: el cierre con órgano también lleva texto y point (la franja del text
   s.beats[3] = { ...s.beats[3], organ: 'lungs' };
   const v = await run(s), last = v.scenes.at(-1);
   assert.ok(last.entities.some(e => e.type === 'text'));
-  assert.strictEqual(actions(last).at(-1), 'point');
+  assert.ok(actions(last).includes('point'));
 });
 
 test('G2 (c): avisa si la pregunta del hook acaba después de 1,5 s', async () => {
@@ -94,7 +94,12 @@ for (const estilo of ['3d', '2d']) for (const organ of [null, 'heart']) {
     assert.ok(Math.abs(pos.at(-2).time - (d - 0.6)) < 0.002, 'la vuelta dura ~0,6 s');
     const kfa = last.entities.find(e => e.id === 'presenter').tracks[0].keyframes, pt = kfa.findLastIndex(f => f.value === 'point');
     assert.ok(pt >= 0 && (kfa[pt + 1]?.time ?? d) - kfa[pt].time >= 1, 'G4 se mantiene: señala al menos 1 s');
-    if (pt < kfa.length - 1) assert.ok(kfa.length === pt + 2 && kfa[pt + 1].value === 'idle' && Math.abs(kfa[pt + 1].time - (d - 0.95)) < 0.003, 'sólo recoge el brazo antes de la vuelta');
+    // pose del bucle: el último keyframe es la acción del frame 0 de la escena 1 y su fundido (0,35 s) acaba en el último frame
+    const goal = s1.entities.find(e => e.id === 'presenter').tracks[0].keyframes[0].value;
+    assert.strictEqual(kfa.at(-1).value, goal, 'el último frame empalma con la acción del frame 0');
+    assert.ok(Math.abs(kfa.at(-1).time - (d - 1 / 30 - 0.35)) < 0.002, 'el fundido termina en el último frame');
+    const body = kfa.slice(0, -1);
+    if (pt < body.length - 1) assert.ok(body.length === pt + 2 && body[pt + 1].value === 'idle' && Math.abs(body[pt + 1].time - (d - 0.95)) < 0.003, 'sólo recoge el brazo antes de la vuelta');
     assert.ok(last.entities.some(e => e.type === 'text'));
     const off = await run(script(organ ? { organ } : {}, { estilo, loop: false })), lo = off.scenes.at(-1).camera;
     assert.ok(!near(camAt(lo, 'position', true), camAt(off.scenes[0].camera, 'position', false)), 'loop:false → sin vuelta');
@@ -108,7 +113,7 @@ test('G3 3d con plano cerrado y point: pose final == frame 0 exacta y la mano de
   const v = await run(script({ organ: 'heart' }, { estilo: '3d' })), s1 = v.scenes[0], last = v.scenes.at(-1), d = Math.round((last.end - last.start) * 1000) / 1000;
   for (const p of ['position', 'lookAt']) assert.deepStrictEqual(camAt(last.camera, p, true), camAt(s1.camera, p, false), p + ' exacta');
   const who = last.entities.find(e => e.id === 'presenter'), kfa = who.tracks[0].keyframes;
-  assert.deepStrictEqual(kfa.slice(-2).map(f => f.value), ['point', 'idle'], 'recoge el brazo tras señalar');
+  assert.deepStrictEqual(kfa.slice(-3).map(f => f.value), ['point', 'idle', s1.entities.find(e => e.id === 'presenter').tracks[0].keyframes[0].value], 'recoge el brazo tras señalar y vuelve a la acción del frame 0');
   const sub = (a, b) => a.map((x, i) => x - b[i]), dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => a.map(x => x / Math.hypot(...a));
   const tan = Math.tan(Math.PI / 9), proj = (P, L, q) => { const back = unit(sub(P, L)), right = unit(cross([0, 1, 0], back)), up = cross(back, right), w = sub(q, P), z = -dot(w, back); return [dot(w, right) / (tan * 9 / 16 * z), dot(w, up) / (tan * z)]; };
   const cam = (p, t) => sampleTrack(last.camera.tracks.find(x => x.property === p).keyframes, t);
@@ -122,6 +127,14 @@ test('G3 3d con plano cerrado y point: pose final == frame 0 exacta y la mano de
     if (a === 'point') pointing++;
   }
   assert.ok(pointing >= 30, 'señala al menos 1 s');
+});
+
+test('G3: si la acción del frame 0 es locomoción, la última escena no la copia (comportamiento anterior)', async () => {
+  for (const estilo of ['3d', '2d']) {
+    const v = await run(script({ action: 'climb' }, { estilo })), kfa = actions(v.scenes.at(-1));
+    assert.strictEqual(v.scenes[0].entities.find(e => e.id === 'presenter').tracks[0].keyframes[0].value, 'climb');
+    assert.ok(!kfa.includes('climb') && ['point', 'idle'].includes(kfa.at(-1)), estilo + ': ' + kfa.join(','));
+  }
 });
 
 test('G3: en 16:9 no hay bucle', async () => {

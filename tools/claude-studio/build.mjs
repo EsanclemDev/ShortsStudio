@@ -290,6 +290,17 @@ export function loopBack(first, last) {
   const tracks = ['position', 'lookAt'].map((property, j) => { const k = camKeys(last.camera, property);
     return { property, keyframes: [...k.filter(f => f.time < t0), { time: t0, value: sampleKeys(k, t0), easing: k.find(f => f.time >= t0)?.easing ?? 'linear' }, { time: d, value: pose[j], easing: 'easeInOut' }] }; });
   last.camera = { ...last.camera, tracks: [...tracks, ...(last.camera.tracks ?? []).filter(t => t.property !== 'position' && t.property !== 'lookAt')] };
+  // Pose del personaje: con la cámara exacta, la acción del frame 0 de la escena 1 entra con su fundido (REST) y lo termina en el último frame.
+  // Sólo si no es locomoción, el `point` del cierre sigue ≥ 1 s y la mano cabe con la cámara de la vuelta en cada frame desde media mezcla; si no, como antes.
+  const c0 = first.entities.find(e => e.type === 'character'), c1 = last.entities.find(e => e.type === 'character'), a1 = c1?.tracks?.find(t => t.property === 'action');
+  const goal = c0 && (c0.tracks?.find(t => t.property === 'action')?.keyframes.findLast(f => f.time <= 0)?.value ?? c0.props?.action), tk = T(d - 1 / FPS - REST);
+  const fits = t => !keepGestures({ ...last, camera: { ...last.camera, position: sampleKeys(tracks[0].keyframes, t), lookAt: sampleKeys(tracks[1].keyframes, t), tracks: [] },
+    entities: last.entities.map(e => e === c1 ? { ...e, props: { ...e.props, action: goal }, tracks: e.tracks.filter(x => x !== a1) } : e) }, 9 / 16);
+  if (!fix && a1 && goal && !['walk', 'run', 'climb'].includes(goal) && a1.keyframes.at(-1).value !== goal && a1.keyframes.at(-1).time < tk) {
+    const k = a1.keyframes, pt = k.findLastIndex(f => f.value === 'point');
+    if ((pt < 0 || (k[pt + 1]?.time ?? tk) - k[pt].time >= 1) && Array.from({ length: Math.ceil(REST / 2 * FPS) + 1 }, (_, n) => Math.min(d, tk + REST / 2 + n / FPS)).every(fits))
+      k.push({ time: tk, value: goal, easing: 'step' });
+  }
   return !fix;
 }
 
