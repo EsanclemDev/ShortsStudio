@@ -264,7 +264,8 @@ const closeStart = (cam, d) => {
     { property: 'lookAt', keyframes: [{ time: 0, value: lookAt }] }] };
 };
 // G4: cierre que invita a compartir, sin promesas (texto en pantalla, capa screen). shortcut: líneas estimadas a 0,6·fontSize por carácter (Arial 900); si cambia TextOverlay, recalcular.
-export const CTA_FONT = 64;
+export const CTA_FONT = 84;   // cercano a la cifra (figureCallout ~100-190 px); con caja para leerse sobre cualquier fondo
+const CTA_PAD = 28 + 6;      // relleno horizontal + borde de la caja
 export const ctaText = script => 'Envíaselo a quien ' + (script.shareTo ?? 'lo necesite');
 const ctaLines = (text, width) => { const max = Math.floor(width / (0.6 * CTA_FONT)); return text.split(/\s+/).reduce((ls, w) => { const l = ls.at(-1); if (l != null && (l + ' ' + w).length <= max) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []).length; };
 
@@ -339,8 +340,8 @@ export function compose(script, words, audioBase) {
       presenter.tracks[0].keyframes = kf.length ? [...kf, { time: ctaAt, value: 'point', easing: 'step' }] : [{ time: 0, value: 'point' }];
       if (!kf.length) presenter.props.action = 'point';
       const top = b.figure ? Math.round(figureBand(L, b.figure.label) * L.size[1]) : L.figure.top, text = ctaText(script);
-      ctaBand = (top + ctaLines(text, L.size[0] - L.covered.left - L.covered.right) * CTA_FONT * 1.2 + 24) / L.size[1];
-      entities.push({ id: 'cta', type: 'text', start: ctaAt, props: { text, color: '#FFFFFF', fontSize: CTA_FONT }, layout: { top, left: L.covered.left, right: L.covered.right } });
+      ctaBand = (top + ctaLines(text, L.size[0] - L.covered.left - L.covered.right - 2 * CTA_PAD) * CTA_FONT * 1.2 + 24 + 52) / L.size[1];
+      entities.push({ id: 'cta', type: 'text', start: ctaAt, props: { text, color: '#FFFFFF', fontSize: CTA_FONT, box: '#FACC15' }, layout: { top, left: L.covered.left, right: L.covered.right } });
     }
     if (b.figure) {
       // cifra grande sincronizada con la palabra que la dice; dura hasta el final de la escena

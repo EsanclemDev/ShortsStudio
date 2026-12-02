@@ -28,7 +28,11 @@ type Entry = {layer: "world" | "screen"; render: (props: Record<string, unknown>
 function entry<P extends object>(layer: Entry["layer"], Component: React.ComponentType<P>, parse: (input: unknown) => P): Entry {
   return {layer, render: props => React.createElement(Component, parse(props))};
 }
-const TextOverlay: React.FC<{text:string;color?:string;fontSize?:number}> = ({text,color="white",fontSize=72}) => <div style={{width:"100%",textAlign:"center",fontFamily:"Arial",fontWeight:900,fontSize,color,whiteSpace:"pre-line",textShadow:"0 4px 10px black"}}>{text}</div>;
+const TextOverlay: React.FC<{text:string;color?:string;fontSize?:number;box?:string}> = ({text,color="white",fontSize=72,box}) => {
+  const t = <div style={{width:"100%",textAlign:"center",fontFamily:"Arial",fontWeight:900,fontSize,color,whiteSpace:"pre-line",textShadow:"0 4px 10px black"}}>{text}</div>;
+  // box (opcional): caja oscura con borde de color para legibilidad sobre cualquier fondo; sin box no cambia nada
+  return box ? <div style={{width:"100%",display:"flex",justifyContent:"center"}}><div style={{padding:"20px 28px",borderRadius:36,background:"rgba(4,10,20,.82)",border:`6px solid ${box}`,boxShadow:`0 0 30px ${box}66, 0 10px 30px rgba(0,0,0,.6)`}}>{t}</div></div> : t;
+};
 const Primitive:React.FC<ReturnType<typeof entityProps.primitive.parse>>=({shape,position,rotation,dimensions=[1,1,1],radius=.2,color='#ffffff'})=><mesh position={position} rotation={rotation}>{shape==='box'?<boxGeometry args={dimensions}/>:<sphereGeometry args={[radius,20,16]}/>}<meshStandardMaterial color={color}/></mesh>;
 export const ENTITY_REGISTRY: Record<EntityConfig["type"], Entry> = {
   generated: entry("world", GeneratedEntity, input => entityProps.generated.parse(input)),

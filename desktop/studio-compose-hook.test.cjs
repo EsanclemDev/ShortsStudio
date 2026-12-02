@@ -46,6 +46,7 @@ for (const estilo of ['3d', '2d']) {
     assert.ok(text, 'entidad text');
     assert.strictEqual(text.props.text, 'Envíaselo a quien lo necesite');
     assert.ok(text.layout.top >= 220 && text.start >= 0);
+    assert.ok(text.props.fontSize >= 80 && text.props.box, 'G4: cierre legible (tamaño cercano a la cifra y caja)');
     assert.strictEqual(actions(last).at(-1), 'point');
     assert.ok(v.scenes.slice(0, -1).every(s => !s.entities.some(e => e.type === 'text')), 'sólo en la última escena');
     const custom = await run(script({}, { estilo, shareTo: 'sube escaleras cada día' }));
