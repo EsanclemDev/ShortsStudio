@@ -103,13 +103,14 @@ export async function advance(job, { dry, by, run = sh }) {
     if (st === 'visual_qa' && job.stages.visual_qa?.propsFingerprint && job.stages.visual_qa.propsFingerprint !== fileHash(path.join(P.out, 'props.json'))) { J.transition(job, 'direction', { by, note: 'props cambiadas tras la QA: repetir capturas' }); continue; }
     if (st === 'visual_qa') return stop(job, 'Esperando nota visual');
     if (st === 'render') {
-      if (dry) { run(process.execPath, ['tools/claude-studio/render.mjs', job.slug], { dry }); return stop(job, '[dry-run] render'); }
+      if (dry) { run(process.execPath, ['tools/claude-studio/render.mjs', path.basename(job.outDir)], { dry }); return stop(job, '[dry-run] render'); }
       const mp4 = path.join(P.out, 'video.mp4'), rKey = keyOf('render', fileHash(path.join(P.out, 'props.json')), fileHash(path.join(P.audio, 'voice.mp3')), fileHash(path.join(ROOT, 'tools/claude-studio/render.mjs')), codeFp());
       // sólo se cachea un render que pasó la auditoría; el mp4 debe seguir siendo el mismo
       const rc = memo(P.out, 'render', rKey, d => d.mp4 && d.mp4 === fileHash(mp4) && !d.audit.issues?.length, () => {
-        const r = run(process.execPath, ['tools/claude-studio/render.mjs', job.slug], { dry });
-        const line = r.stdout.trim().split('\n').reverse().find(l => l.startsWith(job.slug + ' {'));
-        return { audit: line ? JSON.parse(line.slice(job.slug.length + 1)) : { issues: ['sin auditoría'] }, mp4: fileHash(mp4) }; });
+        const dir = path.basename(job.outDir);   // render.mjs busca out/<dir> (en 2D, <slug>-2d)
+        const r = run(process.execPath, ['tools/claude-studio/render.mjs', dir], { dry });
+        const line = r.stdout.trim().split('\n').reverse().find(l => l.startsWith(dir + ' {'));
+        return { audit: line ? JSON.parse(line.slice(dir.length + 1)) : { issues: ['sin auditoría'] }, mp4: fileHash(mp4) }; });
       const audit = rc.data.audit; if (rc.hit) console.log('render en caché');
       J.stage(job, 'render', { status: 'done', output: path.join(job.outDir, 'video.mp4'), fingerprint: fileHash(path.join(P.out, 'video.mp4')) });
       J.transition(job, 'audit', { by }); J.stage(job, 'audit', { status: audit.issues?.length ? 'failed' : 'done', result: audit });
@@ -229,8 +230,9 @@ function index() {
 export async function main(argv = process.argv.slice(2)) {
   const o = args(argv), [cmd, id, kind] = o._, by = o.by ?? 'claude';
   if (cmd === 'new') {
-    const format = o.format ?? 'short';
-    const job = J.create({ channel: o.channel, slug: o.slug, format, origin: o.origin ? { ref: o.origin, why: o.why ?? null } : null, outDir: `tools/claude-studio/out/${o.slug}`, script: `tools/claude-studio/scripts/${o.slug}.json`, by });
+    const format = o.format ?? 'short', scriptFile = path.join(ROOT, `tools/claude-studio/scripts/${o.slug}.json`);
+    const flat = fs.existsSync(scriptFile) && JSON.parse(fs.readFileSync(scriptFile, 'utf8')).estilo === '2d';   // build.mjs escribe los 2D en out/<slug>-2d
+    const job = J.create({ channel: o.channel, slug: o.slug, format, origin: o.origin ? { ref: o.origin, why: o.why ?? null } : null, outDir: `tools/claude-studio/out/${o.slug}${flat ? '-2d' : ''}`, script: `tools/claude-studio/scripts/${o.slug}.json`, by });
     console.log(job.jobId); return job;
   }
   if (cmd === 'index') return index();

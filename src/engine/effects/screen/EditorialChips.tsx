@@ -10,11 +10,16 @@ const FONT='Arial Black, Arial, sans-serif';
 const usePop=()=>{const frame=useCurrentFrame();const {fps}=useVideoConfig();const k=spring({frame,fps,config:{damping:11,stiffness:180,mass:.6}});return {frame,fps,scale:interpolate(k,[0,1],[.55,1]),opacity:interpolate(frame,[0,3],[.35,1],{extrapolateRight:'clamp'})};};
 
 /** Big protagonist figure: value + unit, optional delta badge ("−11 kg") and short label. Pops in. */
+// shortcut: ancho estimado (cifra 0,72 em, unidad 0,82 em a 0,42× + gap, relleno y borde 106 px) para caber en 860 px (el slot más estrecho: left 160 en 1080 y margen); si cambia la fuente, recalibrar.
+export const figureFontSize=(value:string,unit?:string,room=860)=>{
+ const base=value.length>4?150:190, w=(n:number)=>value.length*.72*n+(unit?unit.length*.82*.42*n+14:0)+106;
+ return Math.min(base,Math.floor(base*room/w(base)));
+};
 export const FigureCallout:React.FC<{value:string;unit?:string;label?:string;tone?:FigureTone;delta?:string;color?:string}>=({value,unit,label,tone='neutral',delta,color})=>{
  const {frame,fps,scale,opacity}=usePop();
  const c=color??TONE[tone];
  const deltaIn=interpolate(frame,[.18*fps,.32*fps],[0,1],{extrapolateLeft:'clamp',extrapolateRight:'clamp'});
- const big=value.length>4?150:190;
+ const big=figureFontSize(value,unit);
  return <div style={{display:'flex',flexDirection:'column',alignItems:'center',margin:'0 auto',transform:`scale(${scale})`,opacity}}>
   <div style={{display:'flex',alignItems:'baseline',gap:14,padding:'10px 40px 18px',borderRadius:36,background:'rgba(4,10,20,.78)',border:`6px solid ${c}`,boxShadow:`0 0 40px ${c}66, 0 10px 30px rgba(0,0,0,.6)`}}>
    <span style={{fontFamily:FONT,fontWeight:900,fontSize:big,lineHeight:1,color:'#fff',WebkitTextStroke:'2px #000'}}>{value}</span>
