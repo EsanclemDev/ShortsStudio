@@ -6,7 +6,8 @@
 //   node tools/studio/run.mjs score <jobId> script --value 88 [--evaluator claude|gemini] [--note "…"]
 //   node tools/studio/run.mjs score <jobId> visual --judged '{"actionVisible":14,"organClear":14,"narrationMatch":14,"dynamismAesthetics":13}' [--evaluator …]
 //   node tools/studio/run.mjs publish <jobId> (--at <ISO con zona> | --now) (--dry-run | --confirm)
-//   node tools/studio/run.mjs reconcile <jobId> | index
+//   node tools/studio/run.mjs reconcile (<jobId> | --all) [--dry]   (sólo lee ledgers; no publica ni reintenta; --dry no escribe)
+//   node tools/studio/run.mjs status | index
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -168,7 +169,9 @@ function score(job, kind, o) {
 }
 
 export function publish(job, o, run = sh) {
-  const retry = job.state === 'scheduled' && job.stages.publish?.status === 'partial';   // reintento: sólo lo que falló
+  const was = job.state; reconcile(job);   // concilia antes de actuar: un ledger publicado fuera del runner no se vuelve a publicar
+  if (job.state === 'published') throw Error('Ya publicada en todas las plataformas del formato (ledgers): nada que publicar');
+  const retry = job.state === 'scheduled' && (job.stages.publish?.status === 'partial' || was === 'seo');   // reintento: sólo lo que falta
   if (!retry && (job.state !== 'seo' || job.stages.seo?.status !== 'done')) throw Error('Publicar requiere SEO hecho (estado: ' + job.state + ')');
   if (!o.confirm && !o['dry-run']) throw Error('Indica --dry-run o --confirm');
   if (!!o.at === !!o.now) throw Error('Indica --at <ISO> o --now');
@@ -205,7 +208,7 @@ export function reconcile(job) {
   const yt = rd('youtube-publication.json'), ig = rd('instagram-publication.json'), igq = rd('instagram-schedule.json'), tt = rd('tiktok-publication.json');
   const pubs = {};
   if (yt) { const s = yt.status ?? {}; pubs.youtube = { id: yt.id, url: yt.url, state: s.privacyStatus === 'public' || Date.parse(s.publishAt) <= Date.now() ? 'published' : s.publishAt ? 'scheduled' : 'private', publishAt: s.publishAt }; }
-  if (ig) pubs.instagram = { id: ig.mediaId, state: ig.state === 'published' ? 'published' : ig.state };
+  if (ig) pubs.instagram = { id: ig.mediaId, state: ig.state === 'published' || ig.mediaId ? 'published' : ig.state };   // como cli.mjs: mediaId = publicado
   else if (igq) pubs.instagram = { state: 'queued', at: igq.at };
   if (tt) pubs.tiktok = { state: tt.status?.status === 'PUBLISH_COMPLETE' ? 'published' : 'inbox' };
   job.publications = pubs;
@@ -213,8 +216,21 @@ export function reconcile(job) {
   const done = plats.every(p => ['published', 'inbox'].includes(pubs[p]?.state));
   if (job.state === 'seo' && Object.keys(pubs).length) J.transition(job, 'scheduled', { by: 'reconcile', note: 'ledgers de publicación presentes' });   // ficha atascada tras publicación parcial
   if (job.state === 'scheduled' && done) J.transition(job, 'published', { by: 'reconcile' });
+  const pend = job.stages.publish?.pending;   // intento parcial ya resuelto fuera del runner
+  if (job.stages.publish?.status === 'partial' && pend?.length && pend.every(p => ['published', 'inbox'].includes(pubs[p]?.state))) J.stage(job, 'publish', { status: 'done', errors: {}, pending: [], reconciled: true });
   return job;
 }
+
+// Resumen de lo que reconcile cambia (o cambiaría con dry: trabaja sobre una copia y no escribe nada).
+const snap = j => JSON.stringify([j.state, j.publications, j.stages.publish?.status]);
+export function reconcileReport(job, { dry } = {}) {
+  const from = job.state, before = snap(job), target = dry ? structuredClone(job) : job;
+  reconcile(target);
+  const changed = snap(target) !== before;
+  if (changed && !dry) J.save(target);
+  return { jobId: job.jobId, from, to: target.state, changed, publications: target.publications };
+}
+const fmtPubs = p => Object.entries(p ?? {}).map(([k, v]) => `${k}=${v.state}`).join(' ') || '-';
 
 // Índice derivado: fichas + producciones heredadas (sólo lectura) → studio/index.json y vista para E:\Operaciones.
 function index() {
@@ -245,6 +261,15 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(job.jobId); return job;
   }
   if (cmd === 'index') return index();
+  if (cmd === 'status') {   // fichas y aviso si el ledger y la ficha no coinciden
+    for (const j of J.list()) { const r = reconcileReport(j, { dry: true }); console.log(`${j.jobId}  ${j.state}  ${fmtPubs(j.publications)}${r.changed ? `  ⚠ desalineada: reconcile → ${r.to} (${fmtPubs(r.publications)})` : ''}`); }
+    return;
+  }
+  if (cmd === 'reconcile' && o.all) {
+    const dry = !!(o.dry || o['dry-run']), out = J.list().map(j => reconcileReport(j, { dry }));
+    for (const r of out) console.log(`[${r.jobId}] ${dry ? '(dry) ' : ''}${r.changed ? `${r.from} → ${r.to}` : 'sin cambios (' + r.from + ')'} | ${fmtPubs(r.publications)}`);
+    return out;
+  }
   if (!id) throw Error('Falta jobId');
   const job = J.load(id);
   if (cmd === 'show') { console.log(JSON.stringify(job, null, 1)); return job; }
@@ -252,7 +277,7 @@ export async function main(argv = process.argv.slice(2)) {
   if (cmd === 'advance') return advance(job, { dry: DRY, by });
   if (cmd === 'score') return score(job, kind, o);
   if (cmd === 'publish') return publish(job, { ...o, by });
-  if (cmd === 'reconcile') return stop(reconcile(job), 'reconciliado');
+  if (cmd === 'reconcile') { const dry = !!(o.dry || o['dry-run']), r = reconcileReport(job, { dry }); console.log(`[${r.jobId}] ${dry ? '(dry) ' : ''}${r.changed ? `${r.from} → ${r.to}` : 'sin cambios (' + r.from + ')'} | ${fmtPubs(r.publications)}`); return r; }
   throw Error('Comando desconocido: ' + cmd);
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) main().catch(e => { console.error(e.message); process.exitCode = 1; });
