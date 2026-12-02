@@ -18,6 +18,14 @@ Referencia: «¿Cuántos kilos levantas de verdad en una flexión?» (El Cuerpo 
 - **Un dato «no sabías esto» extra** que el vídeo de referencia no tendría: la segunda capa del mecanismo.
 - **Matiz honesto** cuando el mito es medio cierto. Da más credibilidad y más comentarios.
 
+## Elección de tema y primera frase (datos de Instagram, 2026-12-02)
+
+Fuente: `docs/motor-v2/G5-temas-instagram.md`. Los 4 Reels con más likes (76, 53, 43, 43) parten de una sensación que el espectador ha notado sin querer; los de «qué hace X sustancia» se quedan en 3–8. Es una hipótesis con 11 Reels: se revisa con más datos.
+
+- **Tema:** prioriza fenómenos que el espectador nota en su cuerpo sin querer (espasmos, temblores, ruidos, picores, bostezos, flato, agujetas, rampas, hipo, piel de gallina…). Un tema de «qué hace X sustancia» sólo si se reformula desde la sensación («¿Por qué después del café te tiembla el pulso?»).
+- **Primera frase:** pregunta en segunda persona que describe la sensación, no el mecanismo ni la sustancia.
+- **Control:** compara los likes de Instagram a 24 h con la mediana del canal (~24). YouTube Shorts aún no discrimina.
+
 ## Formato JSON (claude-studio)
 
 Cada `beat` lleva:
