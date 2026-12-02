@@ -1,0 +1,42 @@
+# Antes
+walk
+f0 trunkY=9.4 shL=(180.0,399.4) shR=(420.0,399.4) footL=190.0 footR=183.9 armL=-24
+f1 trunkY=3.5 shL=(180.0,393.5) shR=(420.0,393.5) footL=190.0 footR=163.1 armL=-11
+f2 trunkY=0.7 shL=(180.0,390.7) shR=(420.0,390.7) footL=190.0 footR=151.7 armL=8
+f3 trunkY=1.8 shL=(180.0,391.8) shR=(420.0,391.8) footL=190.0 footR=178.3 armL=22
+f4 trunkY=9.4 shL=(180.0,399.4) shR=(420.0,399.4) footL=183.9 footR=190.0 armL=24
+f5 trunkY=3.5 shL=(180.0,393.5) shR=(420.0,393.5) footL=163.1 footR=190.0 armL=11
+f6 trunkY=0.7 shL=(180.0,390.7) shR=(420.0,390.7) footL=151.7 footR=190.0 armL=-8
+f7 trunkY=1.8 shL=(180.0,391.8) shR=(420.0,391.8) footL=178.3 footR=190.0 armL=-22
+  más bajo fase 0.475 (9.5), más alto fase 0.280 (0.6)
+run
+f0 trunkY=9.6 shL=(180.0,399.6) shR=(420.0,399.6) footL=190.0 footR=127.7 armL=-38
+f1 trunkY=11.5 shL=(180.0,401.5) shR=(420.0,401.5) footL=190.0 footR=105.6 armL=-18
+f2 trunkY=18.0 shL=(180.0,408.0) shR=(420.0,408.0) footL=190.0 footR=165.4 armL=12
+f3 trunkY=7.1 shL=(180.0,397.1) shR=(420.0,397.1) footL=180.4 footR=173.7 armL=36
+f4 trunkY=9.6 shL=(180.0,399.6) shR=(420.0,399.6) footL=127.7 footR=190.0 armL=38
+f5 trunkY=11.5 shL=(180.0,401.5) shR=(420.0,401.5) footL=105.6 footR=190.0 armL=18
+f6 trunkY=18.0 shL=(180.0,408.0) shR=(420.0,408.0) footL=165.4 footR=190.0 armL=-12
+f7 trunkY=7.1 shL=(180.0,397.1) shR=(420.0,397.1) footL=173.7 footR=180.4 armL=-36
+  más bajo fase 0.223 (18.3), más alto fase 0.932 (-1.4)
+# Después
+walk
+f0 trunkY=9.4 shL=(174.3,400.6) shR=(414.3,395.7) footL=190.0 footR=183.9 armL=-24
+f1 trunkY=3.5 shL=(177.3,394.4) shR=(417.3,392.0) footL=190.0 footR=163.1 armL=-11
+f2 trunkY=0.7 shL=(181.9,389.8) shR=(421.9,391.4) footL=190.0 footR=151.7 armL=8
+f3 trunkY=1.8 shL=(185.3,388.4) shR=(425.3,393.1) footL=190.0 footR=178.3 armL=22
+f4 trunkY=9.4 shL=(185.7,395.7) shR=(425.7,400.6) footL=183.9 footR=190.0 armL=24
+f5 trunkY=3.5 shL=(182.7,392.0) shR=(422.7,394.4) footL=163.1 footR=190.0 armL=11
+f6 trunkY=0.7 shL=(178.1,391.4) shR=(418.1,389.8) footL=151.7 footR=190.0 armL=-8
+f7 trunkY=1.8 shL=(174.7,393.1) shR=(414.7,388.4) footL=178.3 footR=190.0 armL=-22
+  más bajo fase 0.475 (9.5), más alto fase 0.280 (0.6)
+run
+f0 trunkY=9.6 shL=(170.5,402.6) shR=(410.5,390.3) footL=190.0 footR=127.7 armL=-38
+f1 trunkY=11.5 shL=(175.5,403.7) shR=(415.5,397.8) footL=190.0 footR=105.6 armL=-18
+f2 trunkY=18.0 shL=(183.1,405.6) shR=(423.1,409.6) footL=190.0 footR=165.4 armL=12
+f3 trunkY=7.1 shL=(188.9,388.6) shR=(428.9,400.1) footL=180.4 footR=173.7 armL=36
+f4 trunkY=9.6 shL=(189.5,390.3) shR=(429.5,402.6) footL=127.7 footR=190.0 armL=38
+f5 trunkY=11.5 shL=(184.5,397.8) shR=(424.5,403.7) footL=105.6 footR=190.0 armL=18
+f6 trunkY=18.0 shL=(176.9,409.6) shR=(416.9,405.6) footL=165.4 footR=190.0 armL=-12
+f7 trunkY=7.1 shL=(171.1,400.1) shR=(411.1,388.6) footL=173.7 footR=180.4 armL=-36
+  más bajo fase 0.223 (18.3), más alto fase 0.432 (-1.4)

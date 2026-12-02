@@ -62,6 +62,10 @@ leftElbowFlex?: number;
 rightElbowFlex?: number;
 /** Bajada de la cadera en px del SVG (+ abajo): con la pierna de apoyo escorzada mantiene su pie en el suelo. */
 hipDrop?: number;
+/** Cintura escapular (px del SVG): elevación de cada hombro (+ arriba) y desplazamiento lateral de ambos (+ a la derecha). */
+leftShoulderLift?: number;
+rightShoulderLift?: number;
+shoulderShift?: number;
 };
 
 const SHADE = "#2b1d5c";   // sombra fría (violeta) mezclada al 30 %: el segundo tono
@@ -99,6 +103,9 @@ rightArmSwing = 0,
 leftElbowFlex = 0,
 rightElbowFlex = 0,
 hipDrop = 0,
+leftShoulderLift = 0,
+rightShoulderLift = 0,
+shoulderShift = 0,
 }) => {
   const fore = (deg: number) => Math.cos((deg * Math.PI) / 180);
   const muscle = Math.max(0, Math.min(1, appearance.upperBodyMuscularity ?? appearance.muscularity ?? 0));
@@ -158,7 +165,9 @@ hipDrop = 0,
   const shoulder = 48 * muscle;
   const chest = 28 * muscle;
   const waist = 24 * muscle;
-  const shirt = muscle === 0 ? "M 210 340 L 150 375 L 185 440 L 225 410 L 200 560 L 400 560 L 375 410 L 415 440 L 450 375 L 390 340 Z" : `M ${210-shoulder*.6} 340 Q ${170-shoulder} 345 ${150-shoulder} 375 L ${185-shoulder} 440 L ${225-chest} 410 Q ${215-chest} 470 ${200+waist} 560 L ${400-waist} 560 Q ${385+chest} 470 ${375+chest} 410 L ${415+shoulder} 440 L ${450+shoulder} 375 Q ${430+shoulder} 345 ${390+shoulder*.6} 340 Z`;
+  // Los hombros de la camiseta siguen a la cintura escapular (manga entera; el cuello, a medias); la cintura no se mueve.
+  const [lx, ly, rx, ry, nx] = [shoulderShift, -leftShoulderLift, shoulderShift, -rightShoulderLift, shoulderShift / 2];
+  const shirt = muscle === 0 ? `M ${210+nx} ${340+ly/2} L ${150+lx} ${375+ly} L ${185+lx} ${440+ly} L 225 410 L 200 560 L 400 560 L 375 410 L ${415+rx} ${440+ry} L ${450+rx} ${375+ry} L ${390+nx} ${340+ry/2} Z` : `M ${210-shoulder*.6+nx} ${340+ly/2} Q ${170-shoulder+lx} ${345+ly} ${150-shoulder+lx} ${375+ly} L ${185-shoulder+lx} ${440+ly} L ${225-chest} 410 Q ${215-chest} 470 ${200+waist} 560 L ${400-waist} 560 Q ${385+chest} 470 ${375+chest} 410 L ${415+shoulder+rx} ${440+ry} L ${450+shoulder+rx} ${375+ry} Q ${430+shoulder+rx} ${345+ry} ${390+shoulder*.6+nx} ${340+ry/2} Z`;
   const shorts = `M ${205+waist} 560 L ${395-waist} 560 L ${420+12*legs} 670 L 320 690 L 300 610 L 280 690 L ${180-12*legs} 670 Z`;
 
   const hair = appearance.hairStyle === "short"
@@ -422,7 +431,7 @@ hipDrop = 0,
   return (
     <g
       key={side}
-      transform={`translate(${300 + side * (120 + 38 * muscle)} 390)
+      transform={`translate(${300 + side * (120 + 38 * muscle) + shoulderShift} ${390 - (side === -1 ? leftShoulderLift : rightShoulderLift)})
         rotate(${armAngle})`}
     >
       {/* Brazo superior */}

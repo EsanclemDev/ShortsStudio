@@ -99,6 +99,8 @@ export const getCharacterPose = (
         ...pose,
         ...g,
         headTilt: Math.sin((2 * Math.PI * time) / (run ? RUN : WALK).period) * 1.5,
+        // Respiración acoplada a la zancada (una por ciclo, 2 pasos por respiración): el ciclo cierra exacto también en escala.
+        scale: 1 + Math.sin((2 * Math.PI * time) / (run ? RUN : WALK).period) * 0.008,
         mouthOpen: run ? 0.6 : pose.mouthOpen,
         offsetY: 0,
         rotation: 0,
