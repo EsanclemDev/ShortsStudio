@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cartoonRig,realisticLegPass,realisticLegs,realisticBenchGap,realisticTrunkLow,realisticDepth,realisticBackAt,realisticSeatTop,realisticBackGap,realisticLieSupport,realisticPelvisLow,realisticThighRoot,postureWeight,LIMB_R} from '../../src/engine/characters/CartoonCharacter3D';
+import {cartoonRig,realisticLegPass,realisticLegs,realisticBenchGap,realisticTrunkLow,realisticDepth,realisticBackAt,realisticSeatTop,realisticBackGap,realisticLieSupport,realisticPelvisLow,realisticThighRoot,postureWeight,LIMB_R,BED_HALF_WIDTH} from '../../src/engine/characters/CartoonCharacter3D';
 import {REALISTIC_LEG_SCALE,bodyLook} from '../../src/engine/characters/Appearance';
 import {soleBottom,SOLE_DROP} from '../../src/engine/characters/RealisticShoe';
 import {seatPose,upperToLocal,BENCH_TOP,headCenterY,LIE_HEIGHT,PIVOT,POSTURES,BODY_LANDMARKS,type Posture} from '../../src/engine/characters/BodyPosture';
@@ -171,4 +171,24 @@ for(const m of [0,.8,1]){
     assert.ok(Math.abs(Math.min(pelvisAt(lk,r,x),th)-top)<.005,`${tag}: glúteos sobre el asiento (hueco ${(Math.min(pelvisAt(lk,r,x),th)-top).toFixed(3)})`);}}}
  // El cartoon no pasa por el apoyo realista.
  for(const posture of ['sit','seatedForwardFold','lie'] as const){const q={posture,postureFrom:'stand' as const},r=cartoonRig(q,{t:3,ts:3,sceneT:3}),x=realisticLegPass(r,q);assert.equal(x.pose,r.pose);assert.equal(x.legLift,0);}}
+// Cama desde el frame 0: si la escena se tumba (de pie → tumbado o al revés) la cama realista existe en todos los frames y el cuerpo
+// de pie espera a su lado (bedside) con el mismo apoyo en el suelo; ninguna pierna atraviesa el colchón; tumbado, bedside = 0.
+// Sin tumbarse nunca, con seat:false o en cartoon no hay cama ni desplazamiento.
+{const re={realism:'realistic' as const},kRb=LIMB_R*look.limb*look.thigh*.78;
+ for(const [posture,postureFrom] of [['lie','stand'],['stand','lie']] as const){const q={posture,postureFrom,appearance:re};
+  for(let f=0;f<=90;f++){const s=f/30,r=cartoonRig(q,{t:s,ts:s,sceneT:s}),x=realisticLegPass(r,q),tag=`${postureFrom}→${posture} t=${s.toFixed(2)}`;
+   assert.ok(x.bed,`${tag}: cama presente`);const lieK=posture==='lie'?r.settle:1-r.settle;
+   // Fuera de la cama (lieK < 0,85; el último tramo es el apoyo tumbado de siempre) ninguna pierna se mete en el colchón.
+   if(lieK<.85)for(const l of x.pose.legs)for(const [pt,rr] of [[l.knee,kRb],[l.ankle,kRb*2/3],[l.toe,.05]] as const){const low=pt[1]+x.legLift-rr,lat=BED_HALF_WIDTH+rr-(pt[0]+x.bedside);
+    assert.ok(!(low<LIE_HEIGHT-.02&&lat>.02),`${tag}: pierna dentro del colchón (${(LIE_HEIGHT-low).toFixed(3)}, ${lat.toFixed(3)})`);}
+   if(lieK>=.9)assert.equal(x.bedside,0,`${tag}: tumbado sobre la cama`);
+   if(lieK<=.6){assert.ok(x.bedside>BED_HALF_WIDTH,`${tag}: de pie junto a la cama`);
+    const st={posture:'stand' as const,appearance:re},y=realisticLegPass(cartoonRig(st,{t:s,ts:s,sceneT:s}),st);
+    if(r.settle===0||r.settle===1)assert.ok(Math.abs(x.legLift-y.legLift)<1e-9&&x.supportK===0,`${tag}: mismo apoyo que de pie`);}}}
+ const st={posture:'stand' as const,appearance:re},y=realisticLegPass(cartoonRig(st,{t:0,ts:0,sceneT:0}),st);
+ assert.ok(!y.bed&&y.bedside===0,'sin tumbarse: sin cama');
+ const off={posture:'lie' as const,postureFrom:'stand' as const,appearance:re,seat:false},z=realisticLegPass(cartoonRig(off,{t:0,ts:0,sceneT:0}),off);
+ assert.equal(z.bedside,0,'seat:false: la escena trae su propia cama');
+ const c={posture:'lie' as const,postureFrom:'stand' as const},w=realisticLegPass(cartoonRig(c,{t:0,ts:0,sceneT:0}),c);
+ assert.ok(!w.bed&&w.bedside===0,'cartoon sin cama');}
 console.log('realistic-poses-smoke OK');

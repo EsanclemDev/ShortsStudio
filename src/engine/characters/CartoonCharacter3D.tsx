@@ -289,7 +289,7 @@ const floorSeated=(x:string)=>x==='seatedForwardFold';
  * The realistic leg pass of a rig frame, shared by the renderer and the smokes: which support carries the body (bench, bed when lying,
  * the floor under the pelvis when seated on it) and the resulting lifted legs. The cartoon (K = 1) returns the rig unchanged. Pure.
  */
-export function realisticLegPass(r:{pose:BodyPose,groundK:number,settle:number,look:BodyLook,lift?:{bench?:boolean},pelvis?:{lean:number,rise:number}},p:Pick<RigInput,'posture'|'postureFrom'|'lieHeight'|'appearance'>){
+export function realisticLegPass(r:{pose:BodyPose,groundK:number,settle:number,look:BodyLook,lift?:{bench?:boolean},pelvis?:{lean:number,rise:number}},p:Pick<RigInput,'posture'|'postureFrom'|'lieHeight'|'appearance'|'seat'>){
  const {look,lift}=r,posture=p.posture??'stand',K=look.realistic?REALISTIC_LEG_SCALE:1,lieH=p.lieHeight??LIE_HEIGHT;
  const floorK=postureWeight(floorSeated,posture,p.postureFrom,r.settle);
  // The floor takes the pelvis only once the knees have passed (last quarter of sitting down, first of getting up): no drop through a kneel.
@@ -303,8 +303,14 @@ export function realisticLegPass(r:{pose:BodyPose,groundK:number,settle:number,l
  let out=realisticLegs(r.pose,K,r.groundK,supportK,kR,gap,bed?lieH:floor?0:undefined);
  // Sitting down on the floor: the body never sinks a knee, shin or sole below the floor on its way down (the swung legs move with the lift, so re-check).
  for(let k=0,g=gap;floor&&supportK>0&&k<4;k++){const low=Math.min(...out.pose.legs.map(l=>Math.min(l.knee[1]-kR,l.ankle[1]-kR*2/3,soleY(l))))+out.legLift;if(low>-1e-3)break;g+=low/supportK;out=realisticLegs(r.pose,K,r.groundK,supportK,kR,g,0);}
- return {...out,supportK,bed};
+ // The bed stands from frame 0 whenever the body lies in the scene: off the bed the realistic body stands beside it (bedside, lateral
+ // shift in character units, its floor support unchanged) and moves onto it only once its legs swing up over the mattress (lying 65→90 %).
+ const lieK=posture==='lie'?r.settle:p.postureFrom==='lie'?1-r.settle:1;
+ const bedside=bed&&p.seat!==false?(BED_HALF_WIDTH+Math.max(...r.pose.legs.map(l=>Math.abs(l.hip[0])))+kR+.06)*(1-smooth((lieK-.65)/.25)):0;
+ return {...out,supportK,bed,bedside};
 }
+/** Half width of the realistic procedural bed (base box 1.38 wide). */
+export const BED_HALF_WIDTH=.69;
 // No wall-clock animations: all geometry and acting depend on the exact render frame.
 export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,locomotion,skeleton,impactWave,painHighlight,workout})=>{
  const frame=useCurrentFrame(),{fps}=useVideoConfig(),appear=useEntityAppearFrame();
@@ -312,7 +318,9 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const {t,sceneT}=clock;
  const {pose:rigPose,upper,pelvis,arms,bounce,legSwing,groundK,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
  const K=look.realistic?REALISTIC_LEG_SCALE:1,lieH=lieHeight??LIE_HEIGHT;
- const {pose,legLift,supportK,bed}=realisticLegPass({pose:rigPose,groundK,settle,look,lift,pelvis},{posture,postureFrom,lieHeight,appearance}),stairs=rigPose.stairs;
+ const {pose,legLift,bed,bedside}=realisticLegPass({pose:rigPose,groundK,settle,look,lift,pelvis},{posture,postureFrom,lieHeight,appearance,seat}),stairs=rigPose.stairs;
+ // Beside the bed on the camera side when seen in profile (local +x turns to world -z·sin(facing)).
+ const sideX=bedside*(Math.sin(facing)>0?-1:1);
  const laugh=mood==='laugh',smile=mood==='happy'||laugh,wide=mood==='surprised',confused=mood==='confused';
  // Lying at rest before a startle the eyes stay closed (asleep); the startle opens them.
  const asleep=lying&&startleK<.05&&(startleAt===undefined||clock.sceneT<startleAt)&&!expression;
@@ -351,7 +359,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const drawMuscle=(m:typeof shown[number],base?:V3)=><RigMuscle3D key={m.k+':'+m.f.group+':'+m.f.sign+':'+m.f.part} frame={m.f as MuscleFrame} base={base} color={m.color} activation={m.activation} visibility={m.visibility*opacity} xray={m.xray} order={shown.indexOf(m)}/>;
  return <group position={position} scale={size/3.4} rotation={[0,facing+(handTarget||bodyTouch||lying||loco||lift||stretchK>0?0:Math.sin(t*1.5)*.035),0]}>
   {loco&&locomotion?.ground!==false&&locomotion?.travel!=='forward'&&<GaitGround shift={loco.groundShift} opacity={opacity}/>}
-  <group position={[0,bounce+legLift,loco?.travel??0]}>
+  <group position={[sideX,bounce+legLift,loco?.travel??0]}>
   {loco&&<GaitGuides loco={loco} hipLine={!!locomotion?.guides?.hipLine} contact={!!locomotion?.guides?.contact} opacity={opacity}/>}
   {stairs&&K!==1&&(()=>{const hip=rigPose.legs[0].hip,z0=rigPose.legs[0].ankle[2],rise=K*STAIR.rise,floor=-(bounce+legLift);
    // step j: top at floor+rise·(j−u); its tread is centred under the foot that stands on it (a little ahead, toward the toe)
@@ -465,8 +473,8 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    {[-1,1].map(e=><mesh key={e} position={[0,(BENCH.top-.12)/2,e*(BENCH.zFront-BENCH.zBack)*.38]}><boxGeometry args={[.12,BENCH.top-.12,.12]}/>{mat('#3f4756')}</mesh>)}
   </group>}
   {/* Realistic bed (seat:false when the scene brings its own): mattress top at lieHeight, base on the floor, pillow up to the head.
-     The body lies down in place, so the bed fades in with the lying weight instead of cutting through the standing legs. */}
-  {bed&&seat&&supportK>.01&&(()=>{const m=Math.min(.2,lieH),len=bed.zFeet-bed.zHead,zc=(bed.zFeet+bed.zHead)/2,a=opacity*supportK;return <group position={[0,-legLift,0]}>
+     It is there from frame 0 at full opacity whenever the body lies in the scene; the standing body waits beside it (sideX). */}
+  {bed&&seat&&(()=>{const m=Math.min(.2,lieH),len=bed.zFeet-bed.zHead,zc=(bed.zFeet+bed.zHead)/2,a=opacity;return <group position={[-sideX,-legLift,0]}>
    {m>.02&&<mesh position={[0,lieH-m/2,zc]} receiveShadow><boxGeometry args={[1.3,m,len]}/>{mat('#e8e4dc',a)}</mesh>}
    {lieH-m>.01&&<mesh position={[0,(lieH-m)/2,zc]} receiveShadow castShadow><boxGeometry args={[1.38,lieH-m,len+.06]}/>{mat(seatColor,a)}</mesh>}
    {bed.pillow>.02&&<mesh position={[0,lieH+bed.pillow/2-.015,bed.headZ]} scale={[.36,bed.pillow/2+.015,.22]}><sphereGeometry args={[1,28,16]}/>{mat('#f6f3ec',a)}</mesh>}
