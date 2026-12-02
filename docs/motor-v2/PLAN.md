@@ -118,7 +118,7 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [B] Hombros encogidos al correr en 2D (en `Character.tsx`).
   - [G1] Probar `yt-analytics.ts` con datos reales en la siguiente ejecución del director (sólo lectura).
 
-### Estado tras la iteración 28 (2026-12-02 14:25)
+### Estado tras la iteración 28 (2026-12-02 13:51)
 - Hecho: CTA con caja de 84 px (G4), cintura escapular 2D con bucle exacto (G0), wow 2D sin abrir el plano y ARM_2D actualizado (G7), pendiente 7 (translucidez de órganos), pendiente 8 (realista sentado en el suelo; silla, sentadilla y cama ya estaban bien). La lista PENDIENTES 1–8 queda completa.
 - Siguientes (propuestos):
   - [A] Cama presente desde el frame 0 al pasar de pie a tumbado (hoy entra con un fundido).

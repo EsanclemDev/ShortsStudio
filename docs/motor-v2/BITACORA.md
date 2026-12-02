@@ -530,7 +530,7 @@
 2. Medida y fiabilidad: métricas de retención y compartidos a 1/24/72 h, GOP de 2 s y reanudación automática de Instagram.
 3. Siguiente: el plano wow en 2D más cerrado (órgano al lado sin abrir el plano), una caja o un tamaño mayor para el texto del CTA y acortar los hooks de los guiones a menos de 1,5 s.
 
-## 2026-12-02 13:09–14:25 · Iteración 28 (fuera de franja: G4, G0, G7 2D, pendientes 7 y 8)
+## 2026-12-02 13:09–13:51 · Iteración 28 (fuera de franja: G4, G0, G7 2D, pendientes 7 y 8)
 - Sin renders activos al empezar; LOCK escrito y borrado. Cinco commits; al final, con todo junto: check-desktop 496/496 (11,5 s), tsc OK (11,9 s), tools/check.mjs 60/60 (15,4 s). QA objetiva 40/40 en tripa 3D, hipo 3D, escaleras 2D, caminata 2D y caminata cinematic.
 - **G4** (`a39c04f`): la entidad `text` admite un `box` opcional, que dibuja una caja oscura con borde de color. Sin `box` se ve igual que antes. El CTA sube de 64 a 84 px, lleva caja amarilla y `ctaBand` cuenta el relleno. Capturas en `capturas/38-cta-legible/`.
 - **G0** (`e07feaa`): cintura escapular 2D viva. El hombro adelantado se protrae y sube, y el de atrás se retrae (contra-rotación respecto a la pelvis). Diferencia de altura entre hombros: de 0 a 4,9 px al caminar y de 0 a 12,3 px al correr. `RUN.period` pasa a 2/3 s, que son 20/40 frames exactos, y la respiración va ligada a la zancada: el bucle cierra exacto. El rebote ya cumplía las fases y ahora lo vigila el smoke. Capturas en `capturas/40-hombros-carrera-2d/`.
