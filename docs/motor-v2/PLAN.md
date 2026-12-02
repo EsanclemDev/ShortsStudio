@@ -87,3 +87,9 @@ Prioridad por impacto visual (reordénala si las capturas dicen otra cosa):
 - **G0 hecho (primera pasada):** caminar y correr del muñeco 2D con marcha frontal (`src/engine/animations/frontalGait.ts`): flexión sagital escorzada, pie de apoyo fijo, vuelo al correr, brazos en oposición, sin tijera lateral ni ladeo. Smoke `frontal-gait-smoke`.
 - Pendiente de G0: braceo al caminar todavía poco visible de frente; inclinación del tronco al correr no se ve en vista frontal (haría falta vista de 3/4 o perfil del muñeco 2D); recalcular `ARM_2D.walk/run` de `build.mjs` (hoy conservador: brazos más cerca del cuerpo que la tabla).
 - Siguiente: G1 (métricas de retención/compartidos en `tools/studio/metrics.mjs`), G2 (hook visual desde el frame 0).
+
+### Estado tras la iteración 23 (2026-12-02, franja del director: sólo revisión)
+- Siguientes:
+  - [G6] `tools/claude-studio/render.mjs`: `-g 60 -keyint_min 60 -sc_threshold 0` (GOP cerrado de 2 s) y `-r 30` explícito; comprobar con ffprobe que los keyframes caen cada 2 s.
+  - [G6/C] Publicación IG en el runner: ante `ProcessingFailedError` en la subida, sondear el contenedor (`status_code`) hasta 15 min y llamar a `resume` si queda FINISHED; registrar el éxito parcial (YouTube publicado, IG pendiente) para que la ficha no quede en `seo`/`scheduled` con `upload_failed` (fallos repetidos del DIRECTOR_LOG del 01-12).
+  - [G1] métricas de retención/compartidos a 1/24/72 h; [G2] hook visual desde el frame 0.

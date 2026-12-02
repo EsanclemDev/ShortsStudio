@@ -478,3 +478,12 @@
 1. Caminar y correr 2D ya no patinan ni hacen tijera: pie de apoyo fijo, rodilla que sube en el balanceo, bote en la fase correcta y vuelo al correr.
 2. Capacidad general con smoke; sin cambios en 3D ni en la app.
 3. Siguiente: braceo más legible y vista 3/4 del muñeco 2D para la inclinación; luego G1 y G2.
+
+## 2026-12-02 10:15 · Iteración 23 (franja del director 10:00–11:30: sólo medición y revisión)
+- Sin cambios de código: la publicación de las 11:00 está en curso de preparación. No había render activo ni LOCK.
+- **Árbol sucio ajeno**: `EditorialChips.tsx` (`figureFontSize`), `tools/studio/run.mjs` (outDir `-2d` y render con esa carpeta), `tools/check.mjs` (+`figure-fit-smoke`), `desktop/studio-runner-cache.test.cjs` y `tools/ai/figure-fit-smoke.ts` sin seguimiento. Son del director (franja de la tarde del 01-12, ya verificados por él: check.mjs 59/59). No se tocan ni se hace commit de ellos aquí; conviene que el director los confirme para no mezclarlos con commits del motor.
+- **G6 (medida)**: los dos últimos mp4 tienen el mismo encode (H.264 High L4.0, 1080×1920, 30/1 fps, yuv420p, AAC 48 kHz estéreo 128k, faststart, ~2,9 Mb/s). `proteina-cuanta-sirve` falló en IG (contenedor IN_PROGRESS >13 min) y `caminata-japonesa-2d` falló en la subida pero el contenedor quedó FINISHED y se publicó con `resume`. Conclusión: el encode no explica el fallo; es procesamiento intermitente de Meta. Único hallazgo de encode: GOP de hasta 8,3 s (keyint 250 por defecto de x264); Meta recomienda GOP cerrado de 2–5 s.
+- **Resumen:**
+  1. Ventana del director: sólo revisión; nada roto ni cambiado en el motor.
+  2. G6: encode correcto; el fallo de IG es intermitente y el arreglo útil es de flujo (sondear contenedor y `resume` automático) más GOP de 2 s.
+  3. Siguiente iteración (fuera de franja): G6 en código, luego G1 y G2.
