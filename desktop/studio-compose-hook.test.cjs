@@ -232,3 +232,24 @@ test('G7: en 16:9 no hay momento wow', async () => {
   assert.strictEqual(wowScene(s), -1);
   assert.ok(!(await run(s)).scenes.some(pulsed));
 });
+
+test('G3: con bucle, el último plano usa el acento (entorno y luz) de la escena 1; con loop:false no', async () => {
+  const s = script({ organ: 'heart' }, { estilo: '3d' });
+  const v = await run(s);
+  assert.strictEqual(v.scenes.at(-1).accent, v.scenes[0].accent);
+  assert.notStrictEqual(v.scenes[1].accent, v.scenes[0].accent, 'las escenas intermedias siguen alternando');
+  const nl = await run({ ...s, loop: false });
+  assert.notStrictEqual(nl.scenes.at(-1).accent, nl.scenes[0].accent);
+});
+
+for (const estilo of ['3d', '2d']) test(`G3 ${estilo}: el órgano del frame 0 vuelve con fundido al final del último plano`, async () => {
+  const v = await run(script({ organ: 'heart' }, { estilo })), s1 = v.scenes[0], last = v.scenes.at(-1), d = last.end - last.start;
+  const o = s1.entities.find(e => e.type === 'anatomy'), back = last.entities.find(e => e.id === o.id + '-loop');
+  assert.ok(back, 'órgano de vuelta');
+  assert.strictEqual(back.props.type, o.props.type);
+  const op = back.tracks.find(t => t.property === 'opacity').keyframes;
+  assert.ok(back.start >= d - 0.61 && back.start < d && op[0].value === 0 && op.at(-1).value === (o.props.opacity ?? 1));
+  assert.ok(Math.abs(back.start + op.at(-1).time - d) < 1e-6, 'opaco en el último frame');
+  const nl = await run({ ...script({ organ: 'heart' }, { estilo }), loop: false });
+  assert.ok(!nl.scenes.at(-1).entities.some(e => e.id.endsWith('-loop')));
+});

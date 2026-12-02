@@ -86,8 +86,11 @@ export async function advance(job, { dry, by, run = sh }) {
       J.transition(job, 'direction', { by }); continue;
     }
     if (st === 'direction') {
-      if (job.stages.voice?.status !== 'done' || !fs.existsSync(path.join(P.out, 'props.json'))) run(process.execPath, ['tools/claude-studio/build.mjs', job.script], { dry });
-      J.stage(job, 'direction', { status: 'done', output: path.join(job.outDir, 'props.json'), fingerprint: fileHash(path.join(P.out, 'props.json')) });
+      // huella de entradas: si cambian guion/código de composición/voz se rehacen las props (fichas sin huella: sólo se guarda). Sin voz en caché build.mjs gastaría voz: no se relanza.
+      const inputs = keyOf(fileHash(P.script), fileHash(path.join(ROOT, 'tools/claude-studio/build.mjs')), fileHash(path.join(P.audio, 'voice.mp3'))), prev = job.stages.direction?.inputs;
+      const stale = prev ? prev !== inputs && voiceCached(job).cached : false;
+      if (job.stages.voice?.status !== 'done' || !fs.existsSync(path.join(P.out, 'props.json')) || stale) run(process.execPath, ['tools/claude-studio/build.mjs', job.script], { dry });
+      J.stage(job, 'direction', { status: 'done', inputs, output: path.join(job.outDir, 'props.json'), fingerprint: fileHash(path.join(P.out, 'props.json')) });
       J.transition(job, 'visual_qa', { by });
       const vcKey = keyOf('vc', fileHash(path.join(P.out, 'props.json')), fileHash(path.join(ROOT, 'tools/ai/visual-check.mjs')), codeFp());
       let vcName = 'vc-' + new Date().toISOString().replace(/[:.]/g, '-');   // visual-check no reutiliza carpetas; una por intento

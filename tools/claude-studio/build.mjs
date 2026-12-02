@@ -277,6 +277,7 @@ const ctaLines = (text, width) => { const max = Math.floor(width / (0.6 * CTA_FO
 const camKeys = (c, p) => c.tracks?.find(t => t.property === p)?.keyframes ?? [{ time: 0, value: p === 'position' ? c.position : c.lookAt }];
 const REST = 0.35;   // = ACTION_BLEND_SECONDS (PropertyResolver.ts): el brazo llega a reposo justo cuando empieza la vuelta
 export function loopBack(first, last) {
+  last.accent = first.accent;   // G3: el entorno y la luz del último plano empalman con el frame 0 (con ACCENT[i % n] el fondo cambiaba de color en el bucle)
   let pose = ['position', 'lookAt'].map(p => sampleKeys(camKeys(first.camera, p), 0));
   const d = (Math.round(last.end * 1000) - Math.round(last.start * 1000)) / 1000, t0 = T(Math.max(0, d - 0.6));
   const probe = { ...last, camera: { ...last.camera, position: pose[0], lookAt: pose[1], tracks: [] } };
@@ -309,6 +310,13 @@ export function loopBack(first, last) {
     if (!ex) c1.tracks.push(ex = { property: 'expression', keyframes: [{ time: 0, value: c1.props.expression }] });
     if (ex.keyframes.at(-1).value !== e0) ex.keyframes = [...ex.keyframes.filter(f => f.time < tk), { time: tk, value: e0, easing: 'step' }];
   }
+  // Órgano: el del frame 0 de la escena 1 vuelve con un fundido en los últimos 0,6 s (misma postura y sin órgano propio), quieto en su pose de t=0
+  const posture = c => c && JSON.stringify([c.props.posture, c.props.postureCycle, c.props.position]);
+  if (!last.entities.some(e => e.type === 'anatomy') && posture(c0) === posture(c1))
+    for (const o of first.entities.filter(e => e.type === 'anatomy' && e.start === 0))
+      last.entities.push({ ...o, id: o.id + '-loop', start: t0, props: { ...o.props, opacity: 0 },
+        tracks: [...(o.tracks ?? []).filter(t => t.property !== 'opacity').map(t => ({ property: t.property, keyframes: [{ time: 0, value: sampleKeys(t.keyframes, 0) }] })),
+          { property: 'opacity', keyframes: [{ time: 0, value: 0 }, { time: T(d - t0), value: o.props.opacity ?? 1, easing: 'easeInOut' }] }] });
   return !fix;
 }
 
