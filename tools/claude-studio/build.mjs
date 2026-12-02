@@ -313,10 +313,13 @@ export function loopBack(first, last) {
   }
   // Órgano: el del frame 0 de la escena 1 vuelve con un fundido en los últimos 0,6 s (misma postura y sin órgano propio), quieto en su pose de t=0
   const posture = c => c && JSON.stringify([c.props.posture, c.props.postureCycle, c.props.position]);
+  // si el cuerpo mira a otro lado (caminar en 3/4), el órgano gira con él alrededor de la raíz para seguir sobre el torso
+  const f = (c1?.props?.facing ?? 0) - (c0?.props?.facing ?? 0), r = c1?.props?.position ?? [0, 0, 0];
+  const turn = p => !f ? p : [(p[0] - r[0]) * Math.cos(f) + (p[2] - r[2]) * Math.sin(f) + r[0], p[1], -(p[0] - r[0]) * Math.sin(f) + (p[2] - r[2]) * Math.cos(f) + r[2]];
   if (!last.entities.some(e => e.type === 'anatomy') && posture(c0) === posture(c1))
     for (const o of first.entities.filter(e => e.type === 'anatomy' && e.start === 0))
-      last.entities.push({ ...o, id: o.id + '-loop', start: t0, props: { ...o.props, opacity: 0 },
-        tracks: [...(o.tracks ?? []).filter(t => t.property !== 'opacity').map(t => ({ property: t.property, keyframes: [{ time: 0, value: sampleKeys(t.keyframes, 0) }] })),
+      last.entities.push({ ...o, id: o.id + '-loop', start: t0, props: { ...o.props, opacity: 0, ...(f ? { position: turn(o.props.position), rotation: [0, (o.props.rotation?.[1] ?? 0) + f, 0] } : {}) },
+        tracks: [...(o.tracks ?? []).filter(t => t.property !== 'opacity').map(t => ({ property: t.property, keyframes: [{ time: 0, value: t.property === 'position' ? turn(sampleKeys(t.keyframes, 0)) : sampleKeys(t.keyframes, 0) }] })),
           { property: 'opacity', keyframes: [{ time: 0, value: 0 }, { time: T(d - t0), value: o.props.opacity ?? 1, easing: 'easeInOut' }] }] });
   return !fix;
 }
@@ -362,9 +365,12 @@ export function compose(script, words, audioBase) {
     const moving = ['climb', 'run', 'walk'].includes(action);
     const sustained = moving || ['bicepsCurl', 'bicepsCurlFatigue'].includes(action);   // las repeticiones no se cortan a mitad de beat: si alterna con reposo, el gesto no se lee
     const act2d = a => ['reach', 'tickle', 'selfTickle', 'laugh', 'think', 'explain', 'point'].includes(a) ? (off ? 'idle' : 'talk') : a;   // en 2D la mano que señala se lee como otro gesto
-    // de frente, el paso alto se acorta y no se lee: tres cuartos de perfil, salvo con órganos (se colocan de frente)
-    // al subir, el personaje realista sube escalones que ascienden hacia donde mira: casi de perfil para que no le tapen los pies
-    const facing = moving && !b.organ ? (action === 'climb' ? 1.3 : 0.7) * (i % 2 ? -1 : 1) : 0;
+    // de frente, la zancada va en profundidad y no se lee (medido: movimiento 1,8–3,1): tres cuartos (0,5 rad) hacia el lado libre del encuadre
+    // (vertical: la izquierda, la derecha la tapan los botones; 16:9: a la derecha, el personaje va en el tercio izquierdo). Los órganos giran con él.
+    // al subir, el personaje realista sube escalones que ascienden hacia donde mira: casi de perfil para que no le tapen los pies (sin órganos)
+    const free = long ? 1 : Math.sign(L.covered.left - L.covered.right) || (i % 2 ? -1 : 1);
+    const facing = flat ? 0 : action === 'climb' ? (b.organ ? 0 : 1.3 * (i % 2 ? -1 : 1)) : moving ? 0.5 * free : 0;
+    const rotY = ([x, y, z]) => [x * Math.cos(facing) + z * Math.sin(facing), y, -x * Math.sin(facing) + z * Math.cos(facing)];   // = spatial.actorAt: giro alrededor de la raíz del personaje
     const presenter = flat ? {
       id: 'presenter', type: 'character', start: 0,
       props: { visualStyle: 'cartoon2d', action: act2d(action), ...(EXPRESSION[b.expression] ? { expression: EXPRESSION[b.expression] } : {}), size: SIZE, position: [0, 0, 0], appearance: { lineStyle: 'clean' } },   // 2D profesional: línea limpia, sombra en 2 tonos y squash & stretch
@@ -416,7 +422,8 @@ export function compose(script, words, audioBase) {
       // primer plano del órgano sobre el torso; el sujeto queda en la mitad superior, libre de la franja de subtítulos
       // el protagonista es el último órgano; centro y alto en coordenadas de cámara (antes de LIFT/FLAT_DY, que se suman a la cámara después)
       const o = organs.at(-1), pl = entities.at(-1).props, [mn, mx] = BOUNDS[o];
-      const center = mx.map((n, k) => pl.position[k] + (n + mn[k]) / 2 * pl.scale + (flat ? (k === 1 ? -FLAT_DY : 0) : (k === 1 ? ORGAN_DY : k === 0 ? ORGAN_DX : 0)));
+      const center = rotY(mx.map((n, k) => pl.position[k] + (n + mn[k]) / 2 * pl.scale)).map((v, k) => v + (flat ? (k === 1 ? -FLAT_DY : 0) : (k === 1 ? ORGAN_DY : k === 0 ? ORGAN_DX : 0)));
+      if (facing) for (const e of entities) if (e.type === 'anatomy') Object.assign(e.props, { position: rotY(e.props.position), rotation: [0, facing, 0] });   // sobre el torso girado
       const w = words.find(x => x.startMs / 1000 >= start && x.startMs / 1000 < end && ORGAN_WORD[o]?.test(tokens(x.text)[0] ?? ''));
       const wide = [side * 0.22, 2.5 + dy, 5.4], wideLook = [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], fig = wow && entities.find(e => e.type === 'figureCallout'), at = fig ? fig.start : w ? w.startMs / 1000 - start : d * 0.3, topFrac = Math.max(ctaBand, b.figure ? (flat && !long ? figureBand(L, b.figure.label) : 0.27) : 0.12), top2D = b.figure && !long ? FACE_2D.hairTop : FACE_2D.top;   // 2D con cifra: el pelo queda bajo la caja y su rótulo
       if (flat && !long && b.figure) { const k = bandLift([[wide, wideLook]], FACE_2D.hairTop, topFrac); wide[1] += k; wideLook[1] += k; }   // también el plano de partida
