@@ -111,4 +111,8 @@ test('realistic standing actor is taller (legs ×1.45) and gestures stay in fram
  // Plano general: nada que corregir; plano detalle (closeUp): no se toca.
  assert.equal(camera.keepGestures(scene({mode:'static',position:[0,2,9],lookAt:[0,1.8,0]},[presenter])),null);
  assert.equal(camera.keepGestures(scene({...tight,mode:'closeUp'},[presenter])),null);
+ // Pista de lookAt constante (= lookAt estático) no bloquea la regla y se desplaza con la cámara; una pista que varía sí la bloquea.
+ const constLook=scene({...tight,tracks:[...tight.tracks,{property:'lookAt',keyframes:[{time:0,value:[0,2.74,0]}]}]},[presenter]),r2=camera.keepGestures(constLook);
+ assert.equal(r2.code,'GESTURE_FRAMED');assert.deepEqual(constLook.camera.tracks[1].keyframes[0].value,constLook.camera.lookAt);
+ assert.equal(camera.keepGestures(scene({...tight,tracks:[...tight.tracks,{property:'lookAt',keyframes:[{time:0,value:[0,2.74,0]},{time:3,value:[0,2,0]}]}]},[presenter])),null);
 });

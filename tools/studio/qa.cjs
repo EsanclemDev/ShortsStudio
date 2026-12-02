@@ -15,7 +15,7 @@ function safeZoneFailures(video, L) {
   if (video.seriesHeader) fails.push('seriesHeader en la franja superior tapada');
   if (video.hookText && video.width < video.height && 220 < c.top) fails.push('hook dentro de la franja superior');
   for (const sc of video.scenes) for (const e of sc.entities) {
-    const l = e.layout; if (!l || !['figureCallout', 'studyChip', 'stamp'].includes(e.type)) continue;
+    const l = e.layout; if (!l || !['figureCallout', 'studyChip', 'stamp', 'text'].includes(e.type)) continue;
     if (l.top !== undefined && l.top < c.top) fails.push(`${sc.id}/${e.id}: top ${l.top} < ${c.top}`);
     if (l.left !== undefined && l.left < c.left) fails.push(`${sc.id}/${e.id}: left ${l.left} < ${c.left}`);
   }

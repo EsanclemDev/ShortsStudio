@@ -127,10 +127,10 @@ test('organAside: con brazos altos elige el plano que más amplía el órgano (n
 test('compose 2D aside: el gesto va antes del acercamiento, el órgano respeta la banda del hookText y el cerebro no tapa la cara antes de nombrarse', async () => {
   const { compose, HOOK_BAND } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
   const { BOUNDS } = require('./cartoon-organ-placement.cjs');
-  const beats = [{ text: 'hola mira tu estomago ahora ruge muy fuerte hoy', action: 'talk', organ: 'stomach' }, { text: 'y ahora tu cerebro piensa mucho rato sin parar', action: 'talk', organ: 'brain' }];
+  const beats = [{ text: 'mira', action: 'talk' }, { text: 'hola mira tu estomago ahora ruge muy fuerte hoy', action: 'talk', organ: 'stomach' }, { text: 'y ahora tu cerebro piensa mucho rato sin parar', action: 'talk', organ: 'brain' }];   // escena 1 (G2) con reglas propias
   const words = beats.flatMap(b => b.text.split(' ')).map((text, n) => ({ text, startMs: n * 600, endMs: n * 600 + 500 }));
-  const video = compose({ slug: 't', title: 't', hook: 'h', estilo: '2d', organLayout: 'aside', beats }, words, 'audio/t');
-  for (const s of video.scenes) {
+  const video = compose({ slug: 't', title: 't', hook: 'h', estilo: '2d', organLayout: 'aside', cta: false, beats }, words, 'audio/t');   // sin cierre G4
+  for (const s of video.scenes.slice(1)) {
     const t0 = s.camera.tracks[0].keyframes[1].time, act = s.entities[0].tracks[0].keyframes;
     assert.deepStrictEqual(act.map(k => k.value), ['talk', 'idle'], `${s.id}: gesto y reposo`);
     assert.ok(act[1].time === t0 && t0 >= 0.9, `${s.id}: el reposo empieza con el acercamiento (${act[1].time} vs ${t0})`);
@@ -139,19 +139,19 @@ test('compose 2D aside: el gesto va antes del acercamiento, el órgano respeta l
     const v = 0.5 - (top - cam[1]) / (2 * tan * (cam[2] - z));
     if (video.hookText.end - s.start > t0) assert.ok(v >= HOOK_BAND - 1e-9, `${s.id}: el órgano entra en la banda del hookText (${v.toFixed(3)})`);
   }
-  const brain = video.scenes[1].entities.find(e => e.props.type === 'brain'), t0 = video.scenes[1].camera.tracks[0].keyframes[1].time;
+  const brain = video.scenes[2].entities.find(e => e.props.type === 'brain'), t0 = video.scenes[2].camera.tracks[0].keyframes[1].time;
   assert.strictEqual(brain.start, t0, 'el cerebro aparece al nombrarse');
   assert.ok(brain.tracks[1].keyframes[0].value <= brain.props.scale * 0.1 + 1e-9, 'el cerebro brota pequeño');
-  const stomach = video.scenes[0].entities.find(e => e.props.type === 'stomach');
+  const stomach = video.scenes[1].entities.find(e => e.props.type === 'stomach');
   assert.ok(stomach.start < t0 && stomach.tracks[1].keyframes[0].value === stomach.props.scale, 'los órganos del pecho siguen saliendo de él');
 });
 
 test('compose 2D aside con narrador en off: el reposo pedido queda en el plano cerrado y el gesto alterno va antes', async () => {
   const { compose } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
-  const beats = [{ text: 'hola mira tu estomago ahora ruge muy fuerte hoy', action: 'talk', organ: 'stomach' }, { text: 'y luego tu corazon late mucho rato sin parar', action: 'talk', organ: 'heart' }];
+  const beats = [{ text: 'mira', action: 'talk' }, { text: 'hola mira tu estomago ahora ruge muy fuerte hoy', action: 'talk', organ: 'stomach' }, { text: 'y luego tu corazon late mucho rato sin parar', action: 'talk', organ: 'heart' }];
   const words = beats.flatMap(b => b.text.split(' ')).map((text, n) => ({ text, startMs: n * 600, endMs: n * 600 + 500 }));
-  const video = compose({ slug: 't', title: 't', hook: 'h', estilo: '2d', organLayout: 'aside', narrador: 'off', beats }, words, 'audio/t');
-  for (const s of video.scenes) {
+  const video = compose({ slug: 't', title: 't', hook: 'h', estilo: '2d', organLayout: 'aside', narrador: 'off', cta: false, beats }, words, 'audio/t');
+  for (const s of video.scenes.slice(1)) {
     const act = s.entities[0].tracks[0].keyframes, t0 = s.camera.tracks[0].keyframes[1].time;
     assert.deepStrictEqual(act.map(k => [k.value, k.time]), [['thumbsUp', 0], ['idle', t0]], s.id);
   }
