@@ -74,3 +74,31 @@ test('G2 (c): avisa si la pregunta del hook acaba después de 1,5 s', async () =
     assert.ok(!seen.some(m => /^hook:/.test(m)));
   } finally { console.warn = warn; }
 });
+
+// G3: bucle. La última escena acaba en la pose (position/lookAt) del primer keyframe de la escena 1; loop:false no lo fuerza.
+const camAt = (c, p, last) => { const k = c.tracks.find(t => t.property === p)?.keyframes; return k ? (last ? k.at(-1).value : k[0].value) : c[p]; };
+const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 1e-3);
+for (const estilo of ['3d', '2d']) for (const organ of [null, 'heart']) {
+  test(`G3 ${estilo}${organ ? ' con órgano' : ''}: la cámara de la última escena vuelve a la pose inicial de la escena 1`, async () => {
+    const v = await run(script(organ ? { organ } : {}, { estilo })), s1 = v.scenes[0], last = v.scenes.at(-1);
+    const pos = last.camera.tracks.find(t => t.property === 'position').keyframes, d = Math.round((last.end - last.start) * 1000) / 1000;
+    const end = ['position', 'lookAt'].map(p => camAt(last.camera, p, true)), start = ['position', 'lookAt'].map(p => camAt(s1.camera, p, false));
+    if (!near(end[0], start[0]) || !near(end[1], start[1])) {   // la mano que señala no cabe en la pose inicial (3D, plano cerrado): pose más cercana donde cabe
+      const { keepGestures } = require('./camera-director.cjs');
+      assert.ok(estilo === '3d' && organ, 'sólo se cede en 3D con plano cerrado');
+      assert.strictEqual(keepGestures({ ...last, camera: { ...last.camera, position: end[0], lookAt: end[1], tracks: [] } }, 9 / 16), null, 'la mano cabe');
+      assert.ok(Math.hypot(...end[0].map((v, k) => v - start[0][k])) < 1.5, 'cerca de la pose inicial');
+    }
+    assert.strictEqual(pos.at(-1).time, d); assert.strictEqual(pos.at(-1).easing, 'easeInOut');
+    assert.ok(Math.abs(pos.at(-2).time - (d - 0.6)) < 0.002, 'la vuelta dura ~0,6 s');
+    assert.strictEqual(actions(last).at(-1), 'point', 'G4 se mantiene');
+    assert.ok(last.entities.some(e => e.type === 'text'));
+    const off = await run(script(organ ? { organ } : {}, { estilo, loop: false })), lo = off.scenes.at(-1).camera;
+    assert.ok(!near(camAt(lo, 'position', true), camAt(off.scenes[0].camera, 'position', false)), 'loop:false → sin vuelta');
+  });
+}
+
+test('G3: en 16:9 no hay bucle', async () => {
+  const v = await run(script({}, { format: 'long' }));
+  assert.ok(!near(camAt(v.scenes.at(-1).camera, 'position', true), camAt(v.scenes[0].camera, 'position', false)));
+});

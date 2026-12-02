@@ -268,6 +268,21 @@ export const CTA_FONT = 64;
 export const ctaText = script => 'Envíaselo a quien ' + (script.shareTo ?? 'lo necesite');
 const ctaLines = (text, width) => { const max = Math.floor(width / (0.6 * CTA_FONT)); return text.split(/\s+/).reduce((ls, w) => { const l = ls.at(-1); if (l != null && (l + ' ' + w).length <= max) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []).length; };
 
+// G3: la última escena acaba en la pose inicial de la escena 1 (últimos 0,6 s, easeInOut): al reiniciar el vídeo el corte no salta.
+// Se aplica tras keepGestures; si en esa pose la mano que señala quedaría cortada (3D), se prioriza la mano: acaba en la pose más cercana
+// donde cabe (keepGestures: alejar lo mínimo y desplazar de lado), y el corte al reiniciar queda en un leve acercamiento.
+const camKeys = (c, p) => c.tracks?.find(t => t.property === p)?.keyframes ?? [{ time: 0, value: p === 'position' ? c.position : c.lookAt }];
+export function loopBack(first, last) {
+  let pose = ['position', 'lookAt'].map(p => sampleKeys(camKeys(first.camera, p), 0));
+  const probe = { ...last, camera: { ...last.camera, position: pose[0], lookAt: pose[1], tracks: [] } }, fix = keepGestures(probe, 9 / 16);
+  if (fix) { pose = [probe.camera.position, probe.camera.lookAt]; console.warn(`bucle: en la pose inicial la mano de ${last.id} quedaría cortada; acaba alejada ×${fix.dolly} (desplazada ${fix.truck})`); }
+  const d = (Math.round(last.end * 1000) - Math.round(last.start * 1000)) / 1000, t0 = T(Math.max(0, d - 0.6));
+  const tracks = ['position', 'lookAt'].map((property, j) => { const k = camKeys(last.camera, property);
+    return { property, keyframes: [...k.filter(f => f.time < t0), { time: t0, value: sampleKeys(k, t0), easing: k.find(f => f.time >= t0)?.easing ?? 'linear' }, { time: d, value: pose[j], easing: 'easeInOut' }] }; });
+  last.camera = { ...last.camera, tracks: [...tracks, ...(last.camera.tracks ?? []).filter(t => t.property !== 'position' && t.property !== 'lookAt')] };
+  return !fix;
+}
+
 export function compose(script, words, audioBase) {
   const times = beatTimes(script.beats, words);
   if (times[0].end > 1.5) console.warn(`hook: la primera frase acaba en ${times[0].end.toFixed(2)} s (> 1,5 s); acórtala para enganchar desde el principio`);
@@ -407,6 +422,7 @@ export function compose(script, words, audioBase) {
     keepGestures(scene, long ? 16 / 9 : 9 / 16);   // la mano que señala o saluda nunca queda cortada: aleja la cámara lo mínimo
     return scene;
   });
+  if (!long && script.loop !== false && scenes.length > 1) loopBack(scenes[0], scenes.at(-1));   // G3 (sólo vertical; loop:false lo quita)
   const video = {
     schemaVersion: 1, id: 'claude-' + script.slug, title: script.title, fps: FPS, width: long ? 1920 : 1080, height: long ? 1080 : 1920, duration,
     audio: { voice: { src: audioBase + '/voice.mp3', volume: 1, startFrame: 0 }, music: { src: 'audio/music/curiosity.wav', volume: 0.08, startFrame: 0, loop: true },

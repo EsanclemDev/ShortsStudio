@@ -221,15 +221,15 @@ test('compose 3D: con el hookText en pantalla, la coronilla y las manos alzadas 
   for (const action of ['surprised', 'celebrate']) {
     const beats = [{ text: 'que le pasa a tu corazon al subir escaleras', action, organ: 'heart' }, { text: 'tus musculos piden mas oxigeno de repente', action, organ: 'heart' }];
     const words = beats.flatMap(b => b.text.split(' ')).map((text, n) => ({ text, startMs: n * 300, endMs: n * 300 + 250 }));
-    const video = compose({ slug: 't', title: 't', hook: 'Tu corazón al subir escaleras', beats }, words, 'audio/t'), band = hookBand(video.hookText.text);
+    const video = compose({ slug: 't', title: 't', hook: 'Tu corazón al subir escaleras', beats, loop: false }, words, 'audio/t'), band = hookBand(video.hookText.text);
     const [s1, s2] = video.scenes, look = s1.camera.tracks[1].keyframes.at(-1).value, t1 = s1.camera.tracks[1].keyframes.at(-1).time;
     assert.ok(t1 < video.hookText.end, 'el plano cerrado llega con el hook aún visible');
     const close = s1.camera.tracks[0].keyframes.find(k => k.time >= t1).value, v = p => 0.5 - (p[1] - look[1]) / (2 * tan * (close[2] - p[2]));
     const a = spatial.actorAt(s1.entities[0], 0), head = new Set(a.head.map(String));
     assert.ok(v([0, HEAD_TOP + LIFT, look[2]]) >= band - 1e-6, `${action}: la coronilla pisa el hook`);
     assert.ok(Math.min(...a.upper.filter(p => !head.has(String(p))).map(v)) >= band - 1e-6, `${action}: las manos pisan el hook`);
-    // la escena sin hook en pantalla no depende de él: con un hook de 5 líneas (banda mayor) sólo cambia la primera
-    const tall = compose({ slug: 't', title: 't', hook: '¿Tres batidos al día para crecer? Tu músculo tiene un tope', beats }, words, 'audio/t');
+    // la escena sin hook en pantalla no depende de él: con un hook de 5 líneas (banda mayor) sólo cambia la primera (loop:false: el bucle G3 ata a propósito el final de la última a la escena 1)
+    const tall = compose({ slug: 't', title: 't', hook: '¿Tres batidos al día para crecer? Tu músculo tiene un tope', beats, loop: false }, words, 'audio/t');
     assert.ok(video.hookText.end <= s2.start, 'la segunda escena empieza sin hook');
     assert.deepStrictEqual(tall.scenes[1], s2);
     assert.notDeepStrictEqual(tall.scenes[0].camera, s1.camera);
@@ -254,7 +254,7 @@ test('compose: plano de partida y escenas sin órgano respetan la banda del hook
   for (const hook of [tall, huge]) for (const estilo of [undefined, '2d']) for (const [action, organ] of [['celebrate', 'heart'], ['talk', 'lungs'], ['surprised', null], ['talk', null], ['walk', null], ['climb', null]]) {
     const beats = [{ text: first, action, organ }, { text: 'tus musculos piden mas oxigeno de repente', action, organ }];
     const words = beats.flatMap(b => b.text.split(' ')).map((text, n) => ({ text, startMs: n * 300, endMs: n * 300 + 250 }));
-    const run = hook => compose({ slug: 't', title: 't', hook, estilo, organLayout: 'center', beats }, words, 'audio/t');
+    const run = hook => compose({ slug: 't', title: 't', hook, estilo, organLayout: 'center', beats, loop: false }, words, 'audio/t');
     const video = run(hook), band = hookBand(hook), [s1, s2] = video.scenes, tag = `${estilo ?? '3d'} ${action} ${organ ?? 'sin órgano'} banda ${band.toFixed(3)}`;
     const kf = s1.camera.tracks[0].keyframes, looks = s1.camera.tracks[1]?.keyframes, lookAt = t => looks ? [...looks].reverse().find(k => k.time <= t).value : s1.camera.lookAt;
     const n = kf.findIndex(f => f.time >= video.hookText.end), poses = (organ ? kf.slice(0, 1) : kf.slice(0, n < 0 ? kf.length : n + 1)).map(f => [f.value, lookAt(f.time)]);
