@@ -281,6 +281,9 @@ export function loopBack(first, last) {
   last.accent = first.accent;   // G3: el entorno y la luz del último plano empalman con el frame 0 (con ACCENT[i % n] el fondo cambiaba de color en el bucle)
   let pose = ['position', 'lookAt'].map(p => sampleKeys(camKeys(first.camera, p), 0));
   const d = (Math.round(last.end * 1000) - Math.round(last.start * 1000)) / 1000, t0 = T(Math.max(0, d - 0.6));
+  // G3+G4: el CTA se funde en los últimos 0,3 s (cámara ya quieta en la pose del frame 0) si sigue legible ≥ 1,5 s; el frame 0 no lo lleva.
+  const cta = last.entities.find(e => e.id === 'cta'), ctaOut = T(d - 0.3);
+  if (cta && ctaOut - (cta.start ?? 0) >= 1.5) { cta.props.opacity = 1; (cta.tracks ??= []).push({ property: 'opacity', keyframes: [{ time: T(ctaOut - (cta.start ?? 0)), value: 1 }, { time: T(d - 1 / FPS - (cta.start ?? 0)), value: 0, easing: 'easeInOut' }] }); }   // claves relativas a la entidad
   const probe = { ...last, camera: { ...last.camera, position: pose[0], lookAt: pose[1], tracks: [] } };
   let fix = keepGestures(probe, 9 / 16);
   const who = last.entities.find(e => e.type === 'character' && e.props?.visualStyle === 'cartoon3d'), act = who?.tracks?.find(t => t.property === 'action'), rest = T(t0 - REST);
