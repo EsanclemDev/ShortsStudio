@@ -503,3 +503,11 @@
   1. Ventana del director: sólo revisión; motor intacto.
   2. G1 queda diseñado y sin bloqueo de OAuth para YouTube; IG depende de si el token tiene `instagram_manage_insights` (no se pide).
   3. Siguiente (fuera de franja): implementar G1 en tres pasos, luego G6 en código y G2.
+
+## 2026-12-02 11:10 · Iteración 26 (franja del director 10:00–11:30: sólo revisión)
+- Sin cambios de código ni de `GUIONES.md`. Sin renders activos (sólo procesos de Playwright MCP). LOCK escrito y borrado.
+- **Diseño de G2/G3/G4/G7** sobre `compose()` en PLAN.md: órgano visible en el frame 0 y nunca `idle` al empezar (G2); última escena que vuelve a la pose de cámara inicial para el bucle y GUIONES a 20–30 s (G3); `point` + entidad `text` «Envíaselo a…» al cierre (G4); acercamiento extremo al órgano en la escena central (G7). Falta un modelo interior de órganos para el «zoom al interior» real.
+- **Resumen:**
+  1. Ventana del director: sólo revisión; motor intacto.
+  2. G2/G3/G4/G7 quedan diseñados con su test y orden de trabajo.
+  3. Siguiente (fuera de franja, desde las 11:30): G6 en código, G1, y después G2+G4 en `compose()`.
