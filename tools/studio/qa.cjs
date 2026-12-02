@@ -47,3 +47,13 @@ function objective({ video, vcDir, platforms, aspect }) {
 }
 
 module.exports = { objective, safeZoneFailures, framing };
+
+// CLI: node tools/studio/qa.cjs objective <props.json> <visual-check-dir> [plataformas,csv]
+if (require.main === module) {
+  const [cmd, propsFile, vcDir, plats] = process.argv.slice(2);
+  if (cmd !== 'objective' || !propsFile || !vcDir) { console.error('Uso: node tools/studio/qa.cjs objective <props.json> <visual-check-dir> [youtube,instagram,tiktok]'); process.exit(2); }
+  const props = JSON.parse(require('node:fs').readFileSync(propsFile, 'utf8'));
+  const r = objective({ video: props.video ?? props, vcDir, platforms: (plats ?? 'youtube,instagram,tiktok').split(',') });
+  console.log(JSON.stringify(r, null, 2));
+  process.exit(r.score === r.max ? 0 : 1);
+}
