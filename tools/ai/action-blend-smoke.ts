@@ -4,6 +4,7 @@ import {ACTION_BLEND_SECONDS,actionBlend,resolveProps} from '../../src/engine/di
 import {entityProps} from '../../src/engine/director/schemas/EntitySchema';
 import {handShape} from '../../src/engine/characters/RealisticHand';
 import {cartoonRig} from '../../src/engine/characters/CartoonCharacter3D';
+import {faceAct,type Mood} from '../../src/engine/characters/RealisticFace';
 import type {EntityConfig} from '../../src/engine/director/VideoTypes';
 
 // Pista de acción con cambio en step: point → talk a 1,98 s.
@@ -41,4 +42,13 @@ assert.equal(rig(0,real).legSwing,walkRig.legSwing);
 assert.deepEqual(rig(1,real).pose.legs,idleRig.pose.legs,'k=1 son las de la nueva');
 let last=walkRig.legSwing;for(let k=.1;k<=1.001;k+=.1){const r=rig(k,real);assert.ok(Math.abs(r.legSwing-last)<=Math.abs(walkRig.legSwing)*.11,'la zancada se cierra poco a poco');last=r.legSwing;}
 assert.deepEqual(rig(.5).pose,rig(undefined).pose,'cartoon sin cambios');assert.equal(rig(.5).legSwing,0);
+// Expresión: una pista expression en step funde la cara en ACTION_BLEND_SECONDS (props válidas) sin saltos.
+const etrack={property:'expression',keyframes:[{time:0,value:'focused'},{time:2,value:'surprised',easing:'step'}]};
+const face=(t:number)=>{const p=resolveProps({id:'p',type:'character',props:{visualStyle:'cartoon3d',action:'idle',expression:'focused'},tracks:[etrack]} as unknown as EntityConfig,t) as {expression:Mood;expressionFrom?:Mood;expressionBlend?:number};
+ assert.ok(entityProps.character.safeParse(p).success,'props de expresión válidas a '+t+' s');return {p,f:faceAct({mood:p.expression,moodFrom:p.expressionFrom,moodBlend:p.expressionBlend,t:0})};};
+assert.equal(face(2).p.expressionFrom,'focused');assert.equal(face(2).p.expressionBlend,0);assert.equal(face(3).p.expressionFrom,undefined);
+assert.deepEqual(face(2).f,face(1).f,'k=0 es la cara anterior');assert.deepEqual(face(3).f,faceAct({mood:'surprised',t:0}),'pasado el fundido, la nueva');
+const span=Math.abs(face(3).f.brow[0]-face(1).f.brow[0]);let pb=face(1).f.brow[0];
+for(let t=2;t<2.4;t+=1/30){const b=face(t).f.brow[0];assert.ok(Math.abs(b-pb)<=span*.25,'la ceja sube poco a poco');pb=b;}
+assert.ok(!entityProps.character.safeParse({visualStyle:'cartoon2d',expressionFrom:'happy'}).success,'expressionFrom exige cartoon3d');
 console.log('action-blend-smoke OK');

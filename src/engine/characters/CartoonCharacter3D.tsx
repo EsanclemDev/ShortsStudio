@@ -16,6 +16,7 @@ import {SHOE_PARTS,SOLE_DROP,shoeQuaternion,soleBottom,type ShoeTone} from './Re
 import {useEntityAppearFrame} from '../director/timeline/EntityClock';
 import {LEG_MUSCLE_GROUPS,MUSCLE_COLOR,muscleActivation,muscleFrames,muscleVisibility,type BodyRegion,type MuscleFrame,type MuscleRig} from '../anatomy/MuscleRig';
 import {RigMuscle3D} from '../anatomy/RigMuscle3D';
+import {ContactShadow} from '../lighting/ContactShadow';
 import type {EffectRig} from './BodyEffects';
 import {ImpactWave3D,PainHighlight3D,XraySkeleton} from './BodyEffects3D';
 type Props=ReturnType<typeof entityProps.character.parse>;
@@ -289,7 +290,9 @@ const floorSeated=(x:string)=>x==='seatedForwardFold';
  * The realistic leg pass of a rig frame, shared by the renderer and the smokes: which support carries the body (bench, bed when lying,
  * the floor under the pelvis when seated on it) and the resulting lifted legs. The cartoon (K = 1) returns the rig unchanged. Pure.
  */
-export function realisticLegPass(r:{pose:BodyPose,groundK:number,settle:number,look:BodyLook,lift?:{bench?:boolean},pelvis?:{lean:number,rise:number}},p:Pick<RigInput,'posture'|'postureFrom'|'lieHeight'|'appearance'|'seat'>){
+export function realisticLegPass(r:{pose:BodyPose,groundK:number,settle:number,look:BodyLook,lift?:{bench?:boolean},pelvis?:{lean:number,rise:number}},q:Pick<RigInput,'posture'|'postureFrom'|'postureCycle'|'lieHeight'|'appearance'|'seat'>){
+ // A postureCycle is the same transition as postureFrom→posture (rigAt resolves it the same way): bed and bedside from frame 0 too.
+ const p={...q,posture:q.postureCycle?.to??q.posture,postureFrom:q.postureCycle?.from??q.postureFrom};
  const {look,lift}=r,posture=p.posture??'stand',K=look.realistic?REALISTIC_LEG_SCALE:1,lieH=p.lieHeight??LIE_HEIGHT;
  const floorK=postureWeight(floorSeated,posture,p.postureFrom,r.settle);
  // The floor takes the pelvis only once the knees have passed (last quarter of sitting down, first of getting up): no drop through a kneel.
@@ -309,24 +312,29 @@ export function realisticLegPass(r:{pose:BodyPose,groundK:number,settle:number,l
  const bedside=bed&&p.seat!==false?(BED_HALF_WIDTH+Math.max(...r.pose.legs.map(l=>Math.abs(l.hip[0])))+kR+.06)*(1-smooth((lieK-.65)/.25)):0;
  return {...out,supportK,bed,bedside};
 }
+/** World (x, z) shift of the body's floor marks for a local lateral shift sideX (bedside): character scale size/3.4, then the group's yaw. */
+export const groundShift=(sideX:number,size:number,yaw:number):[number,number]=>[sideX*size/3.4*Math.cos(yaw),-sideX*size/3.4*Math.sin(yaw)];
 /** Half width of the realistic procedural bed (base box 1.38 wide). */
 export const BED_HALF_WIDTH=.69;
 // No wall-clock animations: all geometry and acting depend on the exact render frame.
-export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,locomotion,skeleton,impactWave,painHighlight,workout})=>{
+export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,expressionFrom,expressionBlend,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,locomotion,skeleton,impactWave,painHighlight,workout})=>{
  const frame=useCurrentFrame(),{fps}=useVideoConfig(),appear=useEntityAppearFrame();
  const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset});
  const {t,sceneT}=clock;
- const {pose:rigPose,upper,pelvis,arms,bounce,legSwing,groundK,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
+ // While the expression changes, discrete mood cues (head tilt, cartoon face) switch halfway; the realistic face blends continuously.
+ const exprMid=expressionFrom&&(expressionBlend??1)<.5?expressionFrom:expression;
+ const {pose:rigPose,upper,pelvis,arms,bounce,legSwing,groundK,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression:exprMid,action,actionFrom,actionBlend,gestureHand,handTarget,posture,postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
  const K=look.realistic?REALISTIC_LEG_SCALE:1,lieH=lieHeight??LIE_HEIGHT;
- const {pose,legLift,bed,bedside}=realisticLegPass({pose:rigPose,groundK,settle,look,lift,pelvis},{posture,postureFrom,lieHeight,appearance,seat}),stairs=rigPose.stairs;
+ const {pose,legLift,bed,bedside}=realisticLegPass({pose:rigPose,groundK,settle,look,lift,pelvis},{posture,postureFrom,postureCycle,lieHeight,appearance,seat}),stairs=rigPose.stairs;
  // Beside the bed on the camera side when seen in profile (local +x turns to world -z·sin(facing)).
  const sideX=bedside*(Math.sin(facing)>0?-1:1);
+ const yaw=facing+(handTarget||bodyTouch||lying||loco||lift||stretchK>0?0:Math.sin(t*1.5)*.035),shadowShift=groundShift(sideX,size,yaw);
  const laugh=mood==='laugh',smile=mood==='happy'||laugh,wide=mood==='surprised',confused=mood==='confused';
  // Lying at rest before a startle the eyes stay closed (asleep); the startle opens them.
  const asleep=lying&&startleK<.05&&(startleAt===undefined||clock.sceneT<startleAt)&&!expression;
  const blink=asleep?.10:Math.max(.10,Math.min(1,Math.abs((t%3.1)-1.5)*14));
  // Realistic facial acting: irregular blinks, lids and brows by mood, saccades biased toward the action, speech accents and head micro-motion.
- const face=look.realistic?faceAct({mood:mood as Mood,t,asleep,talking:['talk','explain','point'].includes(action)||mouthOpen>.05,gazeBias:action==='point'?[selSign*.8,.1]:action==='think'?[selSign*.5,.7]:action==='exhausted'?[0,-.6]:[0,0]}):undefined;
+ const face=look.realistic?faceAct({...(expressionFrom&&expression&&mood===exprMid?{mood:expression,moodFrom:expressionFrom,moodBlend:expressionBlend}:{mood:mood as Mood}),t,asleep,talking:['talk','explain','point'].includes(action)||mouthOpen>.05,gazeBias:action==='point'?[selSign*.8,.1]:action==='think'?[selSign*.5,.7]:action==='exhausted'?[0,-.6]:[0,0]}):undefined;
  const skin=appearance?.skinColor??'#eab18b',shirt0=look.shirt,hair=look.hairColor,shorts=look.legs,shoe=appearance?.shoeColor??'#f4f3ec',legSkin=look.pants?shorts:skin,LR=LIMB_R*look.limb;const shirt=shirt0;
  // Realistic look: physically based surfaces (skin rim/fake subsurface, cloth sheen, glossy eyes); the cartoon default keeps its standard material.
  const skinColors=[skin,shade(skin,.96)],eyeColors=['#f4efe8',look.eyeColor,'#12161c'];
@@ -357,7 +365,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const skinAlpha=(region:BodyRegion,sign=0)=>skeletonOn?Math.min(opacity,.26):xrayed(region,sign)?Math.min(opacity,.34):opacity;
  const effectRig:EffectRig={pose,arms:[arms[0],arms[1]],upper,hipCenter,legSwing:legSwing?[-legSwing,legSwing]:undefined};
  const drawMuscle=(m:typeof shown[number],base?:V3)=><RigMuscle3D key={m.k+':'+m.f.group+':'+m.f.sign+':'+m.f.part} frame={m.f as MuscleFrame} base={base} color={m.color} activation={m.activation} visibility={m.visibility*opacity} xray={m.xray} order={shown.indexOf(m)}/>;
- return <group position={position} scale={size/3.4} rotation={[0,facing+(handTarget||bodyTouch||lying||loco||lift||stretchK>0?0:Math.sin(t*1.5)*.035),0]}>
+ return <><group position={position} scale={size/3.4} rotation={[0,yaw,0]}>
   {loco&&locomotion?.ground!==false&&locomotion?.travel!=='forward'&&<GaitGround shift={loco.groundShift} opacity={opacity}/>}
   <group position={[sideX,bounce+legLift,loco?.travel??0]}>
   {loco&&<GaitGuides loco={loco} hipLine={!!locomotion?.guides?.hipLine} contact={!!locomotion?.guides?.contact} opacity={opacity}/>}
@@ -486,6 +494,8 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
   {skeletonOn&&<XraySkeleton rig={effectRig} opacity={opacity}/>}
   {impactWave&&<ImpactWave3D spec={impactWave} locomotion={loco?locomotion:undefined} rig={effectRig} t={sceneT} opacity={opacity}/>}
   {(painHighlight??[]).map((ph,i)=><PainHighlight3D key={i} spec={ph} locomotion={loco?locomotion:undefined} impact={impactWave} rig={effectRig} t={sceneT} opacity={opacity}/>)}
- </group></group>;
+ </group></group>
+ {/* Contact shadow under the body: it follows the bedside shift (world floor plane, so it does not tilt with the body). */}
+ <ContactShadow position={[position[0]+shadowShift[0],position[1]+.015,position[2]+shadowShift[1]]} size={size*.55} opacity={.6*opacity}/></>;
 };
 

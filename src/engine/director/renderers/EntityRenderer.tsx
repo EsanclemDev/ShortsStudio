@@ -12,6 +12,7 @@ export const EntityRenderer: React.FC<{entity:ResolvedEntity;fps:number;sceneDur
   const position=entity.props.position as [number,number,number]|undefined;
   return <Sequence from={continuousStart??offset+start} durationInFrames={(continuousEnd??offset+end)-(continuousStart??offset+start)} layout="none">
     <EntityClockProvider appearFrame={continuousStart===undefined?0:Math.max(0,offset+start-continuousStart)}>{entry.render(entity.props)}</EntityClockProvider>
-    {entity.type==='character' && <ContactShadow position={[position?.[0]??0,(position?.[1]??0)+.015,position?.[2]??0]} size={Number(entity.props.size??4)*.55} opacity={.6*Number(entity.props.opacity??1)}/>}
+    {/* cartoon3d draws its own contact shadow, which follows the body's lateral (bedside) shift */}
+    {entity.type==='character' && entity.props.visualStyle!=='cartoon3d' && <ContactShadow position={[position?.[0]??0,(position?.[1]??0)+.015,position?.[2]??0]} size={Number(entity.props.size??4)*.55} opacity={.6*Number(entity.props.opacity??1)}/>}
   </Sequence>;
 };

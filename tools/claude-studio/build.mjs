@@ -301,6 +301,14 @@ export function loopBack(first, last) {
     if ((pt < 0 || (k[pt + 1]?.time ?? tk) - k[pt].time >= 1) && Array.from({ length: Math.ceil(REST / 2 * FPS) + 1 }, (_, n) => Math.min(d, tk + REST / 2 + n / FPS)).every(fits))
       k.push({ time: tk, value: goal, easing: 'step' });
   }
+  // Cara: la expresión del frame 0 de la escena 1 entra con el mismo fundido (pista expression) y lo termina en el último frame.
+  // Sólo con expresión explícita (cartoon3d; el muñeco 2D no la admite). La cara no afecta al encuadre, así que no depende de `fix`.
+  const e0 = c0?.props?.visualStyle === 'cartoon3d' && (c0.tracks?.find(t => t.property === 'expression')?.keyframes.findLast(f => f.time <= 0)?.value ?? c0.props.expression);
+  if (e0 && c1?.props?.expression && tk > 0) {
+    let ex = (c1.tracks ??= []).find(t => t.property === 'expression');
+    if (!ex) c1.tracks.push(ex = { property: 'expression', keyframes: [{ time: 0, value: c1.props.expression }] });
+    if (ex.keyframes.at(-1).value !== e0) ex.keyframes = [...ex.keyframes.filter(f => f.time < tk), { time: tk, value: e0, easing: 'step' }];
+  }
   return !fix;
 }
 

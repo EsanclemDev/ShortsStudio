@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {cartoonRig,realisticLegPass,realisticLegs,realisticBenchGap,realisticTrunkLow,realisticDepth,realisticBackAt,realisticSeatTop,realisticBackGap,realisticLieSupport,realisticPelvisLow,realisticThighRoot,postureWeight,LIMB_R,BED_HALF_WIDTH} from '../../src/engine/characters/CartoonCharacter3D';
+import {cartoonRig,realisticLegPass,realisticLegs,realisticBenchGap,realisticTrunkLow,realisticDepth,realisticBackAt,realisticSeatTop,realisticBackGap,realisticLieSupport,realisticPelvisLow,realisticThighRoot,postureWeight,LIMB_R,BED_HALF_WIDTH,groundShift} from '../../src/engine/characters/CartoonCharacter3D';
+import {Vector3} from 'three';
 import {REALISTIC_LEG_SCALE,bodyLook} from '../../src/engine/characters/Appearance';
 import {soleBottom,SOLE_DROP} from '../../src/engine/characters/RealisticShoe';
 import {seatPose,upperToLocal,BENCH_TOP,headCenterY,LIE_HEIGHT,PIVOT,POSTURES,BODY_LANDMARKS,type Posture} from '../../src/engine/characters/BodyPosture';
@@ -190,5 +191,20 @@ for(const m of [0,.8,1]){
  const off={posture:'lie' as const,postureFrom:'stand' as const,appearance:re,seat:false},z=realisticLegPass(cartoonRig(off,{t:0,ts:0,sceneT:0}),off);
  assert.equal(z.bedside,0,'seat:false: la escena trae su propia cama');
  const c={posture:'lie' as const,postureFrom:'stand' as const},w=realisticLegPass(cartoonRig(c,{t:0,ts:0,sceneT:0}),c);
- assert.ok(!w.bed&&w.bedside===0,'cartoon sin cama');}
+ assert.ok(!w.bed&&w.bedside===0,'cartoon sin cama');
+ // postureCycle con lie (antes sin cama: el leg pass sólo miraba posture/postureFrom): cama desde el frame 0, de pie junto a ella y
+ // tumbado encima en cada repetición, sin piernas dentro del colchón.
+ for(const [from,to] of [['stand','lie'],['lie','stand'],['sit','lie']] as const){const q={postureCycle:{from,to,period:2},appearance:re};
+  for(let f=0;f<=120;f+=2){const s=f/30,r=cartoonRig(q,{t:s,ts:s,sceneT:s}),x=realisticLegPass(r,q),lieK=to==='lie'?r.settle:1-r.settle,tag=`ciclo ${from}↔${to} t=${s.toFixed(2)}`;
+   assert.ok(x.bed,`${tag}: cama presente`);
+   if(lieK>=.9)assert.equal(x.bedside,0,`${tag}: tumbado sobre la cama`);
+   if(lieK<=.6)assert.ok(x.bedside>BED_HALF_WIDTH,`${tag}: junto a la cama (${x.bedside.toFixed(3)})`);
+   if(lieK<.85)for(const l of x.pose.legs)for(const [pt,rr] of [[l.knee,kRb],[l.ankle,kRb*2/3],[l.toe,.05]] as const){const low=pt[1]+x.legLift-rr,lat=BED_HALF_WIDTH+rr-(pt[0]+x.bedside);
+    assert.ok(!(low<LIE_HEIGHT-.02&&lat>.02),`${tag}: pierna dentro del colchón`);}}}
+ const nolie={postureCycle:{from:'stand' as const,to:'squat' as const,period:2},appearance:re};assert.ok(!realisticLegPass(cartoonRig(nolie,{t:0,ts:0,sceneT:0}),nolie).bed,'ciclo sin lie: sin cama');
+ // Sombra de contacto: se desplaza en el suelo igual que el cuerpo (bedside local escalado y girado con el grupo; antes se quedaba en position).
+ for(const yaw of [0,Math.PI/2,-Math.PI/2,Math.PI,.7])for(const size of [3,4.5]){const sideX=1.057,[dx,dz]=groundShift(sideX,size,yaw),body=new Vector3(sideX*size/3.4,0,0).applyAxisAngle(new Vector3(0,1,0),yaw);
+  assert.ok(Math.abs(dx-body.x)<1e-9&&Math.abs(dz-body.z)<1e-9,`sombra bajo el cuerpo (yaw ${yaw.toFixed(2)}, size ${size})`);}
+ const q0={posture:'lie' as const,postureFrom:'stand' as const,appearance:re},b0=realisticLegPass(cartoonRig(q0,{t:0,ts:0,sceneT:0}),q0).bedside;
+ assert.ok(Math.hypot(...groundShift(b0,4,Math.PI/2))>BED_HALF_WIDTH*4/3.4,'de pie junto a la cama: la sombra sale de debajo de la cama');}
 console.log('realistic-poses-smoke OK');
