@@ -328,6 +328,11 @@ const wowPulse = (kf, peak, b) => {
 // Coronilla real del personaje articulado (modelo espacial de la QA) en cualquiera de sus acciones, en coordenadas de mundo.
 const crownTop = e => Math.max(...[...new Set([e.props.action, ...e.tracks.flatMap(t => t.keyframes.map(k => k.value))])].flatMap(action => spatial.actorAt({ ...e, props: { ...e.props, action }, tracks: [] }, 0).head.map(p => p[1])));
 
+// beat.muscles: grupos de MuscleRig que se iluminan (latido) durante todo el beat; sólo 3D
+export function beatMuscles(b, d) {
+  return b.muscles?.length ? { muscles: b.muscles.slice(0, 8).map(group => ({ group, intensity: 0.9, pulse: true, start: 0, end: d })) } : {};
+}
+
 export function compose(script, words, audioBase) {
   const wowAt = wowScene(script);
   const times = beatTimes(script.beats, words);
@@ -346,6 +351,7 @@ export function compose(script, words, audioBase) {
     const off = script.narrador === 'off', OFF = { talk: 'idle', explain: 'point' };
     const action = off ? (OFF[ACTION[b.action] ?? 'talk'] ?? ACTION[b.action]) : ACTION[b.action] ?? 'talk';
     const moving = ['climb', 'run', 'walk'].includes(action);
+    const sustained = moving || ['bicepsCurl', 'bicepsCurlFatigue'].includes(action);   // las repeticiones no se cortan a mitad de beat: si alterna con reposo, el gesto no se lee
     const act2d = a => ['reach', 'tickle', 'selfTickle', 'laugh', 'think', 'explain', 'point'].includes(a) ? (off ? 'idle' : 'talk') : a;   // en 2D la mano que señala se lee como otro gesto
     // de frente, el paso alto se acorta y no se lee: tres cuartos de perfil, salvo con órganos (se colocan de frente)
     // al subir, el personaje realista sube escalones que ascienden hacia donde mira: casi de perfil para que no le tapen los pies
@@ -356,10 +362,10 @@ export function compose(script, words, audioBase) {
       tracks: [{ property: 'action', keyframes: [{ time: 0, value: act2d(action) }, ...(d > 3 && !moving ? [{ time: d / 2, value: act2d(action) === 'idle' ? 'thumbsUp' : 'idle', easing: 'step' }] : [])] }],
     } : {
       id: 'presenter', type: 'character', start: 0,
-      props: { visualStyle: 'cartoon3d', action, ...(b.posture ? { posture: b.posture } : {}), ...(b.reps ? { postureCycle: { from: 'stand', to: b.posture ?? 'squat', period: b.reps } } : {}), expression: EXPRESSION[b.expression] ?? 'neutral', facing, size: SIZE, position: [0, 0, 0],
+      props: { visualStyle: 'cartoon3d', action, ...(b.posture ? { posture: b.posture } : {}), ...(b.reps ? { postureCycle: { from: 'stand', to: b.posture ?? 'squat', period: b.reps } } : {}), ...beatMuscles(b, d), expression: EXPRESSION[b.expression] ?? 'neutral', facing, size: SIZE, position: [0, 0, 0],
         appearance: { realism: 'realistic', age: 'adult', build: 'average', hairStyle: 'short', facialHair: 'none', legwear: 'pants', shirtColor: '#DC2626', outfitColor: '#DC2626' } },
       // alterna el gesto pedido con «talk» para que el personaje nunca quede estático (las acciones de desplazamiento ya se mueven: se mantienen)
-      tracks: [{ property: 'action', keyframes: [{ time: 0, value: action }, ...(d > 3 && !moving ? [{ time: d / 2, value: off ? (action === 'idle' ? 'point' : 'idle') : action === 'talk' ? 'explain' : 'talk', easing: 'step' }] : [])] }],
+      tracks: [{ property: 'action', keyframes: [{ time: 0, value: action }, ...(d > 3 && !sustained ? [{ time: d / 2, value: off ? (action === 'idle' ? 'point' : 'idle') : action === 'talk' ? 'explain' : 'talk', easing: 'step' }] : [])] }],
     };
     const entities = [presenter];
     let ctaBand = 0;
