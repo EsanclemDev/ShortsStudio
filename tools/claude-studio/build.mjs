@@ -427,6 +427,15 @@ export function compose(script, words, audioBase) {
         const corners = parts.flatMap(e => BOUNDS[e.props.type].map(b => lift(b.map((n, k) => e.props.position[k] + n * e.props.scale))));
         const box = [0, 1].map(j => [0, 1, 2].map(k => (j ? Math.max : Math.min)(...corners.map(p => p[k]))));
         const t0 = pushStart(at, d), band = (first ? hookOn : hookEnd - start > t0) ? Math.max(topFrac, hookBand(script.hook)) : topFrac;   // escena 1: el plano cerrado ya se ve con el hookText   // el órgano no entra en la banda del hookText mientras se ve
+        // plano de partida (hasta t0): el órgano en reposo en el pecho queda sobre los subtítulos y, si el personaje se desplaza (caminar, correr, subir),
+        // también los pies; si no cabe, la cámara retrocede lo justo con el pelo bajo la franja (hookFit; con la frente, las puntas se cortan). La escena 1 arranca ya en el plano cerrado (closeStart).
+        // La franja de arriba es la de lo que ya está en pantalla antes de t0 (una cifra que llega después no encoge el plano de partida).
+        const need = [[[[box[0][0], box[0][1], box[1][2]], [box[1][0], box[0][1], box[1][2]]], 0.62], ...(moving ? [[[[0, flatY(1050), 0]], subTop(L)]] : [])];
+        const shown = id => (entities.find(e => e.id === id)?.start ?? Infinity) < t0, band0 = Math.max(0.12, hookOn ? hookBand(script.hook) : 0, shown('figure') || shown('cta') ? topFrac : 0);
+        if (!first && !need.every(([q, low]) => q.every(p => footV(wide, wideLook, p, 0, Math.tan(20 * Math.PI / 180)) <= low))) {
+          const { s, k } = need.map(([q, low]) => hookFit([[wide, wideLook]], FACE_2D.hairTop, q, band0, low)).reduce((a, b) => b.s > a.s ? b : a);   // el más abierto: con el pelo fijo en la franja, lo de debajo sube y cabe en ambos
+          const p = back([wide, wideLook], s); wide.splice(0, 3, p[0], p[1] + k, p[2]); wideLook[1] += k;
+        }
         const kf0 = presenter.tracks[0].keyframes;
         // el gesto se hace en el plano de partida y el plano cerrado queda en reposo (brazos bajos: el contorno del lado de la cara ya no es el brazo
         // alzado y la columna del órgano crece). Con el gesto ≥ 0,9 s; si el pedido era reposo, el gesto alterno va antes.

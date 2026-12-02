@@ -253,3 +253,27 @@ for (const estilo of ['3d', '2d']) test(`G3 ${estilo}: el órgano del frame 0 vu
   const nl = await run({ ...script({ organ: 'heart' }, { estilo }), loop: false });
   assert.ok(!nl.scenes.at(-1).entities.some(e => e.id.endsWith('-loop')));
 });
+
+// Plano de partida 2D con órgano (antes del acercamiento): antes arrancaba en pecho-cabeza aunque el personaje corriera, con el órgano en reposo bajo los
+// subtítulos y las piernas fuera; además se abría al acercarse. Ahora retrocede lo justo: órgano sobre los subtítulos, pies dentro al desplazarse y pelo dentro.
+test('2D: el plano de partida con órgano encuadra el órgano en reposo y, con locomoción, el cuerpo entero', async () => {
+  const { subTop } = await load(), { BOUNDS } = require('./cartoon-organ-placement.cjs'), studio = require('../tools/studio/studio.cjs');
+  const fmt = studio.channel('el-cuerpo-en-claro').formats.short, L = studio.layout(fmt.aspect, fmt.platforms), tan = Math.tan(Math.PI / 9), SIZE = 3.4;
+  const v01 = (p, l, q) => { const f = l.map((n, k) => n - p[k]), fw = f.map(n => n / Math.hypot(...f)), r = [-fw[2], 0, fw[0]].map(n => n / Math.hypot(fw[0], fw[2]));
+    const u = [r[1] * fw[2] - r[2] * fw[1], r[2] * fw[0] - r[0] * fw[2], r[0] * fw[1] - r[1] * fw[0]], d = q.map((n, k) => n - p[k]);
+    return 0.5 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (d[0] * fw[0] + d[1] * fw[1] + d[2] * fw[2]) / tan / 2; };
+  const yOf = y => SIZE * 0.5 - 0.45 + (500 - y) * SIZE / 1100;   // y del SVG del muñeco → mundo (Character3D)
+  for (const action of ['run', 'walk', 'talk']) {
+    const s = script({}, { estilo: '2d', narrador: 'off' });
+    s.beats[2] = { ...s.beats[2], action, figure: { value: '70', unit: '%', label: 'Intensidad', at: 'escaleras' } };   // la cifra llega después del plano de partida
+    const sc = (await run(s)).scenes[2], cam = sc.camera, P = cam.tracks.find(t => t.property === 'position').keyframes[0].value, Lk = cam.tracks.find(t => t.property === 'lookAt').keyframes[0].value;
+    const o = sc.entities.find(e => e.type === 'anatomy'), [mn, mx] = BOUNDS[o.props.type], p = o.props.position, k = o.props.scale;
+    const organLow = v01(P, Lk, [p[0], p[1] + mn[1] * k, p[2] + mx[2] * k]);
+    assert.ok(organLow <= 0.62 + 1e-6, `${action}: órgano en reposo sobre los subtítulos (${organLow.toFixed(3)})`);
+    assert.ok(v01(P, Lk, [0, yOf(28), 0]) >= 0, `${action}: pelo dentro`);
+    if (action !== 'talk') {
+      const feet = v01(P, Lk, [0, yOf(1050), 0]);
+      assert.ok(feet <= subTop(L) + 1e-6, `${action}: pies sobre los subtítulos (${feet.toFixed(3)})`);
+    }
+  }
+});
