@@ -41,4 +41,4 @@ Cada `beat` lleva:
 - `figure?`: `{ value: "≤8 caracteres", unit?: "≤14", label?: "≤40", tone: good|bad|neutral, at: "palabra donde aparece" }`.
 - `sfx?`: `{ word, src: whoosh|pop|impact|heartbeat|water|success|warning|click .wav }`.
 
-Duración total: 25–40 s de locución, entre 70 y 110 palabras.
+Duración total: 20–30 s de locución, entre 55 y 80 palabras (G3, 2026-12-02: más retención y más repeticiones). La pregunta del hook debe acabar antes de 1,5 s. Cierra con una frase que enlace con la primera (bucle): quien vuelve a empezar debe sentir que el vídeo continúa.

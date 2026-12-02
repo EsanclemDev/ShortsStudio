@@ -44,3 +44,23 @@ test('publicación parcial: YouTube ok + Instagram error; reintento no repite Yo
   assert.strictEqual(b.job.publications.youtube.state, 'published');
   assert.ok(Date.now() - t0 < 5000);
 });
+
+test('reintento de Instagram con contenedor creado: resume y, si el contenedor está en ERROR, retry (no publish)', async () => {
+  const { publish } = await import('../tools/studio/run.mjs');
+  const { job, out } = mk('parcial-ig-resume'), calls = [];
+  const led = s => fs.writeFileSync(path.join(out, 'instagram-publication.json'), JSON.stringify(s));
+  let containerError = false;
+  const run = (cmd, args) => {
+    const line = args.join(' '); calls.push(line);
+    if (line.includes('tools/social/publish.ts')) fs.writeFileSync(path.join(out, 'youtube-publication.json'), JSON.stringify({ id: 'yt3', status: { privacyStatus: 'public' } }));
+    if (line.includes('instagram/cli.mjs publish')) { led({ containerId: '123', state: 'upload_failed' }); throw Error('Upload failed: HTTP 500'); }
+    if (line.includes('instagram/cli.mjs resume')) { if (containerError) throw Error('Container status: ERROR; use retry if ERROR or EXPIRED'); led({ containerId: '123', mediaId: 'm', state: 'published' }); }
+    if (line.includes('instagram/cli.mjs retry')) led({ containerId: '456', mediaId: 'm2', state: 'published' });
+  };
+  assert.throws(() => publish(job, { now: true, confirm: true }, run), /parcial/);
+  calls.length = 0; containerError = true;
+  publish(J.load(job.jobId), { now: true, confirm: true }, run);
+  assert.ok(calls.some(c => c.includes('cli.mjs resume')) && calls.some(c => c.includes('cli.mjs retry')));
+  assert.ok(!calls.some(c => c.includes('cli.mjs publish')), 'no vuelve a crear contenedor con publish');
+  assert.strictEqual(J.load(job.jobId).stages.publish.status, 'done');
+});

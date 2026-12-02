@@ -16,6 +16,8 @@ const run = (cmd, args) => execFileSync(cmd, args, { cwd: ROOT, stdio: 'inherit'
 run('npx', ['remotion', 'render', 'src/index.ts', 'ConfigurableVideo', master, '--props', path.join(out, 'props.json'), '--concurrency=4']);
 run('ffmpeg', ['-v', 'error', '-y', '-i', master, '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-color_range', 'tv',
   '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-crf', '18', '-preset', 'medium',
+  // GOP cerrado de 2 s a 30 fps fijos: Meta recomienda keyframes cada 2–5 s (x264 por defecto llegaba a 8 s).
+  '-r', '30', '-g', '60', '-keyint_min', '60', '-sc_threshold', '0',
   '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-movflags', '+faststart', video]);
 const pix = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=pix_fmt', '-of', 'csv=p=0', video]).toString().trim();
 if (pix !== 'yuv420p') throw Error('pix_fmt inesperado: ' + pix);

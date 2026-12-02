@@ -175,8 +175,13 @@ export function publish(job, o, run = sh) {
       run('npx', ['tsx', 'tools/social/publish.ts', out, '--confirm'], { dry });
       if (o.at) run('npx', ['tsx', 'tools/social/schedule.ts', out, '--at=' + o.at, '--confirm'], { dry });
       else run('npx', ['tsx', 'tools/social/visibility.ts', out, 'public', '--confirm'], { dry }); },
-    instagram: () => { if (!has('instagram-publication.json') && !has('instagram-schedule.json'))
-      run('node', ['tools/social/instagram/cli.mjs', o.at ? 'schedule' : 'publish', out, ...(o.at ? ['--at=' + o.at] : []), '--confirm'], { dry }); },
+    instagram: () => { if (has('instagram-schedule.json')) return;
+      const ig = 'tools/social/instagram/cli.mjs', led = has('instagram-publication.json') ? readJson(path.join(P.out, 'instagram-publication.json')) : null;
+      if (led?.state === 'published') return;
+      // Fallo previo con contenedor creado (p. ej. ProcessingFailedError): reanudar si quedó FINISHED/IN_PROGRESS, reintentar si ERROR/EXPIRED.
+      if (led?.containerId) { try { run('node', [ig, 'resume', out, '--confirm'], { dry }); } catch (e) { if (!/use retry/.test(e.message)) throw e; run('node', [ig, 'retry', out, '--confirm'], { dry }); } return; }
+      if (led) throw Error('Ledger de Instagram en estado ' + led.state + ' sin contenedor: revisar a mano');
+      run('node', [ig, o.at ? 'schedule' : 'publish', out, ...(o.at ? ['--at=' + o.at] : []), '--confirm'], { dry }); },
     tiktok: () => { if (!has('tiktok-publication.json')) run('npx', ['tsx', 'tools/social/tiktok/cli.ts', 'publish', out, '--confirm'], { dry }); },
   };
   const errors = {};
