@@ -176,3 +176,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] Arrastrar la fase de la marcha entre escenas de un personaje continuo (sin salto en el corte).
   - [A/cinematografía] `walk` de frente: `facing` ±0,4–0,6 o plano de 3/4.
   - [G3] Medir el bucle con el CTA fuera del cálculo (objetivo > 0,85).
+
+### Estado tras la iteración 36 (2026-12-02 22:40)
+- Hecho: `SceneShotProvider` en EntityRenderer y fase de la marcha continua; caminar/correr 3D en 3/4 con órganos girados; bucle con `restPhase` y llegada de cámara antes de la inercia (SSIM 0,99 sin CTA); doble apoyo 2D.
+- Siguientes:
+  - [G0] Correr 2D: la cadera repunta 2,5 px tras el contacto (el centro de masa debe bajar hasta el apoyo medio).
+  - [G3] La caja del CTA cuesta ~0,07 de SSIM en el bucle: fundirla en los últimos 0,3 s si no rompe la legibilidad del cierre (medir la QA).
+  - [A] Fase arrastrada con cambio de marcha (run → walk): usar la cadencia real de cada plano previo.
+  - [A] Escenas de caminar con órgano son planos de pecho: valorar un plano de cuerpo entero breve antes del acercamiento al órgano.
+  - [C] `tools/studio/qa.cjs` sin CLI: añadir `node tools/studio/qa.cjs objective <props> <vcDir>` con plataformas por defecto.

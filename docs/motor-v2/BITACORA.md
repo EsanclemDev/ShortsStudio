@@ -633,3 +633,18 @@
 1. 2D: las escenas de correr/caminar ya no arrancan con el órgano y los pies cortados.
 2. 3D: los 5 frames de QA de caminar/correr muestran fases distintas (falta una línea en EntityRenderer, pendiente de autorización).
 3. Procesos: el runner avisa de voz obsoleta en vez de dirigir con ella.
+
+## Iteración 36 — 2026-12-02 (22:08–22:40)
+
+- Sin renders activos; LOCK escrito y borrado. Cuatro subagentes (3 en paralelo como máximo) sobre archivos disjuntos; yo integré el cableado de `src/engine/director/**` (la carta blanca del 2026-12-01 cubre renderizadores y esquemas, así que el pendiente «necesita autorización» de la iteración 35 queda resuelto).
+- **[A] Fase de la marcha continua entre escenas** (`12a946a`): `EntityRenderer` envuelve el personaje con `SceneShotProvider frames={end-start} before={…}`; `characterSpan` (Continuity.ts) devuelve los planos previos del tramo y `characterClock` integra la fase con la cadencia de cada plano. Salto de pose en el corte (rodillas/tobillos): walk 0,185 → 0,082 y run 0,385 → 0,100, por debajo del paso normal entre frames (0,105/0,121). Smokes `locomotion-smoke` y `timeline-boundary-smoke`.
+- **[A] Caminar/correr 3D en 3/4 también con órgano** (`c5fef9e`, build.mjs): `facing = 0,5·lado libre` (vertical: izquierda; 16:9: derecha); los órganos y el centro de `organPush` giran con el cuerpo alrededor de la raíz, también la copia del bucle. QA 40/40 antes y después; movimiento mediano 12,08 → 13,02. Test `desktop/studio-compose-gait.test.cjs`. Capturas en `capturas/55-caminar-3-4/`.
+- **[G3] El bucle cierra** (`c87bfa1`): medida previa sin la caja del CTA 0,91–0,94 (`capturas/56-bucle-sin-cta/`). Dos causas del personaje desplazado 5–16 px: (1) el micro-movimiento de reposo (rebote, respiración, cabeza, mirada, yaw) con otra fase en el último frame; (2) la inercia de la cámara cinematográfica (gaussiana σ 0,12–0,16 s) se quedaba corta porque la llegada terminaba en `d`. Arreglo: prop animable `restPhase` (0–1) que lleva el reposo a su fase de t=0, rampa en los últimos 0,6 s de `loopBack`; y la cámara llega 0,33 s antes del último frame y se queda quieta. SSIM primer/último sin CTA, hipo: 0,917 → 0,988 (tripa medida por el subagente: 0,913 → 0,996). Sin `restPhase` el rig es idéntico (deepEqual en `action-blend-smoke`).
+- **[G0] Doble apoyo al caminar en 2D** (`62d49e2`): la pierna de atrás, escorzada al final del apoyo, quedaba corta y el pie flotaba 6–27 px (0/30 frames con doble apoyo: parecía un saltito). Ahora la punta sigue en el suelo con flexión plantar (`toeReach`, zapatilla escalada en vertical, ≤ 9°). Doble apoyo 0 → 9/30 frames (~29 %); correr sin cambios (vuelo intacto). Smoke `frontal-gait-smoke`. Capturas en `capturas/57-ciclo-2d/`.
+- Verificación: tsc OK; check-desktop 514/514; tools/check.mjs 61/61; QA objetiva 40/40 en hipo 3D y caminata 2D recompuestos sin voz.
+- Riesgos: en vertical todas las escenas de caminar miran a la izquierda (ya no alternan); la fase arrastrada usa la cadencia nominal de la marcha actual (pasar de run a walk no es exacto); en 2D la zapatilla de atrás se ve algo más alta ~4 frames por paso; queda un repunte de 2,5 px de la cadera tras el contacto al correr en 2D.
+
+**Resumen:**
+1. Crecimiento: el bucle ya cierra casi exacto (SSIM 0,99 sin el CTA).
+2. Motor: la marcha 3D no salta en los cortes y se ve de 3/4; el 2D camina con doble apoyo.
+3. Procesos: pendiente de autorización de la iteración 35 resuelto e integrado.
