@@ -3,6 +3,10 @@ import {ARM_SWINGS,FOOT_STRIKES,GAITS,cycleTime,gaitParams,locomotionState,rigPo
 import {SHIN,THIGH} from '../../src/engine/characters/BodyPosture';
 import {cartoonRig,characterClock} from '../../src/engine/characters/CartoonCharacter3D';
 import {entityProps} from '../../src/engine/director/schemas/EntitySchema';
+import {resolveFrame} from '../../src/engine/director/timeline/TimelineEngine';
+import {validateVideo} from '../../src/engine/director/VideoValidator';
+import {characterSpan,continuousEntities} from '../../src/engine/director/timeline/Continuity';
+import type {VideoConfig} from '../../src/engine/director/VideoTypes';
 type V=[number,number,number];
 const dist=(a:V,b:V)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 const FPS=30,DUR=3;
@@ -106,12 +110,29 @@ for(const gait of GAITS){
    assert.ok(after>.1,`${action}: los cuartos de la escena ${(b-a)/FPS}s no repiten la pose (${after.toFixed(3)})`);}}
  // Same continuous character: the gait phase carries across the cut (no pose jump). Scene 2 integrates scene 1's shot.
  for(const action of ['walk','run'] as const){const cut=99,end=249;
-  const legs=(f:number,before?:number[])=>{const c=f<cut?characterClock(f,FPS,0,{},cut):characterClock(f,FPS,cut,{},end-cut,before);
+  const prev=[{frames:cut,gait:action}];
+  const legs=(f:number,before?:typeof prev)=>{const c=f<cut?characterClock(f,FPS,0,{},cut):characterClock(f,FPS,cut,{},end-cut,before);
    return cartoonRig({action,appearance:real},c).pose.legs.flatMap(l=>[l.knee,l.ankle]);};
   const jump=(x:V[],y:V[])=>Math.max(...x.map((p,k)=>dist(p,y[k])));
-  let step=0;for(let f=1;f<end;f++)if(f!==cut)step=Math.max(step,jump(legs(f-1,[cut]),legs(f,[cut])));
-  const before=jump(legs(cut-1),legs(cut)),after=jump(legs(cut-1,[cut]),legs(cut,[cut]));
+  let step=0;for(let f=1;f<end;f++)if(f!==cut)step=Math.max(step,jump(legs(f-1,prev),legs(f,prev)));
+  const before=jump(legs(cut-1),legs(cut)),after=jump(legs(cut-1,prev),legs(cut,prev));
   console.log(`  corte ${action}: salto de pose (rodillas/tobillos) ${before.toFixed(3)} → ${after.toFixed(3)} (paso normal máx ${step.toFixed(3)})`);
   assert.ok(after<=step*1.5,`${action}: salto en el corte ${after.toFixed(3)} > 1,5 × paso normal ${step.toFixed(3)}`);
   assert.equal(JSON.stringify(characterClock(10,FPS,0,{},cut,[])),JSON.stringify(characterClock(10,FPS,0,{},cut)),'sin planos previos no cambia');}}
+// Gait change at a continuous cut (run → walk, walk → run), through the director chain (span, continuity, clock): each earlier
+// shot carries the phase at the cadence of the gait it showed, and the action seen at the cut blends into the new one, so the
+// legs never jump more than a normal frame step (before: the phase used the current gait's cadence and the action popped).
+for(const [A,B] of [['run','walk'],['walk','run']] as const){
+ const ch=(action:string)=>({id:'p',type:'character',props:{visualStyle:'cartoon3d',action,appearance:{realism:'realistic'}}});
+ const v=validateVideo({schemaVersion:1,id:'g',title:'g',fps:FPS,width:1080,height:1920,duration:8.3,scenes:[
+  {id:'a',environment:'studio',start:0,end:3.3,entities:[ch(A)]},{id:'b',environment:'studio',start:3.3,end:8.3,entities:[ch(B)]}]}) as unknown as VideoConfig;
+ const span=characterSpan(v,v.scenes[1],'p')!;assert.deepEqual(span.before,[{frames:99,gait:A}],'plano previo con su marcha');
+ const legs=(F:number)=>{const s=resolveFrame(v,F),e=continuousEntities(v,s).find(e=>e.id==='p')!,sp=characterSpan(v,s.scene,'p')!;
+  const c=characterClock(F-sp.start,FPS,s.startFrame-sp.start,{},s.durationInFrames,sp.before);
+  return cartoonRig(e.props as Parameters<typeof cartoonRig>[0],c).pose.legs.flatMap(l=>[l.knee,l.ankle]) as V[];};
+ const jump=(x:V[],y:V[])=>Math.max(...x.map((p,k)=>dist(p,y[k])));
+ const cut=99,win=Math.round(.35*FPS);let step=0,atCut=0;
+ for(let f=1;f<249;f++){const j=jump(legs(f-1),legs(f));if(f>=cut&&f<=cut+win)atCut=Math.max(atCut,j);else step=Math.max(step,j);}
+ console.log(`  corte ${A} → ${B}: salto máx (rodillas/tobillos) ${atCut.toFixed(3)} (paso normal máx ${step.toFixed(3)})`);
+ assert.ok(atCut<=step,`${A} → ${B}: salto en el corte ${atCut.toFixed(3)} > paso normal ${step.toFixed(3)}`);}
 console.log(`locomotion-smoke ok (${specs.length} gait variants)`);

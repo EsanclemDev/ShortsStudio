@@ -15,6 +15,7 @@ import {faceAct,type Mood} from './RealisticFace';
 import {SHOE_PARTS,SOLE_DROP,shoeQuaternion,soleBottom,type ShoeTone} from './RealisticShoe';
 import {useEntityAppearFrame} from '../director/timeline/EntityClock';
 import {useSceneShotBefore,useSceneShotFrames} from './SceneShot';
+import type {ShotBefore} from '../director/timeline/Continuity';
 import {LEG_MUSCLE_GROUPS,MUSCLE_COLOR,muscleActivation,muscleFrames,muscleVisibility,type BodyRegion,type MuscleFrame,type MuscleRig} from '../anatomy/MuscleRig';
 import {RigMuscle3D} from '../anatomy/RigMuscle3D';
 import {ContactShadow} from '../lighting/ContactShadow';
@@ -28,16 +29,16 @@ export const LIMB_R=.13;
 const SHIN_LEN=.40;
 const SEATED_POSTURES:readonly string[]=['sit','sitCrossLegs','kneel'];
 type RigInput=Pick<Props,'expression'|'action'|'actionFrom'|'actionBlend'|'gestureHand'|'handTarget'|'posture'|'postureFrom'|'postureDuration'|'postureCycle'|'bodyTouch'|'seat'|'muscles'|'lieHeight'|'startleAt'|'startleIntensity'|'restPhase'|'locomotion'|'workout'|'appearance'>;
-export type CharacterClock={t:number,ts:number,sceneT:number,shot?:number,before?:number[]};
+export type CharacterClock={t:number,ts:number,sceneT:number,shot?:number,before?:{shot:number,gait?:'walk'|'run'}[]};
 /**
  * Character clocks: `t` acting time, `ts` posture time since entering the scene (scaled), `sceneT` scene seconds (unscaled),
  * `shot` seconds from the sceneT origin to the end of the current scene, given the entity's frames in that scene
  * (sceneFrames, from its appear frame): a character continuous across scenes measures each shot, not its whole span.
- * `before`: the shot (s) of each earlier scene of the continuous span (beforeFrames, in order), measured like `shot`.
+ * `before`: the shot (s) of each earlier scene of the continuous span (beforeFrames, in order), measured like `shot`, with its visible gait.
  */
-export function characterClock(frame:number,fps:number,appear:number,{startFrame=0,animationSpeed=1,animationOffset=0}:{startFrame?:number,animationSpeed?:number,animationOffset?:number},sceneFrames?:number,beforeFrames?:number[]):CharacterClock{
- let a=appear-(beforeFrames??[]).reduce((s,f)=>s+f,0);
- const before=beforeFrames?.length?beforeFrames.map(f=>{const s=Math.max(0,a+f-Math.max(startFrame,a))/fps;a+=f;return s;}):undefined;
+export function characterClock(frame:number,fps:number,appear:number,{startFrame=0,animationSpeed=1,animationOffset=0}:{startFrame?:number,animationSpeed?:number,animationOffset?:number},sceneFrames?:number,beforeFrames?:ShotBefore[]):CharacterClock{
+ let a=appear-(beforeFrames??[]).reduce((s,b)=>s+b.frames,0);
+ const before=beforeFrames?.length?beforeFrames.map(({frames:f,gait})=>{const s=Math.max(0,a+f-Math.max(startFrame,a))/fps;a+=f;return {shot:s,...(gait&&{gait})};}):undefined;
  return {...(before&&{before}),...(sceneFrames!==undefined&&{shot:Math.max(0,appear+sceneFrames-Math.max(startFrame,appear))/fps}),t:Math.max(0,(frame-startFrame)/fps*animationSpeed+animationOffset),ts:Math.max(0,(frame-Math.max(startFrame,appear))/fps*animationSpeed),sceneT:Math.max(0,(frame-Math.max(startFrame,appear))/fps)};
 }
 /**
@@ -168,10 +169,9 @@ function rigAt(p:RigInput,{t,ts,sceneT,shot,before}:CharacterClock){
  // A realistic walk/run action without an explicit locomotion uses the same in-place gait cycle (knee flexion in swing,
  // contralateral arm swing, pelvis rotation, foot locking) instead of the stiff pendulum legs, so the stride reads in any frame.
  const gait:LocomotionSpec|undefined=p.locomotion??(walk&&look.realistic?implicitGait(action==='run'?'run':'walk',shot):undefined);
- // A character continuous across scenes keeps its stride at the cut: the implicit gait phase integrates the earlier shots
- // (each at its own shot cadence) instead of restarting at 0. shortcut: earlier shots count even if they were not walking
- // (only shifts the phase at which a new walk starts) and use the current gait's nominal cadence.
- const carried=p.locomotion||!gait?0:(before??[]).reduce((c,b)=>c+b*shotCadence(gaitParams({gait:gait.gait}).cadence,b)/120,0)*120/gaitParams(gait).cadence;
+ // A character continuous across scenes keeps its stride at the cut: the implicit gait phase integrates the earlier shots,
+ // each with the gait it showed (walk/run at its own shot cadence; no gait = the phase does not advance), instead of restarting at 0.
+ const carried=p.locomotion||!gait?0:(before??[]).reduce((c,b)=>c+(b.gait?b.shot*shotCadence(gaitParams({gait:b.gait}).cadence,b.shot)/120:0),0)*120/gaitParams(gait).cadence;
  const loco=gait&&posture==='stand'?locomotionState(gait,sceneT+carried):undefined;
  if(!loco)return base;
  return {...base,pose:loco.pose,upper:{offset:loco.pose.offset,lean:loco.pose.lean,twist:loco.twist},pelvis:{lean:loco.pose.lean,yaw:loco.pelvisYaw,rise:0},arms:loco.arms,bounce:0,legSwing:0,walk:false,kneeCap:capOf(loco.pose.legs),loco};

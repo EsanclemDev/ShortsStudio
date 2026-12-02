@@ -3,12 +3,19 @@ import {toFrame,resolveFrame,entityEndFrame} from './TimelineEngine';
 import {sampleTrack} from './KeyframeEngine';
 type Scene=VideoConfig['scenes'][number];
 type Vec=[number,number,number];
+export type ShotBefore={frames:number,gait?:'walk'|'run'};
+// In-place gait (implicit walk/run) seen at a shot's last frame, so the next shot carries the phase at the cadence that was on screen.
+// shortcut: an explicit locomotion counts as no gait (its own clock restarts per scene); upgrade if continuous locomotion shots are needed.
+function shotGait(video:VideoConfig,frame:number,id:string){
+ const p=resolveFrame(video,frame).entities.find(e=>e.id===id&&e.type==='character')?.props;
+ return p&&(p.action==='walk'||p.action==='run')&&!p.locomotion&&!p.postureCycle&&(p.posture??'stand')==='stand'?p.action:undefined;
+}
 export function characterSpan(video:VideoConfig,scene:Scene,id:string){
  const scenes=video.scenes, i=scenes.indexOf(scene), fps=video.fps;
  const interval=(s:Scene)=>{const e=s.entities.find(e=>e.id===id&&e.type==='character');return e?{start:toFrame(s.start,fps)+toFrame(e.start??0,fps),end:toFrame(s.start,fps)+entityEndFrame(e.end,s.start,s.end,fps)}:undefined;};// same rounding as the scene, or the last frame drops and the chain breaks
  const current=interval(scene);if(!current)return undefined;
- let {start,end}=current;const before:number[]=[];
- for(let j=i-1;j>=0;j--){const p=interval(scenes[j]);if(!p||p.end!==start)break;start=p.start;before.unshift(p.end-p.start);}
+ let {start,end}=current;const before:ShotBefore[]=[];
+ for(let j=i-1;j>=0;j--){const p=interval(scenes[j]);if(!p||p.end!==start)break;start=p.start;before.unshift({frames:p.end-p.start,gait:shotGait(video,p.end-1,id)});}
  for(let j=i+1;j<scenes.length;j++){const n=interval(scenes[j]);if(!n||n.start!==end)break;end=n.end;}
  return {start,end,before};
 }
@@ -47,6 +54,9 @@ export function continuousEntities(video:VideoConfig,state:ReturnType<typeof res
   const a=p.props.position,b=props.position;
   if(Array.isArray(a)&&Array.isArray(b)&&a.length===3&&b.length===3&&a.every(v=>typeof v==='number'&&Number.isFinite(v))&&b.every(v=>typeof v==='number'&&Number.isFinite(v)))props.position=a.map((v,i)=>v+(b[i]-v)*u);
   if(typeof p.props.size==='number'&&typeof props.size==='number')props.size=p.props.size+(props.size-p.props.size)*u;
+  // The action seen at the cut blends into the new one (run → walk keeps the gait phase and eases the stride) instead of popping.
+  const from=p.props.action??'idle';
+  if(!props.actionFrom&&typeof from==='string'&&from!==(props.action??'idle'))Object.assign(props,{actionFrom:from,actionBlend:u});
   return {...e,props};
  });
 }
