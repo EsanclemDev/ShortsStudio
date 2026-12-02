@@ -271,14 +271,22 @@ export const ctaText = script => 'Envíaselo a quien ' + (script.shareTo ?? 'lo 
 const ctaLines = (text, width) => { const max = Math.floor(width / (0.6 * CTA_FONT)); return text.split(/\s+/).reduce((ls, w) => { const l = ls.at(-1); if (l != null && (l + ' ' + w).length <= max) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []).length; };
 
 // G3: la última escena acaba en la pose inicial de la escena 1 (últimos 0,6 s, easeInOut): al reiniciar el vídeo el corte no salta.
-// Se aplica tras keepGestures; si en esa pose la mano que señala quedaría cortada (3D), se prioriza la mano: acaba en la pose más cercana
-// donde cabe (keepGestures: alejar lo mínimo y desplazar de lado), y el corte al reiniciar queda en un leve acercamiento.
+// Se aplica tras keepGestures. Si en esa pose la mano del gesto quedaría cortada (3D, plano cerrado), el brazo vuelve a reposo justo antes
+// de la vuelta (el gesto se ve entero con la cámara de la escena) y el bucle sigue exacto. Sólo si eso no basta (gesto de < 1 s antes de recogerlo,
+// locomoción o mano en reposo cortada) se prioriza la mano: pose más cercana donde cabe (keepGestures) y un leve salto al reiniciar.
 const camKeys = (c, p) => c.tracks?.find(t => t.property === p)?.keyframes ?? [{ time: 0, value: p === 'position' ? c.position : c.lookAt }];
+const REST = 0.35;   // = ACTION_BLEND_SECONDS (PropertyResolver.ts): el brazo llega a reposo justo cuando empieza la vuelta
 export function loopBack(first, last) {
   let pose = ['position', 'lookAt'].map(p => sampleKeys(camKeys(first.camera, p), 0));
-  const probe = { ...last, camera: { ...last.camera, position: pose[0], lookAt: pose[1], tracks: [] } }, fix = keepGestures(probe, 9 / 16);
-  if (fix) { pose = [probe.camera.position, probe.camera.lookAt]; console.warn(`bucle: en la pose inicial la mano de ${last.id} quedaría cortada; acaba alejada ×${fix.dolly} (desplazada ${fix.truck})`); }
   const d = (Math.round(last.end * 1000) - Math.round(last.start * 1000)) / 1000, t0 = T(Math.max(0, d - 0.6));
+  const probe = { ...last, camera: { ...last.camera, position: pose[0], lookAt: pose[1], tracks: [] } };
+  let fix = keepGestures(probe, 9 / 16);
+  const who = last.entities.find(e => e.type === 'character' && e.props?.visualStyle === 'cartoon3d'), act = who?.tracks?.find(t => t.property === 'action'), rest = T(t0 - REST);
+  if (fix && act && act.keyframes.at(-1).time <= rest - 1 && !['idle', 'walk', 'run', 'climb'].includes(act.keyframes.at(-1).value)
+    && !keepGestures({ ...probe, entities: last.entities.map(e => e === who ? { ...e, props: { ...e.props, action: 'idle' }, tracks: e.tracks.filter(t => t !== act) } : e) }, 9 / 16)) {
+    act.keyframes.push({ time: rest, value: 'idle', easing: 'step' }); fix = null;
+  }
+  if (fix) { pose = [probe.camera.position, probe.camera.lookAt]; console.warn(`bucle: en la pose inicial la mano de ${last.id} quedaría cortada; acaba alejada ×${fix.dolly} (desplazada ${fix.truck})`); }
   const tracks = ['position', 'lookAt'].map((property, j) => { const k = camKeys(last.camera, property);
     return { property, keyframes: [...k.filter(f => f.time < t0), { time: t0, value: sampleKeys(k, t0), easing: k.find(f => f.time >= t0)?.easing ?? 'linear' }, { time: d, value: pose[j], easing: 'easeInOut' }] }; });
   last.camera = { ...last.camera, tracks: [...tracks, ...(last.camera.tracks ?? []).filter(t => t.property !== 'position' && t.property !== 'lookAt')] };

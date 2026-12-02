@@ -92,12 +92,37 @@ for (const estilo of ['3d', '2d']) for (const organ of [null, 'heart']) {
     }
     assert.strictEqual(pos.at(-1).time, d); assert.strictEqual(pos.at(-1).easing, 'easeInOut');
     assert.ok(Math.abs(pos.at(-2).time - (d - 0.6)) < 0.002, 'la vuelta dura ~0,6 s');
-    assert.strictEqual(actions(last).at(-1), 'point', 'G4 se mantiene');
+    const kfa = last.entities.find(e => e.id === 'presenter').tracks[0].keyframes, pt = kfa.findLastIndex(f => f.value === 'point');
+    assert.ok(pt >= 0 && (kfa[pt + 1]?.time ?? d) - kfa[pt].time >= 1, 'G4 se mantiene: señala al menos 1 s');
+    if (pt < kfa.length - 1) assert.ok(kfa.length === pt + 2 && kfa[pt + 1].value === 'idle' && Math.abs(kfa[pt + 1].time - (d - 0.95)) < 0.003, 'sólo recoge el brazo antes de la vuelta');
     assert.ok(last.entities.some(e => e.type === 'text'));
     const off = await run(script(organ ? { organ } : {}, { estilo, loop: false })), lo = off.scenes.at(-1).camera;
     assert.ok(!near(camAt(lo, 'position', true), camAt(off.scenes[0].camera, 'position', false)), 'loop:false → sin vuelta');
   });
 }
+
+// G3 + G4 en 3D con plano cerrado en la escena 1: la mano que señala no cabe en la pose del frame 0, así que el brazo vuelve a reposo justo antes
+// de la vuelta. Bucle exacto y, mientras señala, la mano siempre dentro del encuadre (modelo espacial de la QA, fotograma a fotograma).
+test('G3 3d con plano cerrado y point: pose final == frame 0 exacta y la mano dentro mientras señala', async () => {
+  const spatial = require('./spatial.cjs'), sampleTrack = (k, t) => { let i = k.findIndex(f => f.time > t); if (i < 0) return k.at(-1).value; if (i === 0) return k[0].value; const a = k[i - 1], b = k[i], u = (t - a.time) / (b.time - a.time), e = b.easing === 'easeInOut' ? u * u * (3 - 2 * u) : u; return a.value.map((v, j) => v + (b.value[j] - v) * e); };
+  const v = await run(script({ organ: 'heart' }, { estilo: '3d' })), s1 = v.scenes[0], last = v.scenes.at(-1), d = Math.round((last.end - last.start) * 1000) / 1000;
+  for (const p of ['position', 'lookAt']) assert.deepStrictEqual(camAt(last.camera, p, true), camAt(s1.camera, p, false), p + ' exacta');
+  const who = last.entities.find(e => e.id === 'presenter'), kfa = who.tracks[0].keyframes;
+  assert.deepStrictEqual(kfa.slice(-2).map(f => f.value), ['point', 'idle'], 'recoge el brazo tras señalar');
+  const sub = (a, b) => a.map((x, i) => x - b[i]), dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => a.map(x => x / Math.hypot(...a));
+  const tan = Math.tan(Math.PI / 9), proj = (P, L, q) => { const back = unit(sub(P, L)), right = unit(cross([0, 1, 0], back)), up = cross(back, right), w = sub(q, P), z = -dot(w, back); return [dot(w, right) / (tan * 9 / 16 * z), dot(w, up) / (tan * z)]; };
+  const cam = (p, t) => sampleTrack(last.camera.tracks.find(x => x.property === p).keyframes, t);
+  let pointing = 0;
+  for (let t = 0; t < d; t += 1 / 30) {
+    const n = kfa.findLastIndex(f => f.time <= t), a = kfa[n].value, from = n > 0 && t < kfa[n].time + 0.35 ? kfa[n - 1].value : null;   // durante la mezcla de 0,35 s cuentan las dos
+    if (a !== 'point' && from !== 'point') continue;   // en reposo la mano baja no es un gesto (puede salir por abajo)
+    for (const act of new Set([a, from].filter(Boolean))) {
+      for (const q of spatial.actorAt({ ...who, props: { ...who.props, action: act }, tracks: [] }, 0).upper) { const [x, y] = proj(cam('position', t), cam('lookAt', t), q); assert.ok(Math.abs(x) <= 1 && y <= 1, `mano fuera en ${t.toFixed(2)} s (${act}): ${x.toFixed(2)}, ${y.toFixed(2)}`); }
+    }
+    if (a === 'point') pointing++;
+  }
+  assert.ok(pointing >= 30, 'señala al menos 1 s');
+});
 
 test('G3: en 16:9 no hay bucle', async () => {
   const v = await run(script({}, { format: 'long' }));
