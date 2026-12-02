@@ -153,3 +153,9 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [G2] Reescribir la primera frase de los 9 guiones que pasan de 1,5 s (editorial; no tocar los ya publicados).
   - [G3] Guiones nuevos de 20–30 s (hoy 3/10).
   - Pendientes de la iteración 30 siguen abiertos (`calfStretch` con `postureCycle`, translucidez con músculos y nervios).
+
+### Estado tras la iteración 33 (2026-12-02 19:20, sólo revisión)
+- Cerrado: `calfStretch` y demás soportes con `postureCycle` (ya pasan por `effectivePosture`).
+- Siguientes:
+  - [G3] Con bucle, la última escena usa el acento de la escena 1 (causa del fondo distinto: `ACCENT[i % n]` en build.mjs:486) y termina con el órgano del frame 0 visible. Éxito: SSIM primer/último > 0,85.
+  - [A] Medir la translucidez en escenas con músculos y nervios.

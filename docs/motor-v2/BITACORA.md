@@ -594,3 +594,14 @@
 1. El bucle 3D empalma pose y encuadre, pero no el fondo ni el órgano: siguiente mejora de G3.
 2. Hooks y duración: la regla está en el motor; falta aplicarla en los guiones (9/10 incumplen el hook).
 3. Sin cambios de motor en la ventana del director.
+
+## Iteración 33 — 2026-12-02 (19:08–19:20, ventana del director: sólo revisión)
+
+- Sin renders activos (ningún proceso remotion/build.mjs); LOCK escrito y borrado. Sin cambios de código por la ventana de las 19:00.
+- **Revisión `postureCycle`**: el pendiente de la iteración 30 ya está cerrado (commit da8ed5d): `calfWall`, `realisticLegPass` y `rigAt` pasan todos por `effectivePosture`, y `desktop/spatial.cjs` incluye `postureCycle.from/to`. Se retira del plan.
+- **[G3] Causa del fondo distinto en el bucle**: `compose()` asigna `accent: ACCENT[i % ACCENT.length]` (build.mjs:486), así que la última escena casi nunca tiene el acento de la primera. Arreglo propuesto (mínimo y general): con bucle activo, la última escena usa `ACCENT[0]`, o un fundido de acento en los últimos ~0,5 s si el renderer lo admite. Medida de éxito ya fijada: SSIM primer/último frame sin overlays > 0,85.
+
+**Resumen:**
+1. Revisión sin código por la ventana del director.
+2. `postureCycle` en soportes: ya hecho; plan corregido.
+3. G3: localizada la causa del cambio de fondo en el bucle; listo para implementar fuera de ventana.
