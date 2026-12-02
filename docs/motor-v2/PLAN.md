@@ -168,3 +168,11 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] `shotCadence` con personajes continuos entre escenas: usa la duración de la Sequence de la entidad, no la de la escena.
   - [C] Runner: si el guion cambia de texto y la voz no está en caché, `direction` guarda la huella nueva sin rehacer, así que conviene avisar de que la voz está obsoleta.
   - [G3] Medir el bucle con el CTA fuera del cálculo (objetivo > 0,85).
+
+### Estado tras la iteración 35 (2026-12-02 21:20)
+- Hecho: plano de partida 2D con órgano y locomoción; `shotCadence` con k = 1..4; runner con aviso de voz obsoleta.
+- Siguientes:
+  - [A] (necesita autorización del usuario para tocar `src/engine/director/**`) `SceneShotProvider frames={end-start}` en `EntityRenderer.tsx`.
+  - [A] Arrastrar la fase de la marcha entre escenas de un personaje continuo (sin salto en el corte).
+  - [A/cinematografía] `walk` de frente: `facing` ±0,4–0,6 o plano de 3/4.
+  - [G3] Medir el bucle con el CTA fuera del cálculo (objetivo > 0,85).

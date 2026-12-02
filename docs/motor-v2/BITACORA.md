@@ -619,3 +619,17 @@
 1. Crecimiento: el bucle ya vuelve al mismo fondo y al mismo órgano (SSIM 0,67 → 0,79).
 2. Motor: el realista camina y corre con un ciclo biomecánico legible en la QA, y el 2D bracea de frente.
 3. Procesos: el runner rehace las props solo cuando cambian el guion o la composición.
+
+## Iteración 35 — 2026-12-02 (21:08–21:20)
+
+- Sin renders activos; LOCK escrito y borrado. Tres subagentes en paralelo sobre archivos disjuntos.
+- **[B] Plano de partida 2D con órgano** (`9c52ebd`, build.mjs rama `organAside`): el plano pecho-cabeza fijo dejaba el órgano en reposo bajo los subtítulos y, al correr o caminar, los pies fuera de cuadro; además el plano final (abierto por `ASIDE_OPEN`) quedaba más abierto que el de partida y la cámara se alejaba. Ahora, antes de `t0`, `hookFit` retrocede la cámara lo justo para que el órgano quede ≤ 0,62 y, si hay locomoción, los pies ≤ `subTop`, con el pelo bajo la franja. No se aplica a la escena 1. Caminata 2D, escena 2: órgano 0,72 → 0,36; pies 1,16 → 0,67; la cámara ahora se acerca (7,95 → 7,43). QA objetiva 40/40 antes y después (también flato 2D 40/40). Test en `studio-compose-hook.test.cjs` (falla con HEAD). Capturas en `capturas/54-correr-2d-plano/`.
+- **[A] `shotCadence`** (`29a2d27`): maximiza el menor desfase entre las 5 vistas de QA (k = 1..4 cuartos; antes sólo k = 1, cuyo óptimo de medio ciclo repetía la pose en 0/50/100 %). El reloj del personaje mide el plano desde su escena (`SceneShot.tsx`, contexto nuevo). Distancia mínima entre poses QA (rodillas/tobillos): p. ej. walk en escena de 5 s 0,016 → 0,182; run 0,131 → 0,245. Smoke `locomotion-smoke` ampliado (personaje continuo en 2 escenas). **Queda incompleto:** falta envolver `entry.render(...)` con `<SceneShotProvider frames={end-start}>` en `src/engine/director/renderers/EntityRenderer.tsx`; el subagente no tenía permiso para editar `src/engine/director/**` y no lo he hecho yo en su lugar: pendiente de que el usuario lo autorice. Mientras tanto sólo la última escena de un tramo continuo usa su propia duración (el resto, como antes).
+- **[C] Runner** (`0996815`): si el guion cambió y la voz ya no está en caché, `direction` se detiene con un aviso en español y no guarda la huella nueva (antes seguía en silencio con voz obsoleta). Test en `studio-runner-cache.test.cjs`.
+- Verificación: tsc OK (11 s); check-desktop 510/510; tools/check.mjs 61/61 (14 s).
+- Riesgos: el plano de partida 2D al correr es de cuerpo entero (~30 % del alto) hasta el acercamiento; la cadencia de walk/run implícito cambia ligeramente también en personajes no continuos; el salto de fase en los cortes de un personaje continuo sigue (la fase se reinicia por escena).
+
+**Resumen:**
+1. 2D: las escenas de correr/caminar ya no arrancan con el órgano y los pies cortados.
+2. 3D: los 5 frames de QA de caminar/correr muestran fases distintas (falta una línea en EntityRenderer, pendiente de autorización).
+3. Procesos: el runner avisa de voz obsoleta en vez de dirigir con ella.
