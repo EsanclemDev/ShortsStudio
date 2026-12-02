@@ -665,3 +665,17 @@
 1. 3D: las escenas de caminar/correr enseñan las piernas antes de acercarse al órgano.
 2. Animación: correr 2D con el centro de masa bien y sin salto de pose al pasar de correr a caminar entre escenas.
 3. Crecimiento y procesos: el CTA se funde para cerrar el bucle; la QA objetiva tiene CLI con código de salida.
+
+## Iteración 38 — 2026-12-03 (00:09–00:40)
+
+- Sin renders activos; LOCK escrito y borrado. Tres subagentes en paralelo sobre archivos disjuntos.
+- **[C] Runner concilia publicaciones** (`b5ba508`, run.mjs): `reconcile <id>|--all [--dry]` y `status` (marca «⚠ desalineada»). El `mediaId` de Instagram cuenta como publicado (como `cli.mjs`), un `partial` cuyas plataformas pendientes ya constan en ledger pasa a `done`, y `publish` concilia antes de actuar (si todo consta publicado, se niega; si la ficha quedó en `seo` con algún ledger, sólo publica lo que falta). Sólo lee ledgers. `--all --dry` hoy: sólo `caminata-japonesa` cambiaría (cierra su `partial` de Instagram, ya publicado con resume). Test `studio-runner-reconcile.test.cjs`.
+- **[A] Plano entero 3D más grande** (`8db365f`, build.mjs): la franja de la cifra/CTA sólo se reserva si ya está en pantalla durante el plano entero; si no, franja mínima 0,12. Los pies se colocan sobre las líneas reales de subtítulos de ese tramo (`captionLines`, 24 px de aire). Caminata 3D, escenas 2 y 6: alto del personaje 38,6 % / 39,8 % → 54,5 % / 57,2 %; resto del vídeo idéntico. QA 40/40 antes y después. Capturas en `capturas/63-plano-entero-cifra/`.
+- **[A] Corte en acción** (Continuity.ts): con `type: 'cut'` y personaje continuo, la actuación sale del gesto anterior en 0,2 s (medido: < 0,15 s se nota el salto; > 0,25 s parece cámara lenta); cámara, posición y tamaño abren ya en el plano nuevo. Salto máximo por frame: talk→explain 0,574 → 0,138, point→talk 0,664 → 0,214, think→wave 0,531 → 0,121. Marcha sin cambios. QA 40/40 (hipo recompuesto). Smoke `locomotion-smoke`. Capturas en `capturas/62-corte-en-accion/`.
+- Verificación final: tsc OK (10 s); check-desktop 528/528 (9 s); tools/check.mjs 61/61 (13 s).
+- Riesgos: la mezcla de cuerpo en el corte sólo actúa con `realism: 'realistic'` (en cartoon sólo se funde el agarre); desde walk/run el braceo no se mezcla (tirón de brazos 0,34–0,46 en el primer frame); el frame 0 % de cada escena en la hoja de contactos muestra el gesto anterior; `captionLines` copia la agrupación de SubtitleEngine y la coronilla queda a 0,12 (justo bajo la franja tapada).
+
+**Resumen:**
+1. Procesos: el runner ya no deja fichas desalineadas tras recuperar una publicación fuera de él.
+2. 3D: el plano entero al caminar enseña al personaje ~45 % más grande.
+3. Actuación: los cortes con personaje continuo empalman el gesto (corte en acción).

@@ -194,3 +194,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] Mezcla de acción en los cortes `type: cut` (hoy sólo con `none`): decidir si un corte con personaje continuo debe empalmar el gesto (corte en acción) y medirlo con capturas.
   - [G3] El frame 0 lleva hookText y subtítulos que el último no tiene (SSIM 0,93): valorar dejar el hookText también en el último 0,3 s o aceptar la diferencia.
   - [C] `run.mjs`: usar la CLI de qa.cjs en los informes y medir el tiempo de captura de QA por escena.
+
+### Estado tras la iteración 38 (2026-12-03 00:40)
+- Hecho: `reconcile --all/--dry` y `status` en el runner; plano entero 3D al 55–57 % del alto; corte en acción con `cut`.
+- Siguientes:
+  - [A] `CartoonCharacter3D`: mezclar también el braceo de la marcha en `blendRig` (tirón de brazos al pasar de run/walk a un gesto) y valorar la mezcla de cuerpo en cartoon (sin cambiar el aspecto por defecto).
+  - [A] `locomotion` explícita en planos previos: arrastrar su reloj.
+  - [C] Sustituir `captionLines` por una función compartida con SubtitleEngine (hoy es una copia).
+  - [G3] hookText/subtítulos del frame 0 frente al último (SSIM 0,93).
+  - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
