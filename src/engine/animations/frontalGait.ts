@@ -7,17 +7,18 @@
 type Keys = [number, number][];
 // arm/elbow: amplitud del hombro y flexión media del codo; elbowGain: cuánto se dobla el codo por grado de braceo (adelante más, atrás menos);
 // adduct: grados de aducción frontal por grado de braceo adelante (la mano cruza hacia la línea media); lean: inclinación sagital del tronco;
+// raise: px que sube de forma sostenida toda la cintura escapular (tensión al correr; 0 al caminar);
 // shrug: px que sube el hombro del brazo adelantado; twist: px de desplazamiento lateral de la cintura escapular por su contra-rotación.
-export type Gait = { period: number; stance: number; hip: Keys; knee: Keys; arm: number; elbow: number; elbowGain: number; adduct: number; lean: number; flight: number; shrug: number; twist: number };
+export type Gait = { period: number; stance: number; hip: Keys; knee: Keys; arm: number; elbow: number; elbowGain: number; adduct: number; lean: number; flight: number; shrug: number; twist: number; raise: number };
 
 export const WALK: Gait = {
-  period: 1.0, stance: 0.6, arm: 25, elbow: 35, elbowGain: 2.0, adduct: 0.3, lean: 0, flight: 0, shrug: 4, twist: 6,
+  period: 1.0, stance: 0.6, arm: 25, elbow: 35, elbowGain: 2.0, adduct: 0.3, lean: 0, flight: 0, shrug: 4, twist: 6, raise: 0,
   hip: [[0, 20], [0.5, -10], [0.62, -2], [0.75, 22], [0.87, 30], [1, 20]],
   knee: [[0, 4], [0.12, 15], [0.4, 4], [0.62, 45], [0.72, 75], [0.88, 22], [1, 4]],
 };
 export const RUN: Gait = {
   // period 2/3 s: 180 pasos/min y un número entero de frames por ciclo a 30 y 60 fps (bucle exacto en vídeo).
-  period: 2 / 3, stance: 0.35, arm: 40, elbow: 90, elbowGain: 0.9, adduct: 0.35, lean: 14, flight: 14, shrug: 10, twist: 10,
+  period: 2 / 3, stance: 0.35, arm: 40, elbow: 90, elbowGain: 0.5, adduct: 0.35, lean: 14, flight: 14, shrug: 10, twist: 10, raise: 3,
   hip: [[0, 25], [0.35, -15], [0.5, -2], [0.8, 45], [1, 25]],
   knee: [[0, 18], [0.15, 40], [0.35, 15], [0.6, 105], [0.82, 70], [0.95, 22], [1, 18]],
 };
@@ -57,7 +58,7 @@ export function frontalGait(g: Gait, time: number) {
   const armL = g.arm * Math.cos(2 * Math.PI * (pr - 0.95)), armR = g.arm * Math.cos(2 * Math.PI * (pl - 0.95));
   // Cintura escapular en contra-rotación con la pelvis: el hombro del brazo adelantado se protrae (hacia la línea media) y sube un poco;
   // el atrasado se retrae (hacia fuera) y baja algo. Suave (sin max) y con elevación media pequeña: tensión rítmica, no hombros encogidos.
-  const sL = armL / g.arm, lift = (s: number) => g.shrug * (0.65 * s + 0.35 * s * s);
+  const sL = armL / g.arm, lift = (s: number) => g.raise + g.shrug * (0.65 * s + 0.35 * s * s);
   return {
     leftHipFlex: sample(g.hip, pl), rightHipFlex: sample(g.hip, pr),
     leftKneeFlex: sample(g.knee, pl), rightKneeFlex: sample(g.knee, pr),

@@ -19,7 +19,7 @@ const wrist = (p: ReturnType<typeof getCharacterPose>, side: -1 | 1) => {
   const u = rot(A, side * 65, 80 * Math.cos(rad(s))), v = rot(A + e, -side * 30, 70 * Math.cos(rad(s + f)));
   return [300 + side * 120 + (p.shoulderShift ?? 0) + u[0] + v[0], 390 - ((L ? p.leftShoulderLift : p.rightShoulderLift) ?? 0) + u[1] + v[1]];
 };
-const swingDy: Record<string, number> = {};
+const swingDy: Record<string, number> = {}, meanLift: Record<string, number> = {}, elbows: Record<string, number[]> = {};
 for (const [action, g] of [['walk', WALK], ['run', RUN]] as const) {
   let flight = 0, lift = 0, air = 0, dy = 0;
   for (let i = 0; i < 200; i++) {
@@ -43,7 +43,8 @@ for (const [action, g] of [['walk', WALK], ['run', RUN]] as const) {
     if (Math.abs(phaseL - 0.95) < 0.02) assert.ok(wl[1] - wr[1] > 50 && wr[0] - 300 < 300 - wl[0], `${action} t=${t}: mano derecha adelantada arriba y hacia dentro`);
     assert.deepEqual(getCharacterPose(action, t), p, 'determinista');
   }
-  swingDy[action] = dy;
+  swingDy[action] = dy; meanLift[action] = 0; elbows[action] = [];
+  for (let i = 0; i < 200; i++) { const p = getCharacterPose(action, (i / 200) * g.period); meanLift[action] += ((p.leftShoulderLift ?? 0) + (p.rightShoulderLift ?? 0)) / 400; elbows[action].push(p.leftElbowFlex ?? 0); }
   if (action === 'walk') { assert.equal(flight, 0, 'caminar no tiene vuelo'); assert.ok(lift > 35, `caminar: pie levanta ${lift}`); }
   else { assert.ok(flight > 30 && flight < 70, `correr: ~30 % de vuelo (${flight}/200)`); assert.ok(air > 8, `correr: los dos pies en el aire ${air}`); assert.ok(lift > 70, `correr: rodilla alta ${lift}`); }
   // Bucle sin saltos: el último instante del ciclo empalma con el primero en todas las propiedades numéricas, y el ciclo dura un
@@ -68,7 +69,7 @@ for (const [action, g] of [['walk', WALK], ['run', RUN]] as const) {
   }
   assert.ok(twisted > 40, `${action}: contra-rotación visible en ${twisted}/200`);
   assert.ok(shDy > 0.9 * g.shrug, `${action}: diferencia de altura de hombros ${shDy.toFixed(1)} px`);
-  assert.ok(minLift <= 0 && maxLift <= g.shrug + 1e-9 && sumLift / 400 < 0.25 * g.shrug, `${action}: hombros encogidos (min ${minLift}, media ${sumLift / 400})`);
+  assert.ok(minLift <= g.raise && maxLift <= g.raise + g.shrug + 1e-9 && sumLift / 400 < g.raise + 0.25 * g.shrug, `${action}: hombros encogidos (min ${minLift}, media ${sumLift / 400})`);
   // Rebote del tronco (hipDrop: + abajo). Lo más bajo cerca del apoyo medio (pierna de apoyo vertical, flexión de cadera 0); al caminar,
   // lo más alto en el apoyo medio y lo más bajo al entrar en el doble apoyo; al correr, lo más alto en mitad del vuelo.
   let lo = -Infinity, tl = 0, hi = Infinity, th = 0;
@@ -82,6 +83,11 @@ for (const [action, g] of [['walk', WALK], ['run', RUN]] as const) {
 // Amplitud visible del braceo (diferencia de altura de muñecas): antes 21 px al caminar y 85 al correr.
 assert.ok(swingDy.walk > 60, `caminar: braceo ${swingDy.walk.toFixed(1)} px`);
 assert.ok(swingDy.run > swingDy.walk + 15, `correr: braceo ${swingDy.run.toFixed(1)} px > caminar`);
+// Tensión al correr: cintura escapular más alta en promedio que al caminar (+2..6 px) y codo más cerca de 90° (rango más estrecho en torno a 90).
+assert.ok(meanLift.run - meanLift.walk > 2 && meanLift.run - meanLift.walk < 6, `correr: hombros +${(meanLift.run - meanLift.walk).toFixed(2)} px sobre caminar`);
+const dev90 = (a: number[]) => a.reduce((m, e) => m + Math.abs(e - 90), 0) / a.length;
+assert.ok(dev90(elbows.run) < dev90(elbows.walk) && Math.abs(elbows.run.reduce((m, e) => m + e, 0) / 200 - 90) < 1, 'correr: codo en torno a 90°');
+assert.equal(WALK.raise, 0);
 // Inclinación del tronco al correr vista de frente: la cabeza (y≈75) baja > 25 px; caminar sin inclinación.
 const lean = upperBodyLean(getCharacterPose('run', 0.1).trunkLean ?? 0);
 assert.ok((lean.split - 75) * (1 - lean.sy) > 25, `correr: cabeza baja ${(lean.split - 75) * (1 - lean.sy)}`);
