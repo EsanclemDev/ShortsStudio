@@ -40,10 +40,14 @@ export function continuousCamera(video:VideoConfig,scene:Scene,localFrame:number
 
 // Smooth only explicitly specified spatial properties of a continuous character.
 // Keep action, mouth, clothing and intentional transitions unchanged.
+// Cut on action: a hard `cut` keeps the new framing (no camera, position or size blend, see cameraContinuable) and only
+// the continuous character's acting eases out of the gesture seen at the cut. 0.2 s measured: shorter windows jump
+// 0.25–0.34 per frame between gestures (normal step 0.02–0.12), longer ones read as slow motion after a cut.
+export const CUT_ACTION_SECONDS=.2;
 export function continuousEntities(video:VideoConfig,state:ReturnType<typeof resolveFrame>){
- const previous=video.scenes[video.scenes.indexOf(state.scene)-1];
- if(!previous||state.startFrame===0||state.scene.transition&&state.scene.transition.type!=='none')return state.entities;
- const span=Math.min(.35,(state.scene.end-state.scene.start)/2);
+ const previous=video.scenes[video.scenes.indexOf(state.scene)-1],type=state.scene.transition?.type??'none',cut=type==='cut';
+ if(!previous||state.startFrame===0||type!=='none'&&!cut)return state.entities;
+ const span=Math.min(cut?CUT_ACTION_SECONDS:.35,(state.scene.end-state.scene.start)/2);
  if(span<=0||state.localFrame/video.fps>=span)return state.entities;
  const x=state.localFrame/video.fps/span,u=x*x*(3-2*x);
  const before=resolveFrame(video,state.startFrame-1).entities;
@@ -51,9 +55,9 @@ export function continuousEntities(video:VideoConfig,state:ReturnType<typeof res
   if(e.type!=='character'||!characterSpan(video,state.scene,e.id)||toFrame(e.start??0,video.fps)!==0)return e;
   const p=before.find(b=>b.id===e.id&&b.type==='character');if(!p)return e;
   const props={...e.props};
-  const a=p.props.position,b=props.position;
+  if(!cut){const a=p.props.position,b=props.position;
   if(Array.isArray(a)&&Array.isArray(b)&&a.length===3&&b.length===3&&a.every(v=>typeof v==='number'&&Number.isFinite(v))&&b.every(v=>typeof v==='number'&&Number.isFinite(v)))props.position=a.map((v,i)=>v+(b[i]-v)*u);
-  if(typeof p.props.size==='number'&&typeof props.size==='number')props.size=p.props.size+(props.size-p.props.size)*u;
+  if(typeof p.props.size==='number'&&typeof props.size==='number')props.size=p.props.size+(props.size-p.props.size)*u;}
   // The action seen at the cut blends into the new one (run → walk keeps the gait phase and eases the stride) instead of popping.
   const from=p.props.action??'idle';
   if(!props.actionFrom&&typeof from==='string'&&from!==(props.action??'idle'))Object.assign(props,{actionFrom:from,actionBlend:u});

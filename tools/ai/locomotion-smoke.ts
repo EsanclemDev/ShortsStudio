@@ -5,7 +5,7 @@ import {cartoonRig,characterClock} from '../../src/engine/characters/CartoonChar
 import {entityProps} from '../../src/engine/director/schemas/EntitySchema';
 import {resolveFrame} from '../../src/engine/director/timeline/TimelineEngine';
 import {validateVideo} from '../../src/engine/director/VideoValidator';
-import {characterSpan,continuousEntities} from '../../src/engine/director/timeline/Continuity';
+import {CUT_ACTION_SECONDS,characterSpan,continuousEntities} from '../../src/engine/director/timeline/Continuity';
 import type {VideoConfig} from '../../src/engine/director/VideoTypes';
 type V=[number,number,number];
 const dist=(a:V,b:V)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
@@ -135,4 +135,23 @@ for(const [A,B] of [['run','walk'],['walk','run']] as const){
  for(let f=1;f<249;f++){const j=jump(legs(f-1),legs(f));if(f>=cut&&f<=cut+win)atCut=Math.max(atCut,j);else step=Math.max(step,j);}
  console.log(`  corte ${A} → ${B}: salto máx (rodillas/tobillos) ${atCut.toFixed(3)} (paso normal máx ${step.toFixed(3)})`);
  assert.ok(atCut<=step,`${A} → ${B}: salto en el corte ${atCut.toFixed(3)} > paso normal ${step.toFixed(3)}`);}
+// Cut on action: with a hard `cut` the continuous character eases out of the gesture seen at the cut (≤ CUT_ACTION_SECONDS)
+// instead of popping; position/size keep the new framing (no blend), and other transitions (fade…) stay untouched.
+for(const [A,B] of [['talk','explain'],['point','talk'],['think','wave']] as const){
+ const ch=(action:string,x:number)=>({id:'p',type:'character',props:{visualStyle:'cartoon3d',action,position:[x,0,0],appearance:{realism:'realistic'}}});
+ const make=(type:'cut'|'fade')=>validateVideo({schemaVersion:1,id:'c',title:'c',fps:FPS,width:1080,height:1920,duration:8.3,scenes:[
+  {id:'a',environment:'studio',start:0,end:3.3,entities:[ch(A,0)]},{id:'b',environment:'studio',start:3.3,end:8.3,transition:{type},entities:[ch(B,1)]}]}) as unknown as VideoConfig;
+ const pts=(v:VideoConfig,F:number)=>{const s=resolveFrame(v,F),e=continuousEntities(v,s).find(e=>e.id==='p')!,sp=characterSpan(v,s.scene,'p')!;
+  const r=cartoonRig(e.props as Parameters<typeof cartoonRig>[0],characterClock(F-sp.start,FPS,s.startFrame-sp.start,{},s.durationInFrames,sp.before));
+  return {pos:e.props.position,p:[...r.pose.legs.flatMap(l=>[l.knee,l.ankle]),...r.arms.flatMap(a=>[a.elbow,a.hand])] as V[]};};
+ const jump=(x:V[],y:V[])=>Math.max(...x.map((p,k)=>dist(p,y[k])));
+ const cut=99,win=Math.round(CUT_ACTION_SECONDS*FPS)+1;
+ const atCut=(v:VideoConfig)=>{let m=0;for(let f=cut;f<=cut+win;f++)m=Math.max(m,jump(pts(v,f-1).p,pts(v,f).p));return m;};
+ const cutV=make('cut'),fadeV=make('fade');let step=0;for(let f=1;f<249;f++)if(f<cut||f>cut+win)step=Math.max(step,jump(pts(cutV,f-1).p,pts(cutV,f).p));
+ const before=atCut(fadeV),after=atCut(cutV);
+ console.log(`  corte en acción ${A} → ${B}: salto máx (rodillas/tobillos/codos/manos) sin mezcla ${before.toFixed(3)} → con cut ${after.toFixed(3)} (paso normal máx ${step.toFixed(3)})`);
+ assert.ok(after<=before*.45,`${A} → ${B}: el corte en acción no reduce el salto (${before.toFixed(3)} → ${after.toFixed(3)})`);
+ assert.deepEqual(pts(cutV,cut).pos,[1,0,0],'cut: la posición abre ya en el nuevo encuadre');
+ {const st=resolveFrame(fadeV,cut+1);assert.equal(continuousEntities(fadeV,st),st.entities,'fade: sin mezcla');}
+ assert.equal(continuousEntities(cutV,resolveFrame(cutV,cut+win)).find(e=>e.id==='p')!.props.actionFrom,undefined,'la mezcla termina en la ventana');}
 console.log(`locomotion-smoke ok (${specs.length} gait variants)`);
