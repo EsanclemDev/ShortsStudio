@@ -27,6 +27,7 @@ import {
   type CharacterAction,
 } from "../animations/characterAnimations";
 import { squashStretch } from "./SquashStretch";
+import { upperBodyLean } from "../animations/frontalGait";
 
 type Character3DProps = {
   action?: CharacterAction;
@@ -69,6 +70,7 @@ export const Character3D: React.FC<Character3DProps> = ({
     offsetY,
     rotation,
     scale,
+    trunkLean = 0,
     ...characterProps
   } = getCharacterPose(action, time, workout);
 
@@ -105,16 +107,28 @@ export const Character3D: React.FC<Character3DProps> = ({
       height={textureHeight}
       viewBox="-120 -50 840 1100"
     >
-      <g>
-        <Character
-  {...characterProps}
-  drinkContainer={drinkContainer}
-  appearance={appearance}
-  mouthOpen={
-    mouthOpen ?? characterProps.mouthOpen
-  }
-/>
-      </g>
+      {(() => {
+        const body = (
+          <Character
+            {...characterProps}
+            drinkContainer={drinkContainer}
+            appearance={appearance}
+            mouthOpen={mouthOpen ?? characterProps.mouthOpen}
+          />
+        );
+        if (!trunkLean) return <g>{body}</g>;
+        // Tronco inclinado hacia cámara: piernas intactas bajo la línea de cadera; encima, el mismo muñeco escorzado en vertical
+        // alrededor de esa línea (la cabeza baja). Solapa 2 px para que no se vea costura.
+        const { sy, split } = upperBodyLean(trunkLean), y = split + (characterProps.hipDrop ?? 0);
+        return (
+          <g>
+            <clipPath id="legs"><rect x={-200} y={y} width={1000} height={1200} /></clipPath>
+            <clipPath id="torso"><rect x={-200} y={-400} width={1000} height={y + 402} /></clipPath>
+            <g clipPath="url(#legs)">{body}</g>
+            <g transform={`translate(300 ${y}) scale(1 ${sy}) translate(-300 ${-y})`}><g clipPath="url(#torso)">{body}</g></g>
+          </g>
+        );
+      })()}
     </svg>,
   );
 

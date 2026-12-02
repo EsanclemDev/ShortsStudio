@@ -5,15 +5,17 @@
 // con la rodilla de balanceo al caminar algo exagerada (75° frente a ~60° reales) para que se lea de frente.
 
 type Keys = [number, number][];
-export type Gait = { period: number; stance: number; hip: Keys; knee: Keys; arm: number; elbow: number; flight: number };
+// arm/elbow: amplitud del hombro y flexión media del codo; elbowGain: cuánto se dobla el codo por grado de braceo (adelante más, atrás menos);
+// adduct: grados de aducción frontal por grado de braceo adelante (la mano cruza hacia la línea media); lean: inclinación sagital del tronco.
+export type Gait = { period: number; stance: number; hip: Keys; knee: Keys; arm: number; elbow: number; elbowGain: number; adduct: number; lean: number; flight: number };
 
 export const WALK: Gait = {
-  period: 1.0, stance: 0.6, arm: 22, elbow: 18, flight: 0,
+  period: 1.0, stance: 0.6, arm: 25, elbow: 35, elbowGain: 2.0, adduct: 0.3, lean: 0, flight: 0,
   hip: [[0, 20], [0.5, -10], [0.62, -2], [0.75, 22], [0.87, 30], [1, 20]],
   knee: [[0, 4], [0.12, 15], [0.4, 4], [0.62, 45], [0.72, 75], [0.88, 22], [1, 4]],
 };
 export const RUN: Gait = {
-  period: 0.66, stance: 0.35, arm: 38, elbow: 85, flight: 14,
+  period: 0.66, stance: 0.35, arm: 40, elbow: 90, elbowGain: 0.9, adduct: 0.35, lean: 14, flight: 14,
   hip: [[0, 25], [0.35, -15], [0.5, -2], [0.8, 45], [1, 25]],
   knee: [[0, 18], [0.15, 40], [0.35, 15], [0.6, 105], [0.82, 70], [0.95, 22], [1, 18]],
 };
@@ -55,8 +57,19 @@ export function frontalGait(g: Gait, time: number) {
     leftHipFlex: sample(g.hip, pl), rightHipFlex: sample(g.hip, pr),
     leftKneeFlex: sample(g.knee, pl), rightKneeFlex: sample(g.knee, pr),
     leftArmSwing: armL, rightArmSwing: armR,
-    // El codo se dobla algo más al ir el brazo adelante.
-    leftElbowFlex: g.elbow + Math.max(0, armL) * 0.4, rightElbowFlex: g.elbow + Math.max(0, armR) * 0.4,
+    // De frente el braceo sagital se ve sólo por el codo: adelante se dobla más (antebrazo escorzado, la mano sube; al correr pasa
+    // de 90° y la mano sube hasta el pecho), atrás se estira (la mano baja junto a la cadera). Al caminar está exagerado como la rodilla.
+    leftElbowFlex: Math.max(5, g.elbow + g.elbowGain * armL), rightElbowFlex: Math.max(5, g.elbow + g.elbowGain * armR),
+    // Aducción frontal (Character: leftArm < 0 / rightArm > 0 acerca el brazo a la línea media) sólo con el brazo adelantado.
+    leftArm: -4 - g.adduct * Math.max(0, armL), rightArm: 4 + g.adduct * Math.max(0, armR),
+    // El antebrazo adelantado apunta arriba/hacia cámara: girarlo hacia fuera del cuerpo en el plano lleva la mano hacia la línea media.
+    leftElbow: 0.4 * Math.max(0, armL), rightElbow: -0.4 * Math.max(0, armR),
+    trunkLean: g.lean,
     hipDrop: 2 * LEG - hipHeight(g, p),
   };
 }
+
+/** Vista frontal de la inclinación del tronco (grados): el tronco hacia cámara se escorza en vertical (sy) y la cabeza baja.
+ *  Exagerado (el coseno real de 14° sólo acorta un 3 %) para que 10–15° se lean de frente. `split` es la línea de cadera del SVG que no
+ *  se mueve. Sin ensanchar (sx): el contorno del pantalón haría escalón en la línea de corte. */
+export const upperBodyLean = (lean: number) => ({ sy: 1 - 0.0065 * lean, split: 600 });

@@ -27,6 +27,8 @@ export type CharacterPose = CharacterProps & {
   offsetY: number;
   rotation: number;
   scale: number;
+  /** Inclinación sagital del tronco (grados); Character3D la dibuja escorzando el torso (frontalGait.upperBodyLean). */
+  trunkLean?: number;
 };
 
 export const getCharacterPose = (
@@ -96,9 +98,6 @@ export const getCharacterPose = (
       return {
         ...pose,
         ...g,
-        // Braceo leve también en el plano (de frente el sagital casi no se ve): la mano adelantada se abre un poco.
-        leftArm: -4 - g.leftArmSwing * 0.15, rightArm: 4 + g.rightArmSwing * 0.15,
-        leftElbow: run ? -18 : -6, rightElbow: run ? 18 : 6,
         headTilt: Math.sin((2 * Math.PI * time) / (run ? RUN : WALK).period) * 1.5,
         mouthOpen: run ? 0.6 : pose.mouthOpen,
         offsetY: 0,
