@@ -88,7 +88,8 @@ export async function advance(job, { dry, by, run = sh }) {
     if (st === 'direction') {
       // huella de entradas: si cambian guion/código de composición/voz se rehacen las props (fichas sin huella: sólo se guarda). Sin voz en caché build.mjs gastaría voz: no se relanza.
       const inputs = keyOf(fileHash(P.script), fileHash(path.join(ROOT, 'tools/claude-studio/build.mjs')), fileHash(path.join(P.audio, 'voice.mp3'))), prev = job.stages.direction?.inputs;
-      const stale = prev ? prev !== inputs && voiceCached(job).cached : false;
+      const changed = prev && prev !== inputs, stale = changed && voiceCached(job).cached;
+      if (changed && !stale) return stop(job, 'La voz no corresponde al guion actual (no está en caché): regenera la voz con autorización antes de dirigir');   // no se guarda la huella nueva
       if (job.stages.voice?.status !== 'done' || !fs.existsSync(path.join(P.out, 'props.json')) || stale) run(process.execPath, ['tools/claude-studio/build.mjs', job.script], { dry });
       J.stage(job, 'direction', { status: 'done', inputs, output: path.join(job.outDir, 'props.json'), fingerprint: fileHash(path.join(P.out, 'props.json')) });
       J.transition(job, 'visual_qa', { by });

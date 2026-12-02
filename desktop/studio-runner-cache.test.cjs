@@ -58,6 +58,8 @@ test('direction: rehace props sólo si cambia la huella de entradas (guion) y la
     write('dos');   // cambia el guion y la voz sigue en caché (hash coherente)
     await advance(go({ inputs }), { by: 't', dry: true, run }); assert.strictEqual(builds, 1, 'huella distinta: rehace');
     fs.writeFileSync(path.join(audio, 'voice.json'), '{"hash":"x"}');   // voz no en caché: no se relanza (gastaría voz)
-    await advance(go({ inputs }), { by: 't', dry: true, run }); assert.strictEqual(builds, 1);
+    const j2 = go({ inputs }); await advance(j2, { by: 't', dry: true, run }); assert.strictEqual(builds, 1);
+    assert.strictEqual(j2.state, 'direction', 'se detiene en direction');
+    assert.strictEqual(j2.stages.direction.inputs, inputs, 'no guarda la huella nueva');
   } finally { fs.rmSync(audio, { recursive: true, force: true }); }
 });
