@@ -479,6 +479,17 @@ export function compose(script, words, audioBase) {
         // G7 sin cifra ni hookText: plano más cerrado, con la coronilla real (modelo de la QA) bajo una franja mínima; con cifra se mantiene su banda (no tapa la cara)
         const wowClose = wow && !flat && !b.figure && !hook;
         camera = organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, wowClose ? 0.03 : hook ? Math.max(topFrac, hookBand(script.hook)) : topFrac, wowClose ? { top: crownTop(presenter) - LIFT } : flat || hook || cta ? head : undefined);
+        // 3D con desplazamiento (no la escena 1, G2): abre en plano entero —pies sobre los subtítulos, cabeza y manos bajo la franja— ~1 s o hasta el acercamiento
+        // (como hookFit en 2D); si el órgano se nombra más tarde (> 2,2 s; antes, el plano entero dura hasta el acercamiento y no hay dos movimientos seguidos), vuelve en 0,6 s al plano pecho-cabeza de partida y el acercamiento sigue igual.
+        if (!flat && moving && !first) {
+          const { s, k } = hookFit([[wide, wideLook]], hookY(), [[0, -LIFT, 0]], Math.max(topFrac, hookOn ? hookBand(script.hook) : 0), subTop(L)), p = back([wide, wideLook], s);
+          const full = { position: [p[0], p[1] + k, p[2]], lookAt: wideLook.map((v, j) => j === 1 ? v + k : v) };
+          camera.tracks = camera.tracks.map(t => {
+            const kf = t.keyframes, a = full[t.property], tf = T(Math.min(1, kf[1].time));   // kf[1]: inicio del acercamiento (t0)
+            return { ...t, keyframes: kf[1].time > tf + 1.2 ? [{ time: 0, value: a }, { time: tf, value: a, easing: 'linear' }, { time: T(tf + 0.6), value: kf[0].value, easing: 'easeInOut' }, ...kf.slice(1)] : [{ time: 0, value: a }, { ...kf[1], value: a }, ...kf.slice(2)] };
+          });
+          Object.assign(camera, full);
+        }
         if (wow) { wowC = center; wowT = pushStart(at, d); }
       }
       if (first) camera = closeStart(camera, d);   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
