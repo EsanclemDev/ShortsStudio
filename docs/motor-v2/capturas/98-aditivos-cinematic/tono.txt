@@ -1,0 +1,5 @@
+BodyEffects halo impacto autor 22 antes 7 despues 22
+BodyEffects halo dolor autor 0 antes 358 despues 0
+EffectAnimations sprite autor 209 antes 223 despues 209
+PeripheralNerve warning autor 10 antes 0 despues 10
+(shader,renderer)=>{compile.call(m,shader,renderer);if(POST_TONE_MAPPED.has(renderer))injectInverseAces(shader,isBlended(m))}|post-aces-inverse-blended (shader,renderer)=>{compile.call(m,shader,renderer);if(POST_TONE_MAPPED.has(renderer))injectInverseAces(shader,isBlended(m))}|post-aces-inverse-blended
