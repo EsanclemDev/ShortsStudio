@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {WET_ORGAN,TRANSLUCENCY_GLSL,WET_UNIFORMS_GLSL,injectWetShader,organMaterialProps} from '../../src/engine/anatomy/AnatomyMaterial';
 import {RIM_GLSL} from '../../src/engine/characters/RealisticMaterial';
 const base={color:'#d34a50',activity:.5,roughness:.55,metalness:.02,alpha:1};
@@ -26,6 +27,10 @@ assert.deepEqual(organMaterialProps(nerve,false),{color:'#efcf8f',roughness:.5,m
 assert.equal(organMaterialProps(muscle,true).clearcoat,WET_ORGAN.clearcoat);
 assert.ok(organMaterialProps(nerve,true).clearcoat!>0&&organMaterialProps(nerve,true).clearcoat!<WET_ORGAN.clearcoat,'vaina más mate que un órgano');
 assert.equal(organMaterialProps(nerve,true).emissive,'#000000');
+// El componente del nervio pinta sus tejidos con AnatomyMaterial (no un meshStandardMaterial propio) y vaina coat .5.
+const nerveSrc=readFileSync(new URL('../../src/engine/anatomy/models/PeripheralNerve3D.tsx',import.meta.url),'utf8');
+assert.match(nerveSrc,/<AnatomyMaterial[^>]*coat=\{\.5\}/,'nervio con material húmedo');
+assert.doesNotMatch(nerveSrc,/<mesh(Standard|Physical)Material/,'sin material propio que esquive el look húmedo');
 // Translucidez falsa (iteración 39): sólo suma luz de las direccionales de la escena, tenue, sin tiempo, y declara todos sus uniforms.
 assert.match(TRANSLUCENCY_GLSL,/gl_FragColor\.rgb\s*\+=/);assert.doesNotMatch(TRANSLUCENCY_GLSL,/gl_FragColor\s*=|time|random/i);
 assert.match(TRANSLUCENCY_GLSL,/directionalLights\[i\]/);assert.match(TRANSLUCENCY_GLSL,/#if NUM_DIR_LIGHTS > 0[\s\S]*#endif/);
