@@ -708,3 +708,17 @@
 1. Crecimiento: el bucle 2D cierra casi como el 3D (SSIM 0,97).
 2. Motor: sin salto de piernas al cortar desde una locomoción explícita; el 2D ya funde acciones.
 3. Procesos: el render está dominado por Remotion (52 de 63 s); el encode no compensa tocarlo.
+
+## Iteración 41 — 2026-12-03 (03:09–03:50)
+
+- Sin renders activos; LOCK escrito y borrado. Tres subagentes en paralelo sobre archivos disjuntos (2D, 3D articulado, medida).
+- **[B] Fundido 2D de mano, objeto y cara** (`17aa27a`, Character.tsx + Character3D.tsx): `mixPose` toma los defaults reales de `Character` (`CHARACTER_DEFAULTS`) para campos ausentes; la mano saliente y la entrante se pintan en capas cruzadas (`crossFade`, nunca semitransparente a la vez), el objeto entra/sale con opacidad y escala 0,6→1, y la cara reutiliza `expressionFrom`. Salto máximo por paso dk=0,01: forma de mano 1,0 → 0,02; objeto 1,0 → 0,01; `objectOffsetY` 30 px → 0,15 px. Fuera del fundido, pose idéntica. Smoke `mix-pose-2d-smoke` (falla con HEAD). Capturas en `capturas/66-fundido-mano-2d/`.
+- **[A] Gestos de gran recorrido** (`02ea956`, CartoonCharacter3D.tsx `blendRig`): los brazos usan `armK` (perfil de velocidad trapezoidal con la misma aceleración máxima que smoothstep: pico 1,5 → 1,27 × la media) y el codo gira por un único camino (la flexión acompaña a la línea del brazo; se elige la vuelta que deja el codo abajo y hacia fuera). Codo walk→point realista en el corte 0,497 → 0,244; idle→point en pista 0,453 → 0,152; mano −10/15 %. Fuera de la ventana, 2040 rigs idénticos a HEAD. Casos nuevos en `locomotion-smoke` y `action-blend-smoke`. Capturas en `capturas/67-gesto-largo/`.
+- **[C] Render por escena** (sin cambios de código; `medidas/render-por-escena.md`): coste casi plano entre escenas (3D 37–49 ms/frame, 2D 58–75); órganos y callouts < 2 %. Un tercio del coste es por píxel y dos tercios fijo por frame. El 2D cuesta +53 % sobre el 3D: candidato, la textura del personaje `clean` de 2016×2640 repintada cada frame (Character3D.tsx:132). c=4/6 frente a c=2: −33/−39 % (claude-studio ya usa c=4; la app de escritorio sigue en c=2 y no se toca).
+- Verificación: tsc OK (20 s); check-desktop 532/532 (13 s); tools/check.mjs 62/62 (48 s, con la máquina cargada). QA objetiva: caminata 2D 40/40; escaleras 3D 36/40 (encuadre escenas 3–5) **igual con HEAD**: es su props publicado, compuesto con un build.mjs anterior, no regresión.
+- Riesgos: a mitad del fundido 2D se ven dos formas de mano opacas superpuestas (no es morph); la mano `point` del estilo clean puede leerse como otro dedo en planos cerrados (Hand.tsx); en el corte la mano sigue a 0,22–0,28 por frame (la ventana de 0,2 s la fija Continuity.ts); el codo realista gira ~190° en walk→point; `dumbbells`/`bottleOpen` siguen cambiando a mitad.
+
+**Resumen:**
+1. 2D: los cambios de acción ya no hacen saltar la mano ni el objeto.
+2. 3D: sin vuelta brusca de codo al señalar desde la marcha.
+3. Procesos: el render no tiene escena culpable; el 2D es más caro por la textura del personaje.

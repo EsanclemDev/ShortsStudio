@@ -222,3 +222,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [G3] Subtítulos del frame 0 frente al último (lo que queda del SSIM 2D/3D).
   - [A] walk → point: ventana de mezcla algo mayor para gestos de gran recorrido de mano.
   - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
+
+### Estado tras la iteración 41 (2026-12-03 03:50)
+- Hecho: fundido 2D de mano/objeto/cara; perfil trapezoidal y codo por un camino en la mezcla 3D; medida de render por escena.
+- Siguientes:
+  - [C] Textura del personaje 2D `clean` a 1008×1320 (Character3D.tsx:132) y medir ms/frame y nitidez con visual-check (2D +53 % sobre 3D).
+  - [A] Ventana del corte en acción proporcional al recorrido de la mano (Continuity.ts `CUT_ACTION_SECONDS`, hoy 0,2 s; mano 0,22–0,28/frame).
+  - [B] Mano `point` del estilo clean (Hand.tsx) legible en planos cerrados; morph de forma de mano en vez de capas cruzadas.
+  - [C] Perfilar el coste fijo por frame (2/3 del render): descartar `key={JSON.stringify(config)}` en VideoRenderer.tsx:38.
+  - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
