@@ -65,3 +65,23 @@ test('meta de props: guardar, reutilizar, rehacer al cambiar el guion y heredada
   assert.strictEqual(builds, 2, 'sin voz en caché no se construye (no gasta voz)');
   assert.strictEqual(metaOf().scriptHash, kept);
 });
+
+test('--dry no escribe ni modifica props.meta.json y la ejecución real posterior sí reconstruye', async () => {
+  const { advance } = await import('../tools/studio/run.mjs');
+  // run como sh(): con dry no ejecuta nada
+  const dryRun = (c, a, o = {}) => o.dry ? { status: 0, stdout: '' } : run(c, a);
+  const go = (j, dry) => { j.state = 'direction'; return advance(j, { by: 't', dry, run: dryRun }); };
+  // (a) sin props ni meta: dry no crea ninguna
+  fs.rmSync(metaF, { force: true }); fs.rmSync(path.join(out, 'props.json'), { force: true });
+  fs.rmSync(process.env.STUDIO_JOBS_DIR, { recursive: true, force: true }); const j = fresh(); builds = 0;
+  await go(j, true);
+  assert.strictEqual(builds, 0); assert.ok(!fs.existsSync(metaF), 'dry no crea meta');
+  await go(j, false);
+  assert.strictEqual(builds, 1, 'real tras dry construye'); assert.strictEqual(metaOf().scriptHash, sha(fs.readFileSync(scriptF)));
+  // (b) guion cambiado: dry no toca la meta y la real posterior (mismo job en memoria) rehace
+  const old = fs.readFileSync(metaF, 'utf8'); writeScript({ title: 'dry-cambio' });
+  await go(j, true);
+  assert.strictEqual(fs.readFileSync(metaF, 'utf8'), old, 'dry no modifica la meta'); assert.strictEqual(builds, 1);
+  await go(j, false);
+  assert.strictEqual(builds, 2, 'real tras dry rehace'); assert.strictEqual(metaOf().scriptHash, sha(fs.readFileSync(scriptF)));
+});
