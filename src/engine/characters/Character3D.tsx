@@ -129,8 +129,9 @@ export const Character3D: React.FC<Character3DProps> = ({
   const clean = appearance?.lineStyle === "clean";
   const squashAt = (t: number) => squashStretch((u) => bounce(rawPose(u)), t);
   const squash = !clean ? { sx: 1, sy: 1 } : rest > 0 ? (([a, b]) => ({ sx: a.sx + (b.sx - a.sx) * rest, sy: a.sy + (b.sy - a.sy) * rest }))([squashAt(time), squashAt(0)]) : squashAt(time);
-  const textureWidth = clean ? 2016 : 1008;
-  const textureHeight = clean ? 2640 : 1320;
+  // clean: 1632x2136 = 1,26x el billboard más cercano a 1080x1920 (nitidez igual a 2016x2640, -20 % ms/frame; ver docs/motor-v2/capturas/68-textura-2d).
+  const textureWidth = clean ? 1632 : 1008;
+  const textureHeight = clean ? 2136 : 1320;
 
   const canvas = useMemo(() => {
     const element = document.createElement("canvas");
