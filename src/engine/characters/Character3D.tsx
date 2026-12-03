@@ -25,6 +25,7 @@ import {
   getCharacterPose,
   bounce,
   type CharacterAction,
+  type CharacterPose,
 } from "../animations/characterAnimations";
 import { squashStretch } from "./SquashStretch";
 import { upperBodyLean } from "../animations/frontalGait";
@@ -33,8 +34,24 @@ type Mood = "neutral" | "happy" | "surprised" | "laugh" | "focused" | "confused"
 // Equivalencia con las caras del muñeco 2D.
 const FACE_2D: Record<Mood, CharacterExpression> = { neutral: "neutral", happy: "happy", surprised: "surprised", laugh: "happy", focused: "effort", confused: "confused" };
 
+// Mezcla de dos poses 2D: números interpolados (ausente = 0), el resto (manos, objeto, cara) cambia a mitad.
+// shortcut: ausente = 0 vale para ángulos y flexiones, no para objectOffsetX/Y (sólo cuentan con heldObject, que cambia a mitad); si otra pose los usa sin objeto, usar los defaults de Character.
+const mixPose = (a: CharacterPose, b: CharacterPose, k: number): CharacterPose => {
+  const out: Record<string, unknown> = { ...(k < 0.5 ? a : b) };
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const x = (a as Record<string, unknown>)[key], y = (b as Record<string, unknown>)[key];
+    if (typeof x === "number" || typeof y === "number") out[key] = ((x as number) ?? 0) + (((y as number) ?? 0) - ((x as number) ?? 0)) * k;
+  }
+  return out as CharacterPose;
+};
+
 type Character3DProps = {
   action?: CharacterAction;
+  /** Empalme de acción (PropertyResolver.actionBlend): pose de partida y mezcla 0→1 hacia action. */
+  actionFrom?: string;
+  actionBlend?: number;
+  /** 0..1: la pose vuelve a la de su reloj en t=0 (ciclo de marcha, parpadeo, cabeceo, respiración, squash); con bucle, el último frame empalma con el frame 0. */
+  restPhase?: number;
   drinkContainer?: "waterBottle" | "energyCan";
   workout?: WorkoutConfig;
   position?: [number, number, number];
@@ -54,6 +71,9 @@ type Character3DProps = {
 
 export const Character3D: React.FC<Character3DProps> = ({
   action = "idle",
+  actionFrom,
+  actionBlend,
+  restPhase,
   drinkContainer = "waterBottle",
   workout,
   position = [0, 0, 0],
@@ -77,17 +97,22 @@ export const Character3D: React.FC<Character3DProps> = ({
 
   const time = Math.max(0, Math.max(0, frame - startFrame) / fps * animationSpeed + animationOffset);
 
+  // Sin actionFrom ni restPhase la pose es exactamente getCharacterPose(action, time).
+  const from = actionFrom && actionBlend !== undefined && actionBlend < 1 ? actionFrom as CharacterAction : undefined;
+  const rawPose = (t: number) => from ? mixPose(getCharacterPose(from, t, workout), getCharacterPose(action, t, workout), actionBlend!) : getCharacterPose(action, t, workout);
+  const rest = Math.min(1, Math.max(0, restPhase ?? 0));
   const {
     offsetY,
     rotation,
     scale,
     trunkLean = 0,
     ...characterProps
-  } = getCharacterPose(action, time, workout);
+  } = rest > 0 ? mixPose(rawPose(time), rawPose(0), rest) : rawPose(time);
 
   // Estilo limpio: textura al doble (sin pixelar en primeros planos) y squash & stretch del bote vertical.
   const clean = appearance?.lineStyle === "clean";
-  const squash = clean ? squashStretch((t) => bounce(getCharacterPose(action, t, workout)), time) : { sx: 1, sy: 1 };
+  const squashAt = (t: number) => squashStretch((u) => bounce(rawPose(u)), t);
+  const squash = !clean ? { sx: 1, sy: 1 } : rest > 0 ? (([a, b]) => ({ sx: a.sx + (b.sx - a.sx) * rest, sy: a.sy + (b.sy - a.sy) * rest }))([squashAt(time), squashAt(0)]) : squashAt(time);
   const textureWidth = clean ? 2016 : 1008;
   const textureHeight = clean ? 2640 : 1320;
 

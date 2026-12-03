@@ -8,7 +8,10 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { groupSubtitleWords } = await import('../../src/engine/subtitles/subtitleGroups.ts');   // misma agrupación que SubtitleEngine
+// El .ts vive en un paquete sin "type": Node avisa MODULE_TYPELESS_PACKAGE_JSON al importarlo; se silencia sólo ese aviso y sólo aquí.
+const emitWarning = process.emitWarning;
+process.emitWarning = (w, o, ...r) => (o?.code ?? r[0]) === 'MODULE_TYPELESS_PACKAGE_JSON' ? undefined : emitWarning.call(process, w, o, ...r);
+const { groupSubtitleWords } = await import('../../src/engine/subtitles/subtitleGroups.ts').finally(() => { process.emitWarning = emitWarning; });   // misma agrupación que SubtitleEngine
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const { captions } = require(path.join(ROOT, 'desktop/audio.cjs'));
 const { place, BOUNDS } = require(path.join(ROOT, 'desktop/cartoon-organ-placement.cjs'));
@@ -310,7 +313,9 @@ export function loopBack(first, last) {
   const goal = c0 && (c0.tracks?.find(t => t.property === 'action')?.keyframes.findLast(f => f.time <= 0)?.value ?? c0.props?.action), tk = T(d - 1 / FPS - REST);
   const fits = t => !keepGestures({ ...last, camera: { ...last.camera, position: sampleKeys(tracks[0].keyframes, t), lookAt: sampleKeys(tracks[1].keyframes, t), tracks: [] },
     entities: last.entities.map(e => e === c1 ? { ...e, props: { ...e.props, action: goal }, tracks: e.tracks.filter(x => x !== a1) } : e) }, 9 / 16);
-  if (!fix && a1 && goal && !['walk', 'run', 'climb'].includes(goal) && a1.keyframes.at(-1).value !== goal && a1.keyframes.at(-1).time < tk) {
+  // 2D: caminar/correr es de frente y en el sitio, y restPhase (abajo) lleva el ciclo a su fase de t=0: también empalma (trepar no: la escalera sigue su reloj)
+  const flat = c1?.props?.visualStyle !== 'cartoon3d', loco = flat ? ['climb'] : ['walk', 'run', 'climb'];
+  if (!fix && a1 && goal && !loco.includes(goal) && a1.keyframes.at(-1).value !== goal && a1.keyframes.at(-1).time < tk) {
     const k = a1.keyframes, pt = k.findLastIndex(f => f.value === 'point');
     if ((pt < 0 || (k[pt + 1]?.time ?? tk) - k[pt].time >= 1) && Array.from({ length: Math.ceil(REST / 2 * FPS) + 1 }, (_, n) => Math.min(d, tk + REST / 2 + n / FPS)).every(fits))
       k.push({ time: tk, value: goal, easing: 'step' });
@@ -333,8 +338,8 @@ export function loopBack(first, last) {
       last.entities.push({ ...o, id: o.id + '-loop', start: t0, props: { ...o.props, opacity: 0, ...(f ? { position: turn(o.props.position), rotation: [0, (o.props.rotation?.[1] ?? 0) + f, 0] } : {}) },
         tracks: [...(o.tracks ?? []).filter(t => t.property !== 'opacity').map(t => ({ property: t.property, keyframes: [{ time: 0, value: t.property === 'position' ? turn(sampleKeys(t.keyframes, 0)) : sampleKeys(t.keyframes, 0) }] })),
           { property: 'opacity', keyframes: [{ time: 0, value: 0 }, { time: T(d - t0), value: o.props.opacity ?? 1, easing: 'easeInOut' }] }] });
-  // micro-movimiento de reposo (rebote, respiración, cabeza, mirada) vuelve a su fase de t=0 en el último frame: el corte del bucle no salta
-  if (c1?.props?.visualStyle === 'cartoon3d' && tk > 0) { c1.props.restPhase = 0; (c1.tracks ??= []).push({ property: 'restPhase', keyframes: [{ time: t0, value: 0 }, { time: T(d - 1 / FPS), value: 1, easing: 'easeInOut' }] }); }
+  // micro-movimiento de reposo (rebote, respiración, cabeza, mirada; en 2D, toda la pose: ciclo de marcha, parpadeo, squash) vuelve a su fase de t=0 en el último frame: el corte del bucle no salta
+  if (c1 && tk > 0) { c1.props.restPhase = 0; (c1.tracks ??= []).push({ property: 'restPhase', keyframes: [{ time: t0, value: 0 }, { time: T(d - 1 / FPS), value: 1, easing: 'easeInOut' }] }); }
   return !fix;
 }
 

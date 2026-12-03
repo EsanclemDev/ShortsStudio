@@ -95,8 +95,8 @@ for (const estilo of ['3d', '2d']) for (const organ of [null, 'heart']) {
     assert.ok(Math.abs(pos.at(-2).time - (d - 1 / 30 - 0.33)) < 0.002, 'llega antes de la ventana inercial'); assert.strictEqual(pos.at(-2).easing, 'easeInOut');
     assert.ok(Math.abs(pos.at(-3).time - (pos.at(-2).time - 0.6)) < 0.002, 'la vuelta dura ~0,6 s');
     const rp = last.entities.find(e => e.id === 'presenter').tracks.find(t => t.property === 'restPhase');
-    if (estilo === '3d') assert.ok(rp && rp.keyframes.at(-1).value === 1 && Math.abs(rp.keyframes.at(-1).time - (d - 1 / 30)) < 0.002, 'el reposo vuelve a su fase de t=0 en el último frame');
-    else assert.ok(!rp, 'el 2D no lleva restPhase');
+    // también en 2D (Character3D: toda la pose vuelve a la de su reloj en t=0)
+    assert.ok(rp && rp.keyframes.at(-1).value === 1 && Math.abs(rp.keyframes.at(-1).time - (d - 1 / 30)) < 0.002, 'el reposo vuelve a su fase de t=0 en el último frame');
     const kfa = last.entities.find(e => e.id === 'presenter').tracks[0].keyframes, pt = kfa.findLastIndex(f => f.value === 'point');
     assert.ok(pt >= 0 && (kfa[pt + 1]?.time ?? d) - kfa[pt].time >= 1, 'G4 se mantiene: señala al menos 1 s');
     // pose del bucle: el último keyframe es la acción del frame 0 de la escena 1 y su fundido (0,35 s) acaba en el último frame

@@ -35,3 +35,21 @@ for (const estilo of ['3d', '2d']) {
     assert.strictEqual(v.hookText.loopIn, undefined);
   });
 }
+
+// G3 2D: el personaje del último frame vuelve a la pose del frame 0 (aquí caminando, como la caminata 2D): empalme de acción al final
+// (también con marcha: en 2D es de frente y en el sitio) y restPhase hasta 1 en el último frame; el gesto de señalar sigue pleno mientras el CTA lo está.
+test('G3+G4 2d: el último frame vuelve a la pose del frame 0 y el point dura todo el CTA pleno', async () => {
+  const s = script({ estilo: '2d' }); s.beats[0] = { ...s.beats[0], action: 'walk' };
+  const v = await run(s), sc = v.scenes.at(-1), d = sc.end - sc.start, last = d - 1 / v.fps;
+  const c0 = v.scenes[0].entities.find(e => e.type === 'character'), c1 = sc.entities.find(e => e.type === 'character');
+  assert.strictEqual(c1.props.visualStyle, 'cartoon2d');
+  const goal = c0.tracks.find(t => t.property === 'action').keyframes.findLast(f => f.time <= 0).value;
+  assert.strictEqual(goal, 'walk');
+  const k = c1.tracks.find(t => t.property === 'action').keyframes, end = k.at(-1);
+  assert.strictEqual(end.value, goal, `la acción final ${end.value} no es la del frame 0`);
+  assert.ok(end.time >= d - 0.6 - 1e-6 && end.time + 0.35 <= last + 1e-6, `empalme en ${end.time} (fin del fundido ≤ último frame ${last})`);
+  const rp = c1.tracks.find(t => t.property === 'restPhase')?.keyframes;
+  assert.ok(rp && c1.props.restPhase === 0 && rp.at(-1).value === 1 && Math.abs(rp.at(-1).time - last) < 1e-3 && rp[0].time >= d - 0.6 - 1e-6, 'restPhase 0 → 1 en los últimos 0,6 s');
+  const pt = k.findLastIndex(f => f.value === 'point'), cta = sc.entities.find(e => e.id === 'cta'), full = cta.tracks.find(t => t.property === 'opacity').keyframes[0].time;
+  assert.ok(pt >= 0 && k[pt].time <= cta.start + 1e-6 && k[pt + 1].time >= cta.start + Math.min(full, 1.5) - 1e-6, 'señala mientras el CTA está pleno (≥ 1,5 s)');
+});
