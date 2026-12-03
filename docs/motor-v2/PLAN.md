@@ -316,3 +316,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [G8] Avisar ya en `build.mjs` (hoy `console.warn`) y en GUIONES.md con la misma regla de `hookTiming`, para que el fallo salga antes de gastar voz. Esperar a que la sesión de músculos haga commit de build.mjs/GUIONES.md.
   - [G8] Test de extremo a extremo de `advance()` con hook tardío: debe volver a `direction`.
   - [G8c] Comprobar `trafficSources` con datos reales en la próxima ejecución de metrics (sólo lectura).
+
+### Estado tras la iteración 50 (2026-12-03 13:40)
+- Hecho: test e2e del hook tardío; autoencuadre 16:9 cubierto (26 tests); nervio húmedo verificado por smoke; diafragma legible; captura de QA −21 % y `qa.cjs` sin reescaneo.
+- Siguientes:
+  - [A] Corazón sobre el centro tendinoso: bajar `heart` (1,78 → 1,66) en `torsoSlots`/`TORSO` **a la vez** que el estómago baja bajo la cúpula (hoy y 1,52 se solaparía 0,15 con el corazón), y que el corazón siga a `breathing` del diafragma cuando aparezcan juntos (track en build.mjs; esperar a que la sesión de músculos haga commit).
+  - [B] Diafragma en el aside 2D (≈60 px): sigue leyéndose en parte como disco; probar cámara algo más alta (contrapicado suave) en el aside con varios órganos.
+  - [A] Vena malva e impulsos cian apagados en look cinematic (nervio): revisar el etalonaje.
+  - [C] Comprobar a 1080 px que las fibras del diafragma no producen moiré en el render final.
+  - Pendientes de la iteración 49 que dependen de build.mjs/GUIONES.md (aviso de `hookTiming` en build.mjs) siguen esperando al commit de la otra sesión.
