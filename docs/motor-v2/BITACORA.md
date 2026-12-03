@@ -970,7 +970,7 @@
 2. 3D: el nervio conserva el azul y los impulsos cian en look cinematic; el corazón se apoya en el diafragma con el estómago debajo.
 3. Procesos: el hook largo se detecta antes de pagar la voz y las publicaciones parciales dicen el comando exacto para reintentar.
 
-## Iteración 52 — 2026-12-03 (15:09–15:35)
+## Iteración 52 — 2026-12-03 (15:09–15:20)
 
 - Fuera de franja; sin renders del director activos. LOCK escrito al empezar. Tres subagentes en paralelo con archivos disjuntos y sin comandos git de escritura (regla de la iteración 51 respetada).
 - **[A] Corazón que respira con el diafragma** (`3a1a142`, smoke `heart-breath-follow-smoke`). `breathPhase(t)` se comparte desde `AnatomyAnimations.ts`; prop nueva `breathDrop` en `anatomy`, multiplicada por la escala viva (compatible con `aside` y `wowPulse`); `followBreath(entities)` en `cartoon-organ-placement.cjs` la fija en `compose()` cuando hay diafragma con `breathing` (constante 0,396 medida con la geometría). Hueco ápice–cúpula máximo en el ciclo: 0,084 → 0,012 u (0,0155 con wow ×1,3). `capturas/92-corazon-respira/`. Atajo: el corazón asume mismo inicio y velocidad 1 que el diafragma (así lo genera build.mjs); la prop no está en el catálogo de la IA de escritorio.

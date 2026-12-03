@@ -336,7 +336,7 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [C] Recalibrar `hook-estimate` con más locuciones (falso positivo «ruge la tripa»).
   - [C] Registrar en el ledger una publicación de Instagram hecha a mano (hoy queda `upload_failed`) y que `direction` reconstruya props.json cuando el guion cambió.
 
-### Estado tras la iteración 52 (2026-12-03 15:35)
+### Estado tras la iteración 52 (2026-12-03 15:20)
 - Hecho: corazón que sigue `breathing`; cuello realista esculpido; `mark-published` y props rehechos por huella de guion.
 - Siguientes:
   - [A] Añadir `breathDrop` (o la regla `followBreath`) al catálogo de la IA (`CapabilityCatalog`/`engine-capabilities.cjs`) o aplicarla en el normalizador para que el director de escritorio también la use.
