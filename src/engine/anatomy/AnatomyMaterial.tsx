@@ -38,6 +38,18 @@ export const TRANSLUCENCY_GLSL = `#if NUM_DIR_LIGHTS > 0
 #endif
 `;
 
+/**
+ * Sheen colour of the wet film. The warm sheen (blood-warm) suits warm tissue, but over a saturated cool base (vein, cyan tissue)
+ * pink + blue reads as mauve: the sheen then takes the tissue's own hue, in proportion to how saturated and cool it is.
+ * Warm or neutral bases keep WET_ORGAN.sheenColor exactly.
+ */
+export const wetSheenColor = (base: ColorRepresentation): string => {
+  const c = new Color(base), mx = Math.max(c.r, c.g, c.b);
+  const k = mx <= 1e-4 ? 0 : (1 - Math.min(c.r, c.g, c.b) / mx) * Math.min(1, Math.max(0, (c.b - c.r) / mx));
+  if (k <= 0) return WET_ORGAN.sheenColor;
+  return "#" + new Color(WET_ORGAN.sheenColor).lerp(c.multiplyScalar(1 / mx), k).getHexString();
+};
+
 /** onBeforeCompile of the wet material: warm rim + translucency before dithering. Pure (testable without WebGL). */
 export const injectWetShader = (shader: Pick<WebGLProgramParametersWithUniforms, "uniforms" | "fragmentShader">) => {
   const {rim, sss} = WET_ORGAN;
@@ -69,8 +81,8 @@ export const organMaterialProps = (o: Input, wet: boolean): OrganMaterialProps =
     vertexColors: !!o.vertexColors,
   };
   if (!wet) return std;
-  const {clearcoat, clearcoatRoughness, sheen, sheenRoughness, sheenColor} = WET_ORGAN;
-  return {...std, clearcoat: clearcoat * (o.coat ?? 1), clearcoatRoughness, sheen, sheenRoughness, sheenColor};
+  const {clearcoat, clearcoatRoughness, sheen, sheenRoughness} = WET_ORGAN;
+  return {...std, clearcoat: clearcoat * (o.coat ?? 1), clearcoatRoughness, sheen, sheenRoughness, sheenColor: wetSheenColor(o.color)};
 };
 
 type Props = {

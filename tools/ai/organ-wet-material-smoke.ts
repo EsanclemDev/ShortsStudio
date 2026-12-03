@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {WET_ORGAN,TRANSLUCENCY_GLSL,WET_UNIFORMS_GLSL,injectWetShader,organMaterialProps} from '../../src/engine/anatomy/AnatomyMaterial';
+import {Color,Mesh,MeshBasicMaterial,MeshStandardMaterial,Scene,ShaderLib,SphereGeometry,type WebGLRenderer} from 'three';
+import {WET_ORGAN,TRANSLUCENCY_GLSL,WET_UNIFORMS_GLSL,injectWetShader,organMaterialProps,wetSheenColor} from '../../src/engine/anatomy/AnatomyMaterial';
+import {INVERSE_ACES_GLSL,POST_TONE_MAPPED,acesFilmic,injectInverseAces,inverseAces,keepDisplayReferred} from '../../src/engine/effects/postToneMapping';
 import {RIM_GLSL} from '../../src/engine/characters/RealisticMaterial';
 const base={color:'#d34a50',activity:.5,roughness:.55,metalness:.02,alpha:1};
 // Aspecto por defecto (cartoon / app de escritorio): exactamente el material estándar de siempre.
@@ -44,4 +46,32 @@ assert.ok(sh.fragmentShader.includes(TRANSLUCENCY_GLSL)&&sh.fragmentShader.index
 assert.ok(sh.fragmentShader.trimEnd().endsWith('#include <dithering_fragment>\n}'),'dithering conservado al final');
 for(const u of WET_UNIFORMS_GLSL.match(/\bu[A-Z]\w+/g)!)assert.ok(u in sh.uniforms,'uniform con valor: '+u);
 assert.equal((sh.uniforms.uSssStrength as {value:number}).value,WET_ORGAN.sss.strength);
+// Iteración 51: con look cinematic la vena (#3a5aa8) viraba a malva (sheen rosa sobre azul) y los impulsos cian se apagaban (ACES del post sobre toneMapped=false).
+// Sheen: tejidos cálidos o neutros, el de siempre; tejidos fríos saturados, sheen en su propio tono (nada de rosa sobre azul).
+for(const c of ['#d34a50','#ef4444','#efcf8f','#a23c3c','#c62f35','#fff3dc','#888888'])assert.equal(organMaterialProps({...base,color:c},true).sheenColor,WET_ORGAN.sheenColor,'sheen cálido intacto: '+c);
+const veinSheen=new Color(wetSheenColor('#3a5aa8'));
+assert.ok(veinSheen.b>veinSheen.r&&veinSheen.b>veinSheen.g,'sheen de la vena azul, no malva: '+veinSheen.getHexString());
+assert.equal(organMaterialProps({...base,color:'#3a5aa8'},true).sheenColor,wetSheenColor('#3a5aa8'));
+assert.equal(organMaterialProps({...base,color:'#3a5aa8'},false).sheenColor,undefined,'look por defecto sin cambios');
+// Materiales toneMapped=false (señales, halos): ACES del post ∘ ACES inverso ≈ color de autor (sin virar ni apagarse).
+const lin=(h:string)=>{const c=new Color(h);return [c.r,c.g,c.b] as [number,number,number];};
+const hsl=(v:number[])=>new Color(v[0],v[1],v[2]).getHSL({h:0,s:0,l:0});
+for(const h of ['#3fa0c0','#ff7a35','#5d6b78','#406080']){const c=lin(h),r=acesFilmic(inverseAces(c));for(let i=0;i<3;i++)assert.ok(Math.abs(r[i]-c[i])<.01,`${h} canal ${i}: ${r[i].toFixed(3)} vs ${c[i].toFixed(3)}`);}
+// Cian de la señal (fuera de la gama que ACES alcanza a ese brillo): conserva el tono y recupera saturación y brillo.
+const cy=lin('#7fe9ff'),raw=hsl(acesFilmic(cy)),fixd=hsl(acesFilmic(inverseAces(cy)));
+assert.ok(Math.abs(fixd.h-hsl(cy).h)<.01,'tono del cian');assert.ok(fixd.s>raw.s+.2,`saturación ${fixd.s.toFixed(2)} vs ${raw.s.toFixed(2)}`);assert.ok(fixd.l>=raw.l,'no se apaga');
+assert.ok(inverseAces(cy).every(k=>k<20),'sin valores explosivos (halos aditivos quemados)');
+// Inyección sobre el shader real de three: justo después de tonemapping_fragment.
+const basic={fragmentShader:ShaderLib.basic.fragmentShader};injectInverseAces(basic);
+assert.ok(basic.fragmentShader.startsWith(INVERSE_ACES_GLSL));assert.match(basic.fragmentShader,/#include <tonemapping_fragment>\ngl_FragColor\.rgb = inverseACESFilmic\( gl_FragColor\.rgb \);\n\s*#include <colorspace_fragment>/);
+assert.doesNotMatch(INVERSE_ACES_GLSL,/time|random/i);
+// Sólo los toneMapped=false, idempotente, y sólo en renderers con ACES en post (el look por defecto no cambia).
+const sc=new Scene(),glow=new MeshBasicMaterial({toneMapped:false}),tissue=new MeshStandardMaterial();sc.add(new Mesh(new SphereGeometry(),glow),new Mesh(new SphereGeometry(),tissue));
+keepDisplayReferred(sc);keepDisplayReferred(sc);
+assert.match(glow.customProgramCacheKey(),/\|post-aces-inverse$/);assert.doesNotMatch(glow.customProgramCacheKey(),/post-aces-inverse\|post-aces-inverse/);assert.equal(tissue.userData.postAces,undefined);
+const post={} as WebGLRenderer,plain={} as WebGLRenderer;POST_TONE_MAPPED.add(post);
+const shA={fragmentShader:ShaderLib.basic.fragmentShader,uniforms:{},vertexShader:''},shB={...shA};
+glow.onBeforeCompile(shA as never,post);glow.onBeforeCompile(shB as never,plain);
+assert.ok(shA.fragmentShader.includes('inverseACESFilmic(')&&!shB.fragmentShader.includes('inverseACESFilmic('));
+assert.match(readFileSync(new URL('../../src/engine/director/renderers/ConfiguredCamera.tsx',import.meta.url),'utf8'),/POST_TONE_MAPPED\.add\(gl\)[\s\S]*keepDisplayReferred\(scene\)/,'LensPost conectado');
 console.log('organ-wet-material-smoke OK');

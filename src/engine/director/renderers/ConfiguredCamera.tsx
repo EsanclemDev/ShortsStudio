@@ -4,6 +4,7 @@ import {EffectComposer} from '@react-three/postprocessing';
 import {ToneMappingEffect,ToneMappingMode} from 'postprocessing';
 import {CinematicCamera} from '../../camera/CinematicCamera';
 import {LensBlur} from '../../effects/lensblur';
+import {POST_TONE_MAPPED,keepDisplayReferred} from '../../effects/postToneMapping';
 import type {VideoConfig} from '../VideoTypes';
 import {sampleInertial,sampleTrack} from '../timeline/KeyframeEngine';
 type Camera=NonNullable<VideoConfig['scenes'][number]['camera']>;
@@ -20,6 +21,9 @@ export const dofStrength=(distance:number)=>Math.min(12,Math.max(0,(7-distance)*
 const LensPost:React.FC<{position:V;target:V}>=({position,target})=>{
  const fx=useMemo(()=>({lens:new LensBlur({maxCoC:14}),tone:new ToneMappingEffect({mode:ToneMappingMode.ACES_FILMIC})}),[]);
  useEffect(()=>()=>{fx.lens.dispose();fx.tone.dispose();},[fx]);
+ // toneMapped=false materials (signals, glows) keep their authored colour through the post ACES.
+ const {gl,scene}=useThree();
+ useLayoutEffect(()=>{POST_TONE_MAPPED.add(gl);const prev=scene.onBeforeRender;scene.onBeforeRender=function(...a){prev.apply(this,a);keepDisplayReferred(scene);};return()=>{POST_TONE_MAPPED.delete(gl);scene.onBeforeRender=prev;};},[gl,scene]);
  const distance=Math.hypot(position[0]-target[0],position[1]-target[1],position[2]-target[2]);
  fx.lens.focus=Math.max(.3,distance);fx.lens.cInf=dofStrength(distance);
  return <EffectComposer multisampling={4}><primitive object={fx.lens.pre} dispose={null}/><primitive object={fx.lens.main} dispose={null}/><primitive object={fx.tone} dispose={null}/></EffectComposer>;
