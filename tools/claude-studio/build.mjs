@@ -82,6 +82,8 @@ function placeFlat(key) {
   return { position: target.map((n, i) => n - c[i] * scale), scale };
 }
 const T = t => Math.floor(t * 1000) / 1000;
+// Fin del plano entero de apertura (3D con desplazamiento): kf = [entero, entero, pecho-cabeza o cerca, …]; kf[2] es la llegada al plano siguiente.
+export const fullShotEnd = kf => kf[2]?.time ?? kf.at(-1).time;
 // Palabra que nombra el órgano (sin acentos): la cámara se acerca justo cuando la voz lo dice.
 const ORGAN_WORD = { lungs: /^pulmon/, heart: /^corazon/, stomach: /^estomago/, kidneys: /^rinon/, intestines: /^intestin/, diaphragm: /^diafragma/, brain: /^cerebr/ };
 // Plano medio (pecho-cabeza, órgano a tamaño real) y acercamiento al órgano hasta ~1/4 de la altura de pantalla; nunca más cerca de 2,4 (la cara sigue en plano) (FOV vertical 40°).
@@ -517,6 +519,9 @@ export function compose(script, words, audioBase) {
             return { ...t, keyframes: kf[1].time > tf + 1.2 ? [{ time: 0, value: a }, { time: tf, value: a, easing: 'linear' }, { time: T(tf + 0.6), value: kf[0].value, easing: 'easeInOut' }, ...kf.slice(1)] : [{ time: 0, value: a }, { ...kf[1], value: a }, ...kf.slice(2)] };
           });
           Object.assign(camera, full);
+          // en el plano entero el órgano, por delante del pecho, se despega del torso (paralaje: flota junto al cuello): entra al llegar al plano siguiente
+          const inChest = fullShotEnd(camera.tracks[0].keyframes);
+          for (const e of entities) if (e.type === 'anatomy') e.start = Math.max(e.start, inChest);
         }
         if (wow) { wowC = center; wowT = pushStart(at, d); }
       }
