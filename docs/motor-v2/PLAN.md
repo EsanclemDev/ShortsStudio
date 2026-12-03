@@ -398,3 +398,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] Aire de mirada: respetar cortes `step` en la pista de cámara y muestrear `locomotion travel:'forward'`.
   - [A] Contorno del órgano 2D delantero si en otra producción se pierde la silueta.
   - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.
+
+### Estado tras la iteración 59 (2026-12-03 23:16)
+- Hecho: aire de mirada con cortes `step` y `locomotion` forward; beat que sigue al hook comparado con el plano sin hook; manos en 3/4 medidas (sin corte).
+- Siguientes:
+  - [B] Variedad 16:9: comparar con la pose inicial real de la cámara tras los retoques (caminata-japonesa: todas las escenas con órgano empiezan en el mismo plano).
+  - [B] Acercamiento wow al órgano con gesto de manos: cuando `keepGestures` no encuentra plano, acortar el acercamiento o dejar de mantener el gesto (hoy corta 8–25 px sin avisar).
+  - [A] Aire de mirada: reloj de locomoción con `startFrame`/`characterClock` y postura animada.
+  - [A] Contorno del órgano 2D delantero si en otra producción se pierde la silueta.
+  - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.

@@ -1,0 +1,20 @@
+Medicion 105: manos en planos 3/4 (varyShot, build.mjs:292) - sin voz, sin gasto IA
+Props: compose() con words sinteticas (300 ms/palabra), sin subtitulos/lipsync/audio. Captura visual-check.mjs: 8 s por guion (40 frames cada uno).
+Guiones: pump-biceps (8 escenas) y perder-grasa-bascula (8 escenas).
+
+Planos 3/4 con gesto revisados (frames 1-5 de cada escena):
+ pump e2 bicepsCurl (az 28) | e4 flex (26) | e5 bicepsCurl (-18) | e6 exhausted (18) | e7 point (-26)
+ bascula e2 shrug (34) | e4 walk (29) | e6 flex (-34) | e8 celebrate (34)
+Resultado: en TODOS los frames de plano 3/4 la mano activa se ve entera (margen visible a ambos lados). NO se corta por varyShot.
+ Imagenes ok: pump-e2-f3-ok, pump-e7-f3-point-ok, bascula-e2-f3-shrug-ok, bascula-e6-f3-flex-ok, bascula-e8-f2-celebrate (manos a ~20 px del borde de 360, enteras).
+
+SI se corta (no es el 3/4, es el acercamiento al organo al final del beat):
+ pump escena 2 (bicepsCurl + organ heart), frame 5 (f167, ultimo 100 %): plano cerrado del corazon; ambas manos recortadas por el borde
+ (izquierda ~8 px fuera por x=0, derecha ~25 px fuera por x=360). Imagen: pump-e2-f5-wow-corta.png.
+ Los frames 1-4 de esa misma escena (3/4) estan bien. En bascula no hay corte (e4 walk con organo cierra sobre el estomago, brazos dentro).
+
+Causa probable:
+ - tools/claude-studio/build.mjs:569 (wow: wowC/wowT) + :603 (crecimiento xWOW del grupo) generan el acercamiento cerrado al organo; la camara termina muy cerca.
+ - tools/claude-studio/build.mjs:610 llama keepGestures, pero desktop/camera-director.cjs:175 devuelve null si ni con dolly <=1.8 y truck +-0.6 caben
+   los puntos de la mano en el ultimo stop (if(!best)return null): el corte se tolera sin avisar. No lo causa varyShot: orbit() mantiene la distancia; solo pull/near cambian tamano.
+ Diagnostico: el defecto es del plano wow de organo con gesto de brazos arriba (bicepsCurl), no de los 3/4 alternos de la iteracion 58.
