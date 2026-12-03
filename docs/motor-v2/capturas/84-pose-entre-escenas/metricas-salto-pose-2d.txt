@@ -1,0 +1,60 @@
+# Salto máx por frame de los parámetros numéricos de la pose 2D (Character3D.blendedPose); col 5 con cut-on-action (Continuity.continuousEntities), "pop" sin mezcla. Props: 83-hombros-correr-2d.
+1 run   22.5 pop 22.5
+2 run   8.8 pop 8.8
+3 run   11.8 pop 11.8
+4 run   12.4 pop 12.4
+5 run   12.4 pop 12.4
+6 run   11.2 pop 11.2
+7 run   9.3 pop 9.3
+8 run   32.7 pop 32.7
+9 run   22.5 pop 22.5
+10 run   27.8 pop 27.8
+11 run   22.5 pop 22.5
+12 run   8.8 pop 8.8
+13 run   11.7 pop 11.7
+14 run   12.4 pop 12.4
+15 run   12.4 pop 12.4
+16 run   11.2 pop 11.2
+17 run   9.3 pop 9.3
+18 run   32.7 pop 32.7
+19 run   22.5 pop 22.5
+20 walk run 0.000 27.8 pop 95.5
+21 walk run 0.074 16.3 pop 13.7
+22 walk run 0.259 15.7 pop 12.5
+23 walk run 0.500 25.8 pop 11.9
+24 walk run 0.741 26.3 pop 16.1
+25 walk run 0.926 17.8 pop 16.1
+26 walk   9.2 pop 9.5
+27 walk   5.1 pop 5.1
+28 walk   6.2 pop 6.2
+29 walk   7.3 pop 7.3
+30 walk   9.0 pop 9.0
+31 walk   9.6 pop 9.6
+32 walk   8.1 pop 8.1
+33 walk   9.3 pop 9.3
+34 walk   10.9 pop 10.9
+35 walk   12.1 pop 12.1
+36 walk   13.7 pop 13.7
+37 walk   12.5 pop 12.5
+38 walk   11.9 pop 11.9
+39 walk   16.1 pop 16.1
+40 run walk 0.000 16.1 pop 111.6
+41 run walk 0.074 8.0 pop 22.5
+42 run walk 0.259 18.3 pop 8.8
+43 run walk 0.500 20.5 pop 11.8
+44 run walk 0.741 16.1 pop 12.4
+45 run walk 0.926 10.0 pop 12.4
+46 run   10.3 pop 11.2
+47 run   9.3 pop 9.3
+48 run   32.7 pop 32.7
+49 run   22.5 pop 22.5
+50 run   27.8 pop 27.8
+51 run   22.5 pop 22.5
+52 run   8.8 pop 8.8
+53 run   11.7 pop 11.7
+54 run   12.4 pop 12.4
+55 run   12.4 pop 12.4
+56 run   11.2 pop 11.2
+57 run   9.3 pop 9.3
+58 run   32.7 pop 32.7
+59 run   22.5 pop 22.5

@@ -807,3 +807,62 @@
 1. 3D: el órgano aparece con fundido y el pie apoya de verdad sobre el peldaño al subir escaleras.
 2. Procesos: la captura 2D es un 25 % más rápida con un cambio de una línea.
 3. Sin regresiones: QA 40/40 en 2D y 3D, 64/64 smokes.
+
+## Iteración 46 — 2026-12-03 (08:09–)
+
+- No había renders activos. Escribí el LOCK al empezar. Trabajan subagentes en paralelo sobre archivos distintos.
+- **[A] Fundido de los órganos que entran en las ramas aside/wow 2D** (`6ffc975`, build.mjs):
+  - Qué cambia: los órganos que aparecen a mitad de escena en 2D vertical reciben la misma pista de opacidad que en 3D (0 → op en `ORGAN_FADE`, `easeOut`).
+  - La rama wow conserva la pista al reasignar position/scale.
+  - Los órganos visibles desde el frame 0 no cambian.
+  - Test nuevo `studio-organ-fade.test.cjs`, que falla sin el cambio.
+- **[B] `point` 2D hacia un objetivo real** (`c454b0b`, Character.tsx, Character3D.tsx, EntitySchema, catálogo):
+  - Qué cambia: `handTarget` ya vale en cartoon2d con `action: 'point'`. Se proyecta al SVG (`pointTargetSvg`) y el brazo se resuelve con límites de hombro (−30°..200°), codo (0–145°) y muñeca (±60°).
+  - Sin objetivo, el SVG sale con el mismo sha256 que antes.
+  - Smoke `point2d-target-smoke`: objetivo a la derecha 90,0°; abajo-izquierda −124,2° frente a −124,2° pedidos.
+  - Capturas en `capturas/81-point2d-objetivo/`.
+  - Atajo: la proyección ignora la z y el giro del billboard.
+- **[A] Escalera realista desde t=0** (`3147b46`, BodyPosture.ts, CartoonCharacter3D.tsx, build.mjs):
+  - Qué cambia: la escalera sube un peldaño (`STAIR.base`), así el pie trasero arranca de un escalón. El pie de vuelo retrocede un 10 % más rápido hasta pasar la arista.
+  - Medida: la suela trasera en t=0 pasa de 0,000 (en el suelo) a 0,290 (sobre el peldaño). El peor solape contra la arista baja de +0,065 a −0,0002 en 2200 muestras.
+  - Regresión que salió y se corrigió: la cabeza quedaba tapada por el hook. compose() suma ahora `CLIMB_RISE` a `dy` y a la coronilla en `hookFit`. Coste: cámara de z 13,0 a 14,2, así que el personaje sale algo menor.
+  - Smoke `climb-smoke` ampliado. Capturas en `capturas/79-escalera-fase/`.
+  - Atajo: `CLIMB_RISE` duplica las constantes de `STAIR` (como `LIFT`).
+- Verificación de la primera tanda:
+  - tsc OK; check-desktop en verde; tools/check.mjs 65/65.
+  - QA objetiva con escaleras recompuesto en scratch (sin voz): 3D 40/40 (captura 8 s) y 2D 40/40 (9 s).
+- **[C] social-management-smoke de 3,6 s a 1,5 s** (`cba1a33`, tools/social/manage.ts):
+  - Causa: `./auth` (googleapis) se importaba al cargar el módulo.
+  - Cambio: ahora se importa dentro de `manage()`, sin cambiar el comportamiento.
+  - mechanism-smoke tarda 4,4 s aislado (los 12 s de `latest.json` eran contención o bundle en frío). El único coste es el `renderStill` de determinismo; no se toca.
+- **[B/G0] Hombros 2D relajados al correr** (`872e574`, frontalGait.ts, Character3D.tsx):
+  - Medida de la distancia hombro–oreja: correr pasa de 137,1 px (mínimo 131,1) a 157,7 px (mínimo 154,3); en reposo es 155,3.
+  - Causa: la inclinación del tronco escorzaba también el cuello y la cabeza, y `RUN` elevaba los hombros (raise +3, shrug 10).
+  - Cambio: ahora la inclinación se dibuja en tres tramos (piernas, tronco escorzado, cabeza erguida que sólo baja), con raise −3, shrug 4 y twist 7.
+  - walk e idle dan el mismo sha256 que antes. Smoke `frontal-gait-smoke` actualizado.
+  - QA del escaleras 2D recompuesto: 40/40.
+  - Capturas en `capturas/83-hombros-correr-2d/`.
+  - Riesgo: la inclinación al correr se lee algo menos (la cabeza baja 29 px en vez de 48) y el SVG dibuja el cuerpo tres veces.
+- **Descartado [G4] CTA 2D apuntando al centro de la caja** (`handTarget` calculado en compose()):
+  - Medida: el error del índice bajaba de unos 10° a 0°, con QA 40/40.
+  - Por qué se descarta: en el frame la mano cruza delante de la cara y tapa el ojo, lo que es peor que el `point` por defecto.
+  - Además exigía aceptar `handTarget` en cartoon2d con cualquier acción, porque la pista talk→point valida cada keyframe por separado.
+  - Revertido. El parche está en el scratch de la sesión (`g4/g4-cta-aim.patch`).
+  - Para retomarlo: limitar el objetivo al lado exterior de la cara, o señalar con la mano del lado de la caja.
+- **Diagnóstico sin cambio [B] «pose de run en los primeros frames de walk 2D»:**
+  - No es un fallo. Es el corte en acción de `Continuity` (`CUT_ACTION_SECONDS` = 0,2 s, smoothstep).
+  - Medida: sin la mezcla, el corte salta 95–112 (unas 3 veces el paso normal de run, 32,7); con ella, el máximo es 27,8.
+  - Se mantiene. Evidencia en `capturas/84-pose-entre-escenas/`.
+- Verificación final:
+  - tsc OK; check-desktop en verde; tools/check.mjs 65/65.
+  - QA objetiva 40/40 en el escaleras recompuesto: 3D y 2D, con los hombros y el fundido aside ya integrados.
+- Riesgos:
+  - El plano de escalera realista se abre (z 13 → 14,2).
+  - La inclinación 2D al correr se lee algo menos.
+  - El `point` 2D con objetivo ignora la z del billboard.
+  - No se midió 16:9 ni el MP4 final.
+
+**Resumen:**
+1. 3D: los dos pies van sobre peldaños desde t=0 y los órganos 2D que entran a mitad de escena lo hacen con fundido.
+2. 2D: los hombros quedan relajados al correr y el `point` admite un objetivo real (`handTarget`); se descartó usarlo en el CTA porque la mano tapaba la cara.
+3. Procesos: social-management-smoke tarda 1,5 s en vez de 3,6 s; QA 40/40 y 65/65 smokes.

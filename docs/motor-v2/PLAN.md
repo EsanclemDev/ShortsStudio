@@ -268,3 +268,20 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] Fundido también para órganos que entran en las ramas aside/wow sin plano entero.
   - [B] Pasar a `point` 2D un objetivo real de la escena (posición de la caja) a través de Character3D.tsx.
   - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
+
+### Estado tras la iteración 46 (2026-12-03 08:35)
+- Hecho:
+  - Fundido de los órganos aside/wow en 2D.
+  - `point` 2D con `handTarget`.
+  - Escalera realista con los dos pies sobre peldaños desde t=0, despegue sin rozar la arista y encuadre que tiene en cuenta la elevación.
+  - Hombros 2D relajados al correr.
+  - social-management-smoke −58 %.
+- Descartado:
+  - CTA 2D apuntando al centro de la caja: la mano tapa la cara.
+  - Cambiar el corte en acción 2D: es intencionado y evita saltos de 3 veces el paso normal.
+- Siguientes:
+  - [G4] CTA 2D con objetivo en el lado exterior de la cara (o mano del lado de la caja); requiere aceptar `handTarget` en cartoon2d con cualquier acción (pista talk→point).
+  - [A] Escalera realista: no abrir el plano (z 13 → 14,2); bajar el `look`/`dy` en vez de alejar la cámara.
+  - [C] Medir el lienzo 2D en CPU con textura `clean` y en el render completo a c=4/c=6.
+  - [C] Compartir `STAIR` entre BodyPosture.ts y build.mjs (hoy `CLIMB_RISE` duplica constantes).
+  - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
