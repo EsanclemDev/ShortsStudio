@@ -242,7 +242,7 @@ const sample = (keys, t) => { if (t <= keys[0].time) return keys[0].value; for (
   let p = (t - a.time) / (b.time - a.time); if (b.easing === 'step') return a.value; if (b.easing === 'easeInOut') p = p * p * (3 - 2 * p); else if (b.easing === 'easeIn') p *= p; else if (b.easing === 'easeOut') p = 1 - (1 - p) ** 2;
   return a.value.map((v, k) => v + (b.value[k] - v) * p); } return keys.at(-1).value; };   // como KeyframeEngine
 test('compose: plano de partida y escenas sin órgano respetan la banda del hookText; sin hook, el mismo plano', async () => {
-  const { compose, hookBand, HEAD_TOP, LIFT, FACE_2D, HEAD_2D } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
+  const { compose, hookBand, HEAD_TOP, LIFT, CLIMB_RISE, FACE_2D, HEAD_2D } = await import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
   const spatial = require('./spatial.cjs'), FLAT_DY = 0.94 * 3.4 - 0.45 - HEAD_2D.top;
   const vOf = (p, l, q) => { const f = l.map((n, k) => n - p[k]), fw = f.map(n => n / Math.hypot(...f)), r = [-fw[2], 0, fw[0]].map(n => n / Math.hypot(fw[0], fw[2]));
     const u = [r[1] * fw[2] - r[2] * fw[1], r[2] * fw[0] - r[0] * fw[2], r[0] * fw[1] - r[1] * fw[0]], d = q.map((n, k) => n - p[k]);
@@ -259,8 +259,9 @@ test('compose: plano de partida y escenas sin órgano respetan la banda del hook
     const kf = s1.camera.tracks[0].keyframes, looks = s1.camera.tracks[1]?.keyframes, lookAt = t => looks ? [...looks].reverse().find(k => k.time <= t).value : s1.camera.lookAt;
     const n = kf.findIndex(f => f.time >= video.hookText.end), poses = (organ ? kf.slice(0, 1) : kf.slice(0, n < 0 ? kf.length : n + 1)).map(f => [f.value, lookAt(f.time)]);
     const a = spatial.actorAt(s1.entities[0], 0), head = new Set(a.head.map(String));
-    const pts = estilo ? [[0, FACE_2D.top + FLAT_DY, 0]] : [[0, HEAD_TOP + LIFT, 0], ...a.upper.filter(p => !head.has(String(p)))];
-    const feet = estilo ? [0, 3.4 * 0.5 - 0.45 - 550 * 3.4 / 1100, 0] : [0, 0, 0];   // pies del muñeco 2D (borde del viewBox) o suela del realista
+    const rise = !estilo && action === 'climb' ? CLIMB_RISE : 0;   // climb realista: el cuerpo entero, suelas incluidas, va sobre el primer peldaño
+    const pts = estilo ? [[0, FACE_2D.top + FLAT_DY, 0]] : [[0, HEAD_TOP + LIFT + rise, 0], ...a.upper.filter(p => !head.has(String(p)))];
+    const feet = estilo ? [0, 3.4 * 0.5 - 0.45 - 550 * 3.4 / 1100, 0] : [0, rise, 0];   // pies del muñeco 2D (borde del viewBox) o suela del realista
     if (['walk', 'climb'].includes(action)) for (const [p, l] of poses) assert.ok(vOf(p, l, feet) <= (1920 - video.subtitles.bottom - 2.5 * video.subtitles.fontSize) / 1920 + 1e-4, `${tag}: pies en los subtítulos (${vOf(p, l, feet).toFixed(4)})`);
     for (const [p, l] of poses) for (const q of pts) assert.ok(vOf(p, l, q) >= band - 1e-4,   // bandLift es de primer orden con la cámara inclinada: 0,2 px
       `${tag}: pisa el hook (${vOf(p, l, q).toFixed(6)} < ${band.toFixed(6)})`);

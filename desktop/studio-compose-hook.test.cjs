@@ -282,3 +282,17 @@ test('2D: el plano de partida con órgano encuadra el órgano en reposo y, con l
     }
   }
 });
+
+test('3D climb con hook: la elevación del peldaño sube el encuadre en vez de abrirlo (pies justo sobre los subtítulos, coronilla bajo el hook)', async () => {
+  const { subTop, hookBand, HEAD_TOP, LIFT, CLIMB_RISE } = await load(), studio = require('../tools/studio/studio.cjs');
+  const fmt = studio.channel('el-cuerpo-en-claro').formats.short, L = studio.layout(fmt.aspect, fmt.platforms), tan = Math.tan(Math.PI / 9);
+  const v01 = (p, l, q) => { const f = l.map((n, k) => n - p[k]), fw = f.map(n => n / Math.hypot(...f)), r = [-fw[2], 0, fw[0]].map(n => n / Math.hypot(fw[0], fw[2]));
+    const u = [r[1] * fw[2] - r[2] * fw[1], r[2] * fw[0] - r[0] * fw[2], r[0] * fw[1] - r[1] * fw[0]], d = q.map((n, k) => n - p[k]);
+    return 0.5 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (d[0] * fw[0] + d[1] * fw[1] + d[2] * fw[2]) / tan / 2; };
+  const v = await run(script({ action: 'climb' })), cam = v.scenes[0].camera;
+  const P = cam.tracks.find(t => t.property === 'position').keyframes[0].value, Lk = cam.tracks.find(t => t.property === 'lookAt')?.keyframes[0].value ?? cam.lookAt;
+  const head = v01(P, Lk, [0, HEAD_TOP + LIFT + CLIMB_RISE, 0]), feet = v01(P, Lk, [0, CLIMB_RISE, 0]), low = subTop(L);   // mundo: el cuerpo entero sube CLIMB_RISE (pies sobre el primer peldaño)
+  assert.ok(head >= hookBand(v.hookText.text) - 1e-6, `coronilla bajo el hook (${head.toFixed(3)})`);
+  assert.ok(feet <= low + 1e-6, `pies sobre los subtítulos (${feet.toFixed(3)} ≤ ${low.toFixed(3)})`);
+  assert.ok(feet >= low - 0.02, `plano sin abrir de más: pies a ${(low - feet).toFixed(4)} de los subtítulos (z ${P[2].toFixed(2)})`);   // sin compensar la elevación, la cámara se alejaba y los pies quedaban 0,038 más arriba (con ella, 0,010)
+});

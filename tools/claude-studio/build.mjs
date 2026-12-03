@@ -435,6 +435,7 @@ export function compose(script, words, audioBase) {
     }
     let camera, wowC = null, wowT = null;   // G7: centro del protagonista (x, z del pulso) e inicio del acercamiento
     // agachado/sentado la cabeza baja ~0,9; con cifra en pantalla se deja hueco arriba bajando al sujeto en el encuadre
+    // elevación (rise: climb pisa siempre un peldaño): sube todo el cuerpo, pies incluidos, así que hookFit sube el encuadre en vez de alejar la cámara
     const rise = !flat && action === 'climb' ? CLIMB_RISE : 0, dy = ({ squat: -0.9, kneel: -0.8, sit: -0.9, hinge: -0.5, lie: -1.6 }[b.posture] ?? 0) * (b.reps ? 0.5 : 1) + rise, top = b.figure || (i === 0 && b.posture) ? 0.35 : 0;
     // con el hookText en pantalla, la coronilla (en 2D, la frente o, con cifra, el pelo) y las manos alzadas quedan bajo su borde real (posturas: la cabeza baja dy)
     const hookOn = !long && !!script.hook && hookEnd > start, hookY = () => flat ? (b.figure ? FACE_2D.hairTop : FACE_2D.top) : [[0, HEAD_TOP + (b.reps ? 0 : dy), 0], ...handPoints(presenter).map(p => [p[0], p[1] - LIFT + rise, p[2]])];
@@ -516,7 +517,7 @@ export function compose(script, words, audioBase) {
           const k1 = camera.tracks[0].keyframes[1].time, t1 = T(Math.min(1, k1)), until = k1 > t1 + 1.2 ? T(t1 + 0.6) : camera.tracks[0].keyframes[2]?.time ?? d;
           const shown = id => (entities.find(e => e.id === id)?.start ?? Infinity) < until, band = Math.max(0.12, hookOn ? hookBand(script.hook) : 0, shown('figure') || shown('cta') ? topFrac : 0);
           // abajo, igual: los pies sobre las líneas de subtítulos que se ven en ese tramo (una línea deja ~4 % más de alto), con 24 px de aire: medido, sin él la suela roza la caja de la palabra clave
-          const { s, k } = hookFit([[wide, wideLook]], hookY(), [[0, -LIFT, 0]], band, subTop(L, captionLines(words, start, start + until)) - 24 / L.size[1]), p = back([wide, wideLook], s);
+          const { s, k } = hookFit([[wide, wideLook]], hookY(), [[0, rise - LIFT, 0]], band, subTop(L, captionLines(words, start, start + until)) - 24 / L.size[1]), p = back([wide, wideLook], s);
           const full = { position: [p[0], p[1] + k, p[2]], lookAt: wideLook.map((v, j) => j === 1 ? v + k : v) };
           camera.tracks = camera.tracks.map(t => {
             const kf = t.keyframes, a = full[t.property], tf = T(Math.min(1, kf[1].time));   // kf[1]: inicio del acercamiento (t0)
@@ -545,7 +546,7 @@ export function compose(script, words, audioBase) {
       const orig = camera;
       const kf = camera.tracks[0].keyframes, n = kf.findIndex(f => f.time >= hookEnd - start), poses = kf.slice(0, n < 0 ? kf.length : n + 1).map(f => [f.value, camera.lookAt]);
       if (moving) {   // plano entero: además los pies quedan sobre los subtítulos, así que la cámara retrocede en vez de sólo subir
-        const { s, k } = hookFit(poses, hookY(), [[0, flat ? flatY(1050) : -LIFT, 0]], hookBand(script.hook), subTop(L));
+        const { s, k } = hookFit(poses, hookY(), [[0, flat ? flatY(1050) : rise - LIFT, 0]], hookBand(script.hook), subTop(L));
         const pos = v => back([v, camera.lookAt], s);
         camera = raise({ ...camera, position: pos(camera.position), tracks: camera.tracks.map(t => t.property !== 'position' ? t : { ...t, keyframes: t.keyframes.map(f => ({ ...f, value: pos(f.value) })) }) }, k);
       } else camera = raise(camera, bandLift(poses, hookY(), hookBand(script.hook)));
