@@ -19,7 +19,7 @@ import {
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
-import { Character, type CharacterAppearance, type CharacterExpression } from "./Character";
+import { Character, CHARACTER_DEFAULTS, type CharacterAppearance, type CharacterExpression } from "./Character";
 
 import {
   getCharacterPose,
@@ -34,16 +34,33 @@ type Mood = "neutral" | "happy" | "surprised" | "laugh" | "focused" | "confused"
 // Equivalencia con las caras del muñeco 2D.
 const FACE_2D: Record<Mood, CharacterExpression> = { neutral: "neutral", happy: "happy", surprised: "surprised", laugh: "happy", focused: "effort", confused: "confused" };
 
-// Mezcla de dos poses 2D: números interpolados (ausente = 0), el resto (manos, objeto, cara) cambia a mitad.
-// shortcut: ausente = 0 vale para ángulos y flexiones, no para objectOffsetX/Y (sólo cuentan con heldObject, que cambia a mitad); si otra pose los usa sin objeto, usar los defaults de Character.
-const mixPose = (a: CharacterPose, b: CharacterPose, k: number): CharacterPose => {
+// Valor de un campo numérico ausente: el default que aplica Character (0 salvo CHARACTER_DEFAULTS; scale lo usa Character3D con 1).
+const NUMERIC_DEFAULTS: Record<string, number> = { ...CHARACTER_DEFAULTS, scale: 1 };
+// Mezcla de dos poses 2D: números interpolados (ausente = default del renderer); cara, forma de cada mano y objeto en la mano
+// se funden en Character (expressionFrom/leftHandFrom/rightHandFrom/heldObjectFrom con su blend = k); el resto (booleanos) cambia a mitad.
+export const mixPose = (a: CharacterPose, b: CharacterPose, k: number): CharacterPose => {
   const out: Record<string, unknown> = { ...(k < 0.5 ? a : b) };
+  const A = a as Record<string, unknown>, B = b as Record<string, unknown>;
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    const x = (a as Record<string, unknown>)[key], y = (b as Record<string, unknown>)[key];
-    if (typeof x === "number" || typeof y === "number") out[key] = ((x as number) ?? 0) + (((y as number) ?? 0) - ((x as number) ?? 0)) * k;
+    const x = A[key], y = B[key];
+    if (typeof x === "number" || typeof y === "number") {
+      const d = NUMERIC_DEFAULTS[key] ?? 0, x0 = (x as number) ?? d;
+      out[key] = x0 + (((y as number) ?? d) - x0) * k;
+    }
   }
+  const fade = (field: string, from: string, blend: string, fallback: unknown) => {
+    const x = A[field] ?? fallback, y = B[field] ?? fallback;
+    if (x !== y) Object.assign(out, { [field]: y, [from]: x, [blend]: k });
+  };
+  fade("expression", "expressionFrom", "expressionBlend", "happy");
+  fade("leftHand", "leftHandFrom", "gestureBlend", "fist");
+  fade("rightHand", "rightHandFrom", "gestureBlend", "fist");
+  fade("heldObject", "heldObjectFrom", "gestureBlend", "none");
   return out as CharacterPose;
 };
+/** Pose 2D con empalme de acción: fuera del fundido (sin from o blend >= 1) es exactamente getCharacterPose(action, t). */
+export const blendedPose = (action: CharacterAction, from: string | undefined, blend: number | undefined, t: number, workout?: WorkoutConfig) =>
+  from && blend !== undefined && blend < 1 ? mixPose(getCharacterPose(from as CharacterAction, t, workout), getCharacterPose(action, t, workout), blend) : getCharacterPose(action, t, workout);
 
 type Character3DProps = {
   action?: CharacterAction;
@@ -98,8 +115,7 @@ export const Character3D: React.FC<Character3DProps> = ({
   const time = Math.max(0, Math.max(0, frame - startFrame) / fps * animationSpeed + animationOffset);
 
   // Sin actionFrom ni restPhase la pose es exactamente getCharacterPose(action, time).
-  const from = actionFrom && actionBlend !== undefined && actionBlend < 1 ? actionFrom as CharacterAction : undefined;
-  const rawPose = (t: number) => from ? mixPose(getCharacterPose(from, t, workout), getCharacterPose(action, t, workout), actionBlend!) : getCharacterPose(action, t, workout);
+  const rawPose = (t: number) => blendedPose(action, actionFrom, actionBlend, t, workout);
   const rest = Math.min(1, Math.max(0, restPhase ?? 0));
   const {
     offsetY,

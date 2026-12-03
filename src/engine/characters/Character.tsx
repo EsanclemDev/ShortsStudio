@@ -73,7 +73,23 @@ shoulderShift?: number;
 /** Px que la suela se estira hacia abajo por flexión plantar (talón despegado, punta en el suelo); 0 = pie plano. */
 leftToeReach?: number;
 rightToeReach?: number;
+/** Fundido de mano y objeto (Character3D.mixPose): forma/objeto de partida y mezcla 0→1 hacia leftHand/rightHand/heldObject. */
+leftHandFrom?: HandGesture;
+rightHandFrom?: HandGesture;
+heldObjectFrom?: "none" | "waterBottle";
+gestureBlend?: number;
 };
+
+/** Defaults numéricos distintos de 0 (el resto de campos numéricos ausentes valen 0); Character3D.mixPose los usa para fundir campos ausentes. */
+export const CHARACTER_DEFAULTS = { expressionBlend: 1, mouthOpen: 1, objectOffsetX: -5, objectOffsetY: -30, gestureBlend: 1 } as const;
+/** Opacidades [saliente, entrante] de un fundido de forma: a mitad ambas opacas (la entrante encima), sin transparencia intermedia. */
+export const crossFade = (k: number) => [Math.min(1, 2 - 2 * k), Math.min(1, 2 * k)] as const;
+/** Capas [forma, opacidad] de una mano: una sola fuera del fundido o si la forma no cambia. */
+export const handLayers = (gesture: HandGesture, from: HandGesture | undefined, blend: number): [HandGesture, number][] =>
+  from && from !== gesture && blend < 1 ? [[from, crossFade(blend)[0]], [gesture, crossFade(blend)[1]]] : [[gesture, 1]];
+/** Peso 0..1 del objeto en la mano: entra/sale con opacidad y escala lineales durante el fundido. */
+export const heldObjectWeight = (held: string, from: string | undefined, blend: number) =>
+  blend >= 1 || !from || from === held ? (held === "waterBottle" ? 1 : 0) : held === "waterBottle" ? blend : from === "waterBottle" ? 1 - blend : 0;
 
 const SHADE = "#2b1d5c";   // sombra fría (violeta) mezclada al 30 %: el segundo tono
 /** Px de la suela de la zapatilla bajo el tobillo (path `shoe`): escalar en y por 1 + d/SOLE baja la suela d px. */
@@ -90,7 +106,7 @@ export const Character: React.FC<CharacterProps> = ({
   fatigue = 0,
   expression = "happy",
   expressionFrom,
-  expressionBlend = 1,
+  expressionBlend = CHARACTER_DEFAULTS.expressionBlend,
   blink = 0,
   headTilt = 0,
   leftArm = 0,
@@ -105,10 +121,10 @@ leftKnee = 0,
 rightKnee = 0,
 heldObject = "none",
 drinkContainer = "waterBottle",
-mouthOpen = 1,
+mouthOpen = CHARACTER_DEFAULTS.mouthOpen,
 objectRotation = 0,
-objectOffsetX = -5,
-objectOffsetY = -30,
+objectOffsetX = CHARACTER_DEFAULTS.objectOffsetX,
+objectOffsetY = CHARACTER_DEFAULTS.objectOffsetY,
 bottleOpen = false,
 leftHipFlex = 0,
 rightHipFlex = 0,
@@ -124,7 +140,12 @@ rightShoulderLift = 0,
 shoulderShift = 0,
 leftToeReach = 0,
 rightToeReach = 0,
+leftHandFrom,
+rightHandFrom,
+heldObjectFrom,
+gestureBlend = CHARACTER_DEFAULTS.gestureBlend,
 }) => {
+  const objectWeight = heldObjectWeight(heldObject, heldObjectFrom, gestureBlend);
   const fore = (deg: number) => Math.cos((deg * Math.PI) / 180);
   const muscle = Math.max(0, Math.min(1, appearance.upperBodyMuscularity ?? appearance.muscularity ?? 0));
   const legs = Math.max(0, Math.min(1, appearance.lowerBodyMuscularity ?? appearance.muscularity ?? 0));
@@ -402,6 +423,7 @@ rightToeReach = 0,
   // Perspectiva del braceo sagital: la mano adelantada (hacia cámara) se ve mayor y la atrasada menor; profundidad de la muñeca / 450 px.
   const depth = handDepth(swing, side === -1 ? leftElbowFlex : rightElbowFlex);
   const gesture = side === -1 ? leftHand : rightHand;
+  const hands = handLayers(gesture, side === -1 ? leftHandFrom : rightHandFrom, gestureBlend);
 
   return (
     <g
@@ -428,12 +450,13 @@ rightToeReach = 0,
             rotate(${-armAngle - elbowAngle})`}
         >
           {/* Objeto sujeto */}
-{side === 1 && heldObject === "waterBottle" && (
+{side === 1 && objectWeight > 0 && (
   <g
     transform={`translate(
       ${objectOffsetX}
       ${objectOffsetY}
-    ) rotate(${objectRotation})`}
+    ) rotate(${objectRotation})${objectWeight < 1 ? ` scale(${0.6 + 0.4 * objectWeight})` : ""}`}
+    opacity={objectWeight < 1 ? objectWeight : undefined}
   >
     {drinkContainer === "energyCan" ? <g stroke="#111" strokeWidth={5}><rect x={-31} y={-72} width={62} height={145} rx={10} fill="#20262b"/><rect x={-30} y={-22} width={60} height={43} fill="#37db77"/><ellipse cx={0} cy={-70} rx={30} ry={7} fill="#cbd5e1"/><path d="M -8 -70 L 8 -70" stroke="#64748b"/></g> : <WaterBottle open={bottleOpen} />}
   </g>
@@ -448,7 +471,8 @@ rightToeReach = 0,
             </g>
           )}
           <g transform={`scale(${side * depth} ${depth})`}>
-            <Hand gesture={gesture} clean={clean} skin={skin} />
+            {hands.length === 1 ? <Hand gesture={gesture} clean={clean} skin={skin} />
+              : hands.map(([g, o]) => <g key={g} opacity={o}><Hand gesture={g} clean={clean} skin={skin} /></g>)}
           </g>
         </g>
       </g>
