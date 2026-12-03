@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Color,Mesh,MeshBasicMaterial,MeshStandardMaterial,Scene,ShaderLib,SphereGeometry,type WebGLRenderer} from 'three';
+import {AdditiveBlending,Color,Mesh,MeshBasicMaterial,MeshStandardMaterial,Scene,ShaderLib,SphereGeometry,type WebGLRenderer} from 'three';
 import {WET_ORGAN,TRANSLUCENCY_GLSL,WET_UNIFORMS_GLSL,injectWetShader,organMaterialProps,wetSheenColor} from '../../src/engine/anatomy/AnatomyMaterial';
-import {INVERSE_ACES_GLSL,POST_TONE_MAPPED,acesFilmic,injectInverseAces,inverseAces,keepDisplayReferred} from '../../src/engine/effects/postToneMapping';
+import {INVERSE_ACES_GLSL,POST_TONE_MAPPED,acesFilmic,injectInverseAces,inverseAces,inverseAcesBlended,keepDisplayReferred} from '../../src/engine/effects/postToneMapping';
 import {RIM_GLSL} from '../../src/engine/characters/RealisticMaterial';
 const base={color:'#d34a50',activity:.5,roughness:.55,metalness:.02,alpha:1};
 // Aspecto por defecto (cartoon / app de escritorio): exactamente el material estándar de siempre.
@@ -61,14 +61,22 @@ for(const h of ['#3fa0c0','#ff7a35','#5d6b78','#406080']){const c=lin(h),r=acesF
 const cy=lin('#7fe9ff'),raw=hsl(acesFilmic(cy)),fixd=hsl(acesFilmic(inverseAces(cy)));
 assert.ok(Math.abs(fixd.h-hsl(cy).h)<.01,'tono del cian');assert.ok(fixd.s>raw.s+.2,`saturación ${fixd.s.toFixed(2)} vs ${raw.s.toFixed(2)}`);assert.ok(fixd.l>=raw.l,'no se apaga');
 assert.ok(inverseAces(cy).every(k=>k<20),'sin valores explosivos (halos aditivos quemados)');
+// Fundidos y halos aditivos (alfa a sobre negro): invertir el color premultiplicado llega a a·c; a·inversa(c) viraba el azul cielo a azul real.
+for(const h of ['#38bdf8','#ef4444','#f59e0b'])for(const a of [.15,.4]){const c=lin(h),want=c.map(k=>k*a),r=acesFilmic(inverseAcesBlended(c,a).map(k=>k*a) as typeof c);for(let i=0;i<3;i++)assert.ok(Math.abs(r[i]-want[i])<.01,`${h} a=${a} canal ${i}: ${r[i].toFixed(3)} vs ${want[i].toFixed(3)}`);}
+{const c=lin('#38bdf8'),old=hsl(acesFilmic(inverseAces(c).map(k=>k*.15) as typeof c)),fix=hsl(acesFilmic(inverseAcesBlended(c,.15).map(k=>k*.15) as typeof c)),want=hsl(c);
+assert.ok(Math.abs(old.h-want.h)>.02&&Math.abs(fix.h-want.h)<.01,`tono del fundido: antes ${(old.h*360).toFixed(0)}°, ahora ${(fix.h*360).toFixed(0)}°, autor ${(want.h*360).toFixed(0)}°`);}
+assert.deepEqual(inverseAcesBlended(lin('#3fa0c0'),1),inverseAces(lin('#3fa0c0')),'opaco sin cambios');
 // Inyección sobre el shader real de three: justo después de tonemapping_fragment.
 const basic={fragmentShader:ShaderLib.basic.fragmentShader};injectInverseAces(basic);
 assert.ok(basic.fragmentShader.startsWith(INVERSE_ACES_GLSL));assert.match(basic.fragmentShader,/#include <tonemapping_fragment>\ngl_FragColor\.rgb = inverseACESFilmic\( gl_FragColor\.rgb \);\n\s*#include <colorspace_fragment>/);
 assert.doesNotMatch(INVERSE_ACES_GLSL,/time|random/i);
+const blend={fragmentShader:ShaderLib.sprite.fragmentShader};injectInverseAces(blend,true);assert.match(blend.fragmentShader,/inverseACESFilmic\( gl_FragColor\.rgb \* gl_FragColor\.a \) \/ max\( gl_FragColor\.a, 1e-4 \)/);
 // Sólo los toneMapped=false, idempotente, y sólo en renderers con ACES en post (el look por defecto no cambia).
 const sc=new Scene(),glow=new MeshBasicMaterial({toneMapped:false}),tissue=new MeshStandardMaterial();sc.add(new Mesh(new SphereGeometry(),glow),new Mesh(new SphereGeometry(),tissue));
 keepDisplayReferred(sc);keepDisplayReferred(sc);
 assert.match(glow.customProgramCacheKey(),/\|post-aces-inverse$/);assert.doesNotMatch(glow.customProgramCacheKey(),/post-aces-inverse\|post-aces-inverse/);assert.equal(tissue.userData.postAces,undefined);
+{const s2=new Scene(),halo=new MeshBasicMaterial({toneMapped:false,transparent:true,blending:AdditiveBlending});s2.add(new Mesh(new SphereGeometry(),halo));keepDisplayReferred(s2);assert.match(halo.customProgramCacheKey(),/\|post-aces-inverse-blended$/);
+const sh={fragmentShader:ShaderLib.basic.fragmentShader,uniforms:{},vertexShader:''};const r={} as WebGLRenderer;POST_TONE_MAPPED.add(r);halo.onBeforeCompile(sh as never,r);assert.ok(sh.fragmentShader.includes('* gl_FragColor.a )'),'halo aditivo usa la inversa premultiplicada');}
 const post={} as WebGLRenderer,plain={} as WebGLRenderer;POST_TONE_MAPPED.add(post);
 const shA={fragmentShader:ShaderLib.basic.fragmentShader,uniforms:{},vertexShader:''},shB={...shA};
 glow.onBeforeCompile(shA as never,post);glow.onBeforeCompile(shB as never,plain);

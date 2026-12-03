@@ -1,3 +1,4 @@
+import {NoBlending, NormalBlending} from 'three';
 import type {Material, Object3D, WebGLProgramParametersWithUniforms, WebGLRenderer} from 'three';
 
 /**
@@ -39,20 +40,27 @@ export const inverseAces = (color: V3): V3 => {
   return mul(inv(ACES_IN), v).map((k) => Math.max(0, k) * 0.6) as V3;
 };
 
+/** Blended fragments (alpha fades, additive halos) invert the premultiplied colour: ACES is not linear, so a·inverse(c) drifts hue
+ * in fades (sky blue turns royal blue) while inverse(a·c)/a lands exactly on a·c over black. Same math as the blended GLSL. */
+export const inverseAcesBlended = (color: V3, alpha: number): V3 => inverseAces(color.map((k) => k * alpha) as V3).map((k) => k / Math.max(alpha, 1e-4)) as V3;
+
 /** Renderers whose frame is tone-mapped in post (set by the cinematic LensPost). */
 export const POST_TONE_MAPPED = new WeakSet<WebGLRenderer>();
 
 /** onBeforeCompile body: undo the post ACES right where three would tone-map. Pure (testable without WebGL). */
-export const injectInverseAces = (shader: Pick<WebGLProgramParametersWithUniforms, 'fragmentShader'>) => {
-  shader.fragmentShader = INVERSE_ACES_GLSL + shader.fragmentShader.replace('#include <tonemapping_fragment>', '#include <tonemapping_fragment>\ngl_FragColor.rgb = inverseACESFilmic( gl_FragColor.rgb );');
+export const injectInverseAces = (shader: Pick<WebGLProgramParametersWithUniforms, 'fragmentShader'>, blended = false) => {
+  const line = blended ? 'gl_FragColor.rgb = inverseACESFilmic( gl_FragColor.rgb * gl_FragColor.a ) / max( gl_FragColor.a, 1e-4 );' : 'gl_FragColor.rgb = inverseACESFilmic( gl_FragColor.rgb );';
+  shader.fragmentShader = INVERSE_ACES_GLSL + shader.fragmentShader.replace('#include <tonemapping_fragment>', '#include <tonemapping_fragment>\n' + line);
 };
+/** Alpha takes part in blending (three blends additive even when transparent=false). */
+const isBlended = (m: Material) => m.transparent || (m.blending !== NormalBlending && m.blending !== NoBlending);
 
 const patch = (m: Material) => {
   if (m.userData.postAces) return;
   m.userData.postAces = true;
   const compile = m.onBeforeCompile, key = m.customProgramCacheKey;
-  m.onBeforeCompile = (shader, renderer) => {compile.call(m, shader, renderer); if (POST_TONE_MAPPED.has(renderer)) injectInverseAces(shader);};
-  m.customProgramCacheKey = () => key.call(m) + '|post-aces-inverse';
+  m.onBeforeCompile = (shader, renderer) => {compile.call(m, shader, renderer); if (POST_TONE_MAPPED.has(renderer)) injectInverseAces(shader, isBlended(m));};
+  m.customProgramCacheKey = () => key.call(m) + (isBlended(m) ? '|post-aces-inverse-blended' : '|post-aces-inverse');
   m.needsUpdate = true;
 };
 
