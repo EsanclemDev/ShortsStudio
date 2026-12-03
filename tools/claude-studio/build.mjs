@@ -83,6 +83,7 @@ function placeFlat(key) {
 }
 const T = t => Math.floor(t * 1000) / 1000;
 // Fin del plano entero de apertura (3D con desplazamiento): kf = [entero, entero, pecho-cabeza o cerca, …]; kf[2] es la llegada al plano siguiente.
+export const ORGAN_FADE = 0.35;
 export const fullShotEnd = kf => kf[2]?.time ?? kf.at(-1).time;
 // Palabra que nombra el órgano (sin acentos): la cámara se acerca justo cuando la voz lo dice.
 const ORGAN_WORD = { lungs: /^pulmon/, heart: /^corazon/, stomach: /^estomago/, kidneys: /^rinon/, intestines: /^intestin/, diaphragm: /^diafragma/, brain: /^cerebr/ };
@@ -521,7 +522,11 @@ export function compose(script, words, audioBase) {
           Object.assign(camera, full);
           // en el plano entero el órgano, por delante del pecho, se despega del torso (paralaje: flota junto al cuello): entra al llegar al plano siguiente
           const inChest = fullShotEnd(camera.tracks[0].keyframes);
-          for (const e of entities) if (e.type === 'anatomy') e.start = Math.max(e.start, inChest);
+          for (const e of entities) if (e.type === 'anatomy') {
+            e.start = Math.max(e.start, inChest);
+            const op = e.props.opacity ?? 1;   // entra con fundido (no de golpe): opacidad 0 → op en ORGAN_FADE s
+            e.props.opacity = 0; (e.tracks ??= []).push({ property: 'opacity', keyframes: [{ time: 0, value: 0 }, { time: T(ORGAN_FADE), value: op, easing: 'easeOut' }] });
+          }
         }
         if (wow) { wowC = center; wowT = pushStart(at, d); }
       }
@@ -559,7 +564,7 @@ export function compose(script, words, audioBase) {
       const c = [wowC[0], groupTop, wowC[2]], p = e.props.position, s = e.props.scale, [bmn, bmx] = BOUNDS[e.props.type];
       const a = T(Math.max(0, wowT - e.start)), z = T(Math.min(d, wowT + 0.9) - e.start), b = T(Math.min(d, wowT + 2.2) - e.start), still = v => [{ time: 0, value: v }, ...(a > 0 ? [{ time: a, value: v, easing: 'linear' }] : []), { time: z, value: v, easing: 'easeInOut' }];
       const peak = p.map((v, k) => c[k] + (v - c[k]) * WOW + (k === 2 ? (bmx[2] - bmn[2]) * s * (WOW - 1) / 2 : 0));
-      e.tracks = [{ property: 'position', keyframes: wowPulse(still(p), peak, b) }, { property: 'scale', keyframes: wowPulse(still(s), s * WOW, b) }];
+      e.tracks = [{ property: 'position', keyframes: wowPulse(still(p), peak, b) }, { property: 'scale', keyframes: wowPulse(still(s), s * WOW, b) }, ...(e.tracks ?? []).filter(t => t.property === 'opacity')];
     }
     const scene = { id: 'scene-' + (i + 1), start: Math.round(start * 1000) / 1000, end: Math.round(end * 1000) / 1000, presentation: 'clean', look: 'cinematic',
       accent: ACCENT[i % ACCENT.length], environment: 'studio', camera,

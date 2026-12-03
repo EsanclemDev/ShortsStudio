@@ -17,3 +17,12 @@ test('3D: órgano fuera del plano entero de apertura', async () => {
   assert.ok(organ.start >= fullShotEnd(kf) && organ.start > kf[1].time, `órgano en ${organ.start}, plano entero hasta ${kf[1].time}`);
   assert.ok(organ.start < sc.end - sc.start, 'el órgano llega a verse');
 });
+
+test('3D: el órgano entra con fundido de opacidad, no de golpe', async () => {
+  const { compose, ORGAN_FADE } = await load(), v = compose(script, wordsOf(script.beats), 'audio/test');
+  const organ = v.scenes[1].entities.find(e => e.type === 'anatomy'), tr = (organ.tracks ?? []).find(t => t.property === 'opacity');
+  assert.ok(tr, 'pista de opacidad de entrada');
+  const [a, b] = tr.keyframes;
+  assert.strictEqual(a.time, 0); assert.strictEqual(a.value, 0); assert.strictEqual(organ.props.opacity, 0);
+  assert.ok(b.value > 0 && b.time >= 0.3 && b.time <= 0.4 && Math.abs(b.time - ORGAN_FADE) < 0.05, `fundido ${b.time}s`);
+});
