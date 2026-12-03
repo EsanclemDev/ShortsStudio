@@ -86,6 +86,16 @@ type Character3DProps = {
   animationOffset?: number;
   /** Distancia mínima cámara-personaje en la escena (opcional, la rellena quien conozca la cámara); elige la resolución de la textura clean. */
   minCameraDistance?: number;
+  /** Objetivo de point en coordenadas locales del personaje (como cartoon3d: escala size/3.4, suelo 0); sin él, la franja sobre la cabeza. */
+  handTarget?: [number, number, number];
+};
+
+/** handTarget proyectado en el plano del billboard → coordenadas del SVG (viewBox de 1100 de alto = size·scale; centro (300, 500)
+ *  en la altura del centro del plano). shortcut: ignora z y el giro del billboard (el plano mira a cámara); si una cámara muy lateral
+ *  desvía el gesto, proyectar con la cámara. */
+export const pointTargetSvg = (target: readonly [number, number, number], size: number, scale = 1, offsetY = 0): readonly [number, number] => {
+  const k = 1100 / (size * scale), u = size / 3.4;
+  return [300 + target[0] * u * k, 500 - (target[1] * u - (size * 0.5 - 0.45 - offsetY * 0.004)) * k];
 };
 
 // Escalones fijos de textura clean (misma proporción 0,764); el suelo es 1,25x el alto en pantalla a 1080x1920 con FOV vertical 40°.
@@ -116,7 +126,8 @@ export const Character3D: React.FC<Character3DProps> = ({
   appearance,
   animationSpeed = 1,
   animationOffset = 0,
-  minCameraDistance
+  minCameraDistance,
+  handTarget
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -177,6 +188,7 @@ export const Character3D: React.FC<Character3DProps> = ({
         const body = (
           <Character
             {...characterProps}
+            pointTarget={handTarget && pointTargetSvg(handTarget, size, scale, offsetY)}
             drinkContainer={drinkContainer}
             appearance={appearance}
             {...(expression ? { expression: FACE_2D[expression], expressionFrom: expressionFrom && FACE_2D[expressionFrom], expressionBlend } : {})}

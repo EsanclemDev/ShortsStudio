@@ -44,6 +44,8 @@ export type CharacterProps = {
   rightLeg?: number;
   leftHand?: HandGesture;
 rightHand?: HandGesture;
+  /** Objetivo de point (coordenadas del SVG); sin él, POINT_TARGET. */
+  pointTarget?: readonly [number, number];
 leftElbow?: number;
 rightElbow?: number;
 leftKnee?: number;
@@ -111,8 +113,36 @@ export const pointWrist = (side: number, forearmRotation: number, foreY: number,
  *  (con la cabeza y la mano debajo). El antebrazo y el índice se orientan hacia él. */
 export const AIM_FOREARM = 0.7;
 export const POINT_TARGET: readonly [number, number] = [300, -130];
-/** Dirección (grados, pantalla; 0 = arriba) de (x, y) a POINT_TARGET. */
-export const aimAngle = (x: number, y: number) => (Math.atan2(POINT_TARGET[0] - x, y - POINT_TARGET[1]) * 180) / Math.PI;
+/** Dirección (grados, pantalla; 0 = arriba) de (x, y) a `target` (POINT_TARGET por defecto). */
+export const aimAngle = (x: number, y: number, target: readonly [number, number] = POINT_TARGET) => (Math.atan2(target[0] - x, y - target[1]) * 180) / Math.PI;
+/** Límites del brazo que apunta a un objetivo (grados): dirección del brazo en pantalla relativa al lado (+90 = hacia fuera) entre −30
+ *  (arriba cruzando la línea media) y 200 (abajo cruzando), codo 0–145 de flexión; la muñeca ±WRIST_MAX (pointWrist). */
+export const SHOULDER_ARC: readonly [number, number] = [-30, 200];
+export const ELBOW_FLEX = 145;
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+/** Brazo con point (grados SVG): giro de hombro y codo, codo/muñeca en el SVG y giro de la mano `r` (pantalla; 0 = índice arriba).
+ *  Sin `target`: POINT_TARGET, sólo antebrazo (AIM_FOREARM; entero, la mano taparía la cara) y muñeca. Con `target`: el brazo entero
+ *  se orienta hacia él dentro de SHOULDER_ARC/ELBOW_FLEX y la muñeca completa el resto. `pw` = peso del gesto durante el fundido. */
+export const pointArm = (side: number, arm: number, elbow: number, shoulder: readonly [number, number], upperY: number, foreY: number, foreCos: number, pw: number, target?: readonly [number, number]) => {
+  const elbowOf = (a: number) => { const ar = (a * Math.PI) / 180; return [shoulder[0] + side * 65 * Math.cos(ar) - upperY * Math.sin(ar), shoulder[1] + side * 65 * Math.sin(ar) + upperY * Math.cos(ar)]; };
+  // ángulos pantalla (0 = arriba) del brazo local (side·65, upperY) y del antebrazo local (−side·30, foreY) sin girar: atan2(x, −y)
+  const foreRest = (Math.atan2(-side * 30, -foreY) * 180) / Math.PI;
+  let armAngle = arm, elbowAngle = elbow;
+  if (pw > 0 && target) {
+    const upperRest = (Math.atan2(side * 65, -upperY) * 180) / Math.PI, mid = (SHOULDER_ARC[0] + SHOULDER_ARC[1]) / 2, half = (SHOULDER_ARC[1] - SHOULDER_ARC[0]) / 2;
+    const U = side * (mid + clamp(wrap(side * aimAngle(shoulder[0], shoulder[1], target) - mid), -half, half)), A = wrap(U - upperRest);
+    const e = elbowOf(A), flex = clamp(side * wrap(aimAngle(e[0], e[1], target) - U), 0, ELBOW_FLEX);
+    armAngle = arm + pw * wrap(A - arm);
+    elbowAngle = elbow + pw * wrap(U + side * flex - foreRest - A - elbow);
+  } else if (pw > 0) {
+    const e = elbowOf(arm);
+    elbowAngle = elbow + pw * AIM_FOREARM * wrap(aimAngle(e[0], e[1]) - foreRest - arm - elbow);
+  }
+  const elbowAt = elbowOf(armAngle), fa = ((armAngle + elbowAngle) * Math.PI) / 180;
+  const wrist = [elbowAt[0] - side * 30 * Math.cos(fa) - foreY * Math.sin(fa), elbowAt[1] - side * 30 * Math.sin(fa) + foreY * Math.cos(fa)];
+  const r = pw > 0 ? pw * pointWrist(side, armAngle + elbowAngle, foreY, foreCos, aimAngle(wrist[0], wrist[1], target)) : 0;
+  return { armAngle, elbowAngle, elbowAt, wrist, r };
+};
 export const Character: React.FC<CharacterProps> = ({
   appearance = {},
   dumbbells = false,
@@ -157,6 +187,7 @@ leftHandFrom,
 rightHandFrom,
 heldObjectFrom,
 gestureBlend = CHARACTER_DEFAULTS.gestureBlend,
+pointTarget,
 }) => {
   const objectWeight = heldObjectWeight(heldObject, heldObjectFrom, gestureBlend);
   const fore = (deg: number) => Math.cos((deg * Math.PI) / 180);
@@ -429,20 +460,14 @@ gestureBlend = CHARACTER_DEFAULTS.gestureBlend,
       </g>
       {/* Brazos */}
 {[-1, 1].map((side) => {
-  const armAngle = side === -1 ? leftArm : rightArm;
   const swing = side === -1 ? leftArmSwing : rightArmSwing;
   const upperY = 80 * fore(swing), foreY = 70 * fore(swing + (side === -1 ? leftElbowFlex : rightElbowFlex));
   const gesture = side === -1 ? leftHand : rightHand, handFrom = side === -1 ? leftHandFrom : rightHandFrom;
   const pw = gestureWeight("point", gesture, handFrom, gestureBlend);
-  // point: el antebrazo gira en el codo el 70 % del camino hacia POINT_TARGET (entero, la mano taparía la cara) y la muñeca completa el resto;
-  // con el peso del gesto durante el fundido, sin salto.
-  const shoulder = [300 + side * (120 + 38 * muscle) + shoulderShift, 390 - (side === -1 ? leftShoulderLift : rightShoulderLift)];
-  const ar = (armAngle * Math.PI) / 180;
-  const elbowAt = [shoulder[0] + side * 65 * Math.cos(ar) - upperY * Math.sin(ar), shoulder[1] + side * 65 * Math.sin(ar) + upperY * Math.cos(ar)];
-  const pose = side === -1 ? leftElbow : rightElbow;
-  // ángulo pantalla (0 = arriba) del antebrazo local (−side·30, foreY) sin girar: atan2(x, −y)
-  const elbowAim = aimAngle(elbowAt[0], elbowAt[1]) - (Math.atan2(-side * 30, -foreY) * 180) / Math.PI - armAngle;
-  const elbowAngle = pw > 0 ? pose + pw * AIM_FOREARM * wrap(elbowAim - pose) : pose;
+  // point: brazo, codo y muñeca hacia el objetivo con el peso del gesto durante el fundido, sin salto (pointArm).
+  const shoulder = [300 + side * (120 + 38 * muscle) + shoulderShift, 390 - (side === -1 ? leftShoulderLift : rightShoulderLift)] as const;
+  const { armAngle, elbowAngle, r } = pointArm(side, side === -1 ? leftArm : rightArm, side === -1 ? leftElbow : rightElbow, shoulder, upperY, foreY,
+    fore(swing + (side === -1 ? leftElbowFlex : rightElbowFlex)), pw, pointTarget);
   // Perspectiva del braceo sagital: la mano adelantada (hacia cámara) se ve mayor y la atrasada menor; profundidad de la muñeca / 450 px.
   const depth = handDepth(swing, side === -1 ? leftElbowFlex : rightElbowFlex);
 
@@ -493,8 +518,6 @@ gestureBlend = CHARACTER_DEFAULTS.gestureBlend,
           )}
           {(() => {
             // Una sola mano: la forma se interpola en Hand y el giro de muñeca con el peso de point.
-            const fa = ((armAngle + elbowAngle) * Math.PI) / 180, wrist = [elbowAt[0] - side * 30 * Math.cos(fa) - foreY * Math.sin(fa), elbowAt[1] - side * 30 * Math.sin(fa) + foreY * Math.cos(fa)];
-            const r = pw > 0 ? pw * pointWrist(side, armAngle + elbowAngle, foreY, fore(swing + (side === -1 ? leftElbowFlex : rightElbowFlex)), aimAngle(wrist[0], wrist[1])) : 0;
             const c = Math.cos((r * Math.PI) / 180), s = Math.sin((r * Math.PI) / 180);
             // Luz del cel fija en pantalla (arriba-izquierda): deshace el giro de la muñeca y el espejo de la mano izquierda.
             const light: [number, number] = [side * (-8 * c - 6 * s), 8 * s - 6 * c];
