@@ -1008,3 +1008,15 @@
 1. G9: la unión cuello–mandíbula realista ya no forma esquina al girar o inclinar la cabeza (74° → 27°).
 2. 2D: el orden de profundidad de las vísceras queda fijado por test; no había fallo en el arnés estático.
 3. Cinematic: todos los efectos aditivos conservan el tono de autor; no hacía falta cambio.
+
+## Iteración 55 — 2026-12-03 (18:09–18:15)
+
+- **Dentro de la franja del director (18:00–19:30)**: sólo medición y revisión, sin cambios de código. No había renders activos (sólo los procesos de Playwright MCP). LOCK escrito al empezar.
+- **[G9] Cara realista con giros grandes y hablando** (`capturas/99-cara-giros/`, 25 frames en 5 s de captura): `talk` con `mouthOpen` 0,8 en 3/4 (`facing` 0,6), `think` en 3/4, `laugh` de perfil (1,2), `surprised` en 3/4 inverso (−0,6) y `explain` en contrapicado. No aparece la costura horizontal a la altura de la boca en ningún frame y la unión cuello–mandíbula no forma esquina ni con los giros de cabeza de `think`/`laugh`. G9 se da por cerrado visualmente.
+- Observaciones (no son fallos): `laugh` y `surprised` salen con la boca cerrada porque los props fijan `expression: neutral`. La camiseta sale azul aunque se pide roja: es la regla `isReddish → MUSCLE_CONTRAST_SHIRT` de `Appearance.ts`. El hombro tapa la barbilla en el perfil de `laugh` a esa distancia: es encuadre, no geometría.
+- Tiempos de referencia: check-desktop 7 s (local), tools/check.mjs 70/70 en 14 s.
+
+**Resumen:**
+1. Iteración de sólo medición por la franja del director de las 19:00.
+2. G9 verificado con giros > 0,2 rad y hablando: sin costura en la cara ni esquina en el cuello.
+3. Suites en verde y sin regresión de tiempo (7 s y 14 s).

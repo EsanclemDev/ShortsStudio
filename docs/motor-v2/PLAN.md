@@ -364,3 +364,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] Solape estómago–intestinos 2D (21–26 %) en planos de órgano aislado (`aside`, `wowPulse`): capturar un caso real.
   - [C] Probar con un build real (sin voz nueva) que `props.meta.json` se escribe tras `direction`.
   - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.
+
+### Estado tras la iteración 55 (2026-12-03 18:15, franja del director: sólo medición)
+- Hecho: G9 verificado con giros grandes y hablando (`capturas/99-cara-giros/`).
+- Siguientes (sin cambios respecto a la 54, salvo la captura de G9 ya hecha):
+  - [A] Guard estático en un smoke: todo material con blending aditivo o `transparent` en efectos debe llevar `toneMapped={false}`.
+  - [A] Solape estómago–intestinos 2D (21–26 %) en planos de órgano aislado (`aside`, `wowPulse`): capturar un caso real.
+  - [A] Encuadre de perfil cerrado: que el hombro no tape la barbilla (regla de cámara para `facing` ≥ 1 en primeros planos).
+  - [C] Probar con un build real (sin voz nueva) que `props.meta.json` se escribe tras `direction`.
+  - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.
