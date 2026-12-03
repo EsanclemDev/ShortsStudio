@@ -27,6 +27,10 @@ const smooth=(x:number)=>{const e=Math.max(0,Math.min(1,x));return e*e*(3-2*e);}
 const clamp01=(x:number)=>Math.max(0,Math.min(1,x));
 /** Both leg segments share this radius, so a straight leg reads as one capsule and bending never changes thickness. */
 export const LIMB_R=.13;
+/** Sphere tessellation of body balls; realistic tapers use the same radial count so the cylinder rim and the end-cap equator share vertices (a 20-vs-28 mismatch drew a sawtooth seam on the neck). */
+export const BALL_SEGMENTS=[28,20] as const,TAPER_SEGMENTS=BALL_SEGMENTS[0];
+/** Realistic head-frame balls (hair cap, brows, beard) use the head mesh density: coarse facets crossing the head at a shallow angle drew a jagged hairline. */
+export const HEAD_DETAIL_SEGMENTS=[64,48] as const;
 const SHIN_LEN=.40;
 const SEATED_POSTURES:readonly string[]=['sit','sitCrossLegs','kneel'];
 type RigInput=Pick<Props,'expression'|'action'|'actionFrom'|'actionBlend'|'gestureHand'|'handTarget'|'posture'|'postureFrom'|'postureDuration'|'postureCycle'|'bodyTouch'|'seat'|'muscles'|'lieHeight'|'startleAt'|'startleIntensity'|'restPhase'|'locomotion'|'workout'|'appearance'>;
@@ -420,14 +424,14 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  let skinSeq=0;const ro=(alpha:number)=>partLayer(alpha,LAYER.skin,skinSeq++).renderOrder;
  // Realistic sneaker tones from the single shoe colour: darker cap/heel/collar/laces, white midsole, grey rubber outsole.
  const shoeTones:Record<ShoeTone,string>={upper:shoe,cap:shade(shoe,.93),heel:shade(shoe,.86),collar:shade(shoe,.62),lace:shade(shoe,.78),midsole:'#fbfaf6',outsole:'#8b9099'};
- const ball=(p:V3,s:V3,color:string,alpha=opacity)=><mesh position={p} scale={s} renderOrder={ro(alpha)}><sphereGeometry args={[1,28,20]}/>{mat(color,alpha)}</mesh>;
+ const ball=(p:V3,s:V3,color:string,alpha=opacity,q?:Quaternion,seg:readonly [number,number]=BALL_SEGMENTS)=><mesh position={p} scale={s} quaternion={q} renderOrder={ro(alpha)}><sphereGeometry args={[1,seg[0],seg[1]]}/>{mat(color,alpha)}</mesh>;
  const segment=(a:V3,b:V3,r:number,color:string,alpha=opacity)=>{const delta=new Vector3(...b).sub(new Vector3(...a)),distance=delta.length();const q=new Quaternion().setFromUnitVectors(new Vector3(0,1,0),delta.normalize());return <mesh position={a.map((v,i)=>(v+b[i])/2) as V3} quaternion={q} renderOrder={ro(alpha)}><capsuleGeometry args={[r,Math.max(.001,distance-2*r),8,16]}/>{mat(color,alpha)}</mesh>;};
  // Limb whose hemispherical ends are centred on the joints: two limbs sharing a joint overlap seamlessly at any angle.
  const limb=(a:V3,b:V3,r:number,color:string,alpha=opacity)=>{const delta=new Vector3(...b).sub(new Vector3(...a)),distance=delta.length();const q=new Quaternion().setFromUnitVectors(new Vector3(0,1,0),delta.normalize());return <mesh position={a.map((v,i)=>(v+b[i])/2) as V3} quaternion={q} renderOrder={ro(alpha)}><capsuleGeometry args={[r,Math.max(.001,distance),8,16]}/>{mat(color,alpha)}</mesh>;};
  // Realistic limb: a tapered cylinder whose end spheres match each end radius, so consecutive segments blend with no visible joint.
  // Realistic hand: palm + jointed fingers and thumb along the forearm (RealisticHand.ts).
  const hand=(elbow:V3,wrist:V3,sign:number,selected:boolean,color:string,alpha=opacity)=>{const h=handShape(elbow,wrist,sign,gripFor(action,selected),actionFrom?gripFor(actionFrom,selected):undefined,actionBlend??1);return <><mesh position={h.palm.center} quaternion={h.palm.quaternion} scale={h.palm.radii} renderOrder={ro(alpha)}><sphereGeometry args={[1,24,16]}/>{mat(color,alpha)}</mesh>{h.bones.map((b,i)=><React.Fragment key={i}>{segment(b.a,b.b,b.r,color,alpha)}</React.Fragment>)}</>;};
- const taper=(a:V3,b:V3,ra:number,rb:number,color:string,alpha=opacity)=>{const delta=new Vector3(...b).sub(new Vector3(...a)),distance=delta.length();const q=new Quaternion().setFromUnitVectors(new Vector3(0,1,0),delta.normalize());return <>{ball(a,[ra,ra,ra],color,alpha)}<mesh position={a.map((v,i)=>(v+b[i])/2) as V3} quaternion={q} renderOrder={ro(alpha)}><cylinderGeometry args={[rb,ra,Math.max(.001,distance),20,1,true]}/>{mat(color,alpha)}</mesh>{ball(b,[rb,rb,rb],color,alpha)}</>;};
+ const taper=(a:V3,b:V3,ra:number,rb:number,color:string,alpha=opacity)=>{const delta=new Vector3(...b).sub(new Vector3(...a)),distance=delta.length();const q=new Quaternion().setFromUnitVectors(new Vector3(0,1,0),delta.normalize());return <>{ball(a,[ra,ra,ra],color,alpha,q)}<mesh position={a.map((v,i)=>(v+b[i])/2) as V3} quaternion={q} renderOrder={ro(alpha)}><cylinderGeometry args={[rb,ra,Math.max(.001,distance),TAPER_SEGMENTS,1,true]}/>{mat(color,alpha)}</mesh>{ball(b,[rb,rb,rb],color,alpha,q)}</>;};
  const mouth= Math.max(mouthOpen,laugh?.85+Math.sin(t*12)*.1:wide?.65:action==='talk'||action==='explain'?.12+Math.abs(Math.sin(t*10))*.35:0);
  const browTilt=(sign:number)=>confused?(sign>0?.30:-.12):sign*(mood==='focused'?-.23:wide?.16:.06);
  const hipCenter:V3=[0,1.11+pose.offset[1],pose.offset[2]];
@@ -438,7 +442,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  // Skeleton x-ray: the whole body (not the face) turns translucent so the bones read through it.
  const skeletonOn=skeleton==='xray';
  // With the x-ray skeleton the head is see-through like the rest of the skin (otherwise an opaque head hides the skull/spine in flexed postures).
- const headAlpha=skeletonOn?Math.min(opacity,.55):opacity,ballH=(p:V3,s:V3,color:string,alpha=opacity)=>ball(p,s,color,Math.min(alpha,skeletonOn&&color===hair?Math.min(opacity,.18):headAlpha));
+ const headAlpha=skeletonOn?Math.min(opacity,.55):opacity,ballH=(p:V3,s:V3,color:string,alpha=opacity)=>ball(p,s,color,Math.min(alpha,skeletonOn&&color===hair?Math.min(opacity,.18):headAlpha),undefined,look.realistic?HEAD_DETAIL_SEGMENTS:BALL_SEGMENTS);
  const skinAlpha=(region:BodyRegion,sign=0)=>skeletonOn?Math.min(opacity,.26):xrayed(region,sign)?Math.min(opacity,.34):opacity;
  const effectRig:EffectRig={pose,arms:[arms[0],arms[1]],upper,hipCenter,legSwing:legSwing?[-legSwing,legSwing]:undefined};
  const drawMuscle=(m:typeof shown[number],base?:V3)=><RigMuscle3D key={m.k+':'+m.f.group+':'+m.f.sign+':'+m.f.part} frame={m.f as MuscleFrame} base={base} color={m.color} activation={m.activation} swell={m.swell} visibility={m.visibility*opacity} xray={m.xray} order={shown.indexOf(m)}/>;
