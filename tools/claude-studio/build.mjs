@@ -412,7 +412,8 @@ export function compose(script, words, audioBase) {
   const fmt = CHANNEL.formats[long ? 'long' : 'short'], L = studio.layout(fmt.aspect, fmt.platforms);   // zonas seguras de las plataformas destino (studio/safe-zones.json)
   const duration = Math.ceil((words.at(-1).endMs / 1000 + 0.8) * FPS) / FPS;
   let prevSig = null;   // firmas (inicio, fin) del plano del beat anterior: variedad de planos
-  const scenes = script.beats.map((beat, i) => {
+  // hookEnd 0: la misma escena sin hookText (sólo para la firma de variedad de planos)
+  const beatScene = (beat, i, hookEnd) => {
     let b = beat;
     const start = i === 0 ? 0 : times[i].start - 0.1;
     const end = i === script.beats.length - 1 ? duration : times[i + 1].start - 0.1;
@@ -471,7 +472,7 @@ export function compose(script, words, audioBase) {
     const side = [0, 0.9, -0.9][i % 3] * (flat ? 0.3 : 1);   // el 2D es un plano: de lado se deforma   // alterna ángulo entre escenas para que no se repita el plano
     if (b.organ && b.posture && b.posture !== 'stand') {
       // shortcut: place() coloca órganos para el personaje de pie; en otras posturas flotarían. Mejorar anclando al torso del rig.
-      console.warn(`beat ${i + 1}: órgano omitido por postura ${b.posture}`); b = { ...b, organ: null };
+      if (hookEnd) console.warn(`beat ${i + 1}: órgano omitido por postura ${b.posture}`); b = { ...b, organ: null };
     }
     if (first && !b.organ) {   // G2: sin órgano, el gancho es el movimiento: nunca reposo en el frame 0
       const kf = presenter.tracks[0].keyframes;
@@ -608,11 +609,12 @@ export function compose(script, words, audioBase) {
       accent: ACCENT[i % ACCENT.length], environment: 'studio', camera,
       transition: { type: 'cut', durationInFrames: 1 }, entities };
     keepGestures(scene, long ? 16 / 9 : 9 / 16);   // la mano que señala o saluda nunca queda cortada: aleja la cámara lo mínimo
-    // con el hookText, el plano del órgano o el entero (desplazamiento) cambian de tamaño según la franja: el beat siguiente no varía según el hook
-    // (organ-push-framing: «la escena sin hook no cambia con el hook»). shortcut: ese beat no se compara; usar la firma sin hook si vuelve a repetirse.
-    prevSig = hookOn && (b.organ || moving) ? null : [0, d].map(t => shotSig(...['position', 'lookAt'].map(p => sampleKeys(camKeys(scene.camera, p), t)), facing));
+    // con el hookText el plano cambia según su franja: el beat siguiente se compara con el de la misma escena sin hook, así no varía según el hook
+    // (organ-push-framing: «la escena sin hook no cambia con el hook»)
+    if (hookEnd) { const plain = hookOn ? beatScene(beat, i, 0) : scene; prevSig = [0, d].map(t => shotSig(...['position', 'lookAt'].map(p => sampleKeys(camKeys(plain.camera, p), t)), facing)); }
     return scene;
-  });
+  };
+  const scenes = script.beats.map((beat, i) => beatScene(beat, i, hookEnd));
   const loop = !long && script.loop !== false && scenes.length > 1;
   if (loop) loopBack(scenes[0], scenes.at(-1));   // G3 (sólo vertical; loop:false lo quita)
   if (flat) for (const sc of scenes) textureDistance(sc);   // textura 2D según el plano más cerrado de la escena (tras el último retoque de cámara)

@@ -35,6 +35,17 @@ test('3D: ningún par de beats consecutivos repite plano (corte ni inicio)', asy
   assert.deepStrictEqual(same, []);
 });
 
+test('3D: el beat que sigue a un hook con órgano se compara con el plano de esa escena sin hook (y no varía según el hook)', async () => {
+  const m = await load(), beats = [
+    { text: '¿Por qué te da hipo de repente?', action: 'surprised', organ: 'lungs' },
+    { text: 'Bajo tus pulmones hay un músculo, el diafragma, que te ayuda a respirar.', action: 'explain', organ: ['lungs', 'diaphragm'] },
+    { text: 'Si se contrae de golpe, cierras la garganta y suena.', action: 'point' },
+  ], run = hook => m.compose({ slug: 't', title: 't', hook, beats, loop: false }, wordsOf(beats), 'audio/t').scenes;
+  const S = run('¿Por qué te da hipo?'), sig = (sc, t) => m.shotSig(...pose(sc, t), facing(sc));
+  assert.ok([S[0].end - S[0].start, 0].every(t => !m.sameShot(sig(S[0], t), sig(S[1], 0))), '1→2 repite plano');
+  assert.deepStrictEqual(run('¿Tres batidos al día para crecer? Tu músculo tiene un tope')[1], S[1], 'la escena 2 cambia con el hook');
+});
+
 test('2D: tampoco se repite (sólo cambia el tamaño: sin giro)', async () => {
   const m = await load(), s = { ...script, estilo: '2d', beats: script.beats.filter(b => !b.organ) }, S = m.compose(s, wordsOf(s.beats), 'audio/test').scenes;
   const sig = (sc, t) => m.shotSig(...pose(sc, t));
