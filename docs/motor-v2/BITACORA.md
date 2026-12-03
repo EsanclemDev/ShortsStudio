@@ -902,3 +902,22 @@
 1. 3D: el plano de escalera ya no se abre (cámara de z 14,2 a 13,0) y el personaje sale más grande.
 2. 2D: el CTA queda donde señala la mano (error de ~14° a ~4°), sin que el brazo cruce la cara; falta confirmar el margen derecho con una captura real.
 3. Procesos: el lienzo en CPU rinde un −44 % en `clean`. Los tests ya están en su suelo práctico (~10 s).
+
+## Iteración 48 — 2026-12-03 (11:09–11:40)
+
+- Empezó dentro de la franja del director (10:00–11:30): hasta las 11:30 sólo medición. No había renders del director activos. Escribí el LOCK al empezar. Hubo 2 subagentes.
+- **Aviso:** desde las 11:20 otra sesión edita el mismo árbol (`swell` de músculos: MuscleRig.ts, RigMuscle3D.tsx, CartoonCharacter3D.tsx, EntitySchema.ts, build.mjs, GUIONES.md…). Ignoró el LOCK o no lo comprueba. Esos cambios no entran en mis commits; las suites se pasaron con ellos presentes y quedaron en verde.
+- **[C] Render c=4 frente a c=6** (sólo medida, vídeo completo de escaleras, 1076 frames, 3 repeticiones alternas, bundle caliente): c=4 54,0 ± 1,8 s; c=6 49,8 ± 1,6 s (−8 %). La primera pasada de c=4 (85 s) incluía reempaquetar el bundle y se descarta. Por debajo del umbral del 15 %: no se cambia `--concurrency=4` de render.mjs.
+- **[C] `fitStaged` sin trabajo repetido** (`120fb2d`, subagente opus; scene-metrics.cjs, subject-occupancy.cjs, mechanism-staging.cjs):
+  - Perfil: `pickSubject` recalculaba en cada medición los puntos de todas las entidades (1,3 s de 3,6 s), la caché de esquinas se validaba en cada medición y `cameraOutside` recalculaba las esquinas locales.
+  - Cambio: el sujeto se elige una vez por escena (`pick`), todo `fitOccupancy` va en una sola `withCornerSession` y `cameraOutside` usa las esquinas de la caché.
+  - `benchmark-airfryer.test.cjs`: 4,6 → 3,0 s (−35 %); `build()` 3,6 → 2,0 s. props.json, video.json, shots.json y components/ idénticos byte a byte. check-desktop total ≈ 7,5 s (antes 10–12 s).
+  - QA objetiva del props de escaleras: salida idéntica byte a byte con el scene-metrics de HEAD y con el nuevo (36/40 en el props publicado, que es anterior al compose actual; no lo cambia esta iteración).
+- **[C] Test de constantes duplicadas** (`120fb2d`, `desktop/studio-constants-sync.test.cjs`): lee Appearance.ts, RealisticShoe.ts y BodyPosture.ts como texto y exige que `REALISTIC_LEG_SCALE`, `LIFT` (SOLE_DROP) y `CLIMB_RISE` (STAIR.rise·base) de build.mjs coincidan.
+- Revisión de la hoja 2D de escaleras: en la escena 3 el diafragma sale como una cúpula rosa bajo el corazón en el plano aside y parece un plato. No se toca todavía (es correcto anatómicamente); anotado en el plan.
+- Verificación: tsc OK; check-desktop verde (542 tests); tools/check.mjs 65/65; captura 35/35.
+
+**Resumen:**
+1. Procesos: check-desktop baja a ~7,5 s gracias a `fitStaged` sin trabajo repetido (−35 % en su ruta crítica, salida idéntica).
+2. Render: c=6 sólo gana un 8 %; se queda c=4.
+3. Hay otra sesión editando el árbol a la vez (músculos `swell`); sus cambios quedan sin commit para su dueño.

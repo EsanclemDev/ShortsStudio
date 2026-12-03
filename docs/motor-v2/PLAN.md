@@ -300,3 +300,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [C] `fitStaged`/`projectRect`: menos proyecciones por candidato, con el mismo resultado (benchmark-airfryer, 7,5 s).
   - [C] Test que compruebe que `CLIMB_RISE` (build.mjs) coincide con `STAIR` (BodyPosture.ts) leyendo el TS como texto.
   - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
+
+### Estado tras la iteración 48 (2026-12-03 11:40)
+- Hecho: `fitStaged` −35 % con salida idéntica; test de constantes build.mjs ↔ TS; medida c=4/c=6 (−8 %, no se cambia).
+- Siguientes:
+  - [B] Plano aside 2D con varios órganos: el diafragma bajo el corazón se lee como un plato; valorar mostrar sólo el protagonista en el aside o un diafragma más translúcido.
+  - [G2] Hook 2D con `climb` en la escena 1: el personaje ocupa ~1/3 del alto entre el hookText y los subtítulos; probar un plano más cerrado sin perder los peldaños.
+  - [G4] Confirmar con captura real el margen derecho de 60 px en la franja alta (`studio/safe-zones.json` por franjas).
+  - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
+  - Coordinación: la otra sesión que edita el árbol debería respetar `docs/motor-v2/LOCK`.
