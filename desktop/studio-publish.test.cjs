@@ -64,3 +64,18 @@ test('reintento de Instagram con contenedor creado: resume y, si el contenedor e
   assert.ok(!calls.some(c => c.includes('cli.mjs publish')), 'no vuelve a crear contenedor con publish');
   assert.strictEqual(J.load(job.jobId).stages.publish.status, 'done');
 });
+
+test('nextAction: plataformas pendientes y comando exacto (conserva --at); el fallo parcial lo imprime', async () => {
+  const { publish, nextAction } = await import('../tools/studio/run.mjs');
+  const { job, out } = mk('next-a'), calls = [], st = { igFails: true };
+  assert.match(nextAction(job).command, /publish .* \(--at <ISO> \| --now\) --confirm/);
+  const lines = []; const log = console.log; console.log = m => lines.push(String(m));
+  try { assert.throws(() => publish(job, { at: '2026-12-05T10:00:00+01:00', confirm: true }, fake(out, calls, st)), /parcial/); } finally { console.log = log; }
+  const saved = J.load(job.jobId), na = nextAction(saved);
+  assert.deepStrictEqual(na.pending, ['instagram']);
+  assert.strictEqual(na.command, `node tools/studio/run.mjs publish ${job.jobId} --at 2026-12-05T10:00:00+01:00 --confirm`);
+  assert.ok(lines.some(l => l.includes(na.command)), 'el mensaje de parcial incluye el comando');
+  // ficha sin pendientes (todo publicado) o en otro estado: sin comando
+  st.igFails = false; publish(saved, { at: '2026-12-05T10:00:00+01:00', confirm: true }, fake(out, calls, st));
+  assert.strictEqual(nextAction(J.load(job.jobId)).command, null);
+});

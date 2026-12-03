@@ -16,7 +16,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const studio = require('./studio.cjs'), J = require('./job.cjs'), { objective } = require('./qa.cjs');
-const { seoCheck } = require('./seo.cjs');
+const { seoCheck } = require('./seo.cjs'), { estimateHook } = require('./hook-estimate.cjs');
 const { VOICE_MATEO } = require('../../desktop/channels.cjs');
 const ROOT = studio.ROOT;
 const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
@@ -81,6 +81,7 @@ export async function advance(job, { dry, by, run = sh }) {
     }
     if (st === 'voice') {
       const v = voiceCached(job);
+      if (!v.cached) { const h = estimateHook(narrationOf(readJson(P.script))); if (!h.ok) return stop(job, 'Hook demasiado largo, no se genera voz: ' + h.detail); }   // antes de gastar ElevenLabs
       if (!v.cached) studio.assertVoiceBudget(job.channel, v.chars);   // la única etapa de pago: tope por canal y día
       run(process.execPath, ['tools/claude-studio/build.mjs', job.script], { dry });
       if (!v.cached && !dry) studio.recordCost({ canal: job.channel, trabajo: 'studio/' + job.jobId, proveedor: 'elevenlabs', caracteres: v.chars });
@@ -199,9 +200,9 @@ export function publish(job, o, run = sh) {
   for (const p of plats) { try { steps[p]?.(); } catch (e) { errors[p] = String(e.message).slice(0, 500); } }
   if (dry) return stop(job, '[dry-run] publicación');
   const failed = Object.keys(errors);
-  J.stage(job, 'publish', { status: failed.length ? 'partial' : 'done', errors, pending: failed });
+  J.stage(job, 'publish', { status: failed.length ? 'partial' : 'done', errors, pending: failed, when: o.at ? { at: o.at } : { now: true } });
   if (job.state === 'seo') J.transition(job, 'scheduled', { by: o.by ?? 'claude', note: (o.at ? 'programado ' + o.at : 'publicado ya') + (failed.length ? ' (parcial, fallan: ' + failed.join(',') + ')' : '') });
-  reconcile(job); stop(job, failed.length ? 'Publicación parcial; reintenta: ' + failed.join(', ') : 'Publicación lanzada');
+  reconcile(job); stop(job, failed.length ? 'Publicación parcial; reintenta: ' + failed.join(', ') + '\n  → ' + nextAction(job).command : 'Publicación lanzada');
   if (failed.length) throw Error('Publicación parcial, fallan: ' + failed.map(p => `${p} (${errors[p].slice(0, 120)})`).join('; '));
   return job;
 }
@@ -223,6 +224,15 @@ export function reconcile(job) {
   const pend = job.stages.publish?.pending;   // intento parcial ya resuelto fuera del runner
   if (job.stages.publish?.status === 'partial' && pend?.length && pend.every(p => ['published', 'inbox'].includes(pubs[p]?.state))) J.stage(job, 'publish', { status: 'done', errors: {}, pending: [], reconciled: true });
   return job;
+}
+
+// Siguiente paso exacto de una ficha (sin ejecutar nada): plataformas pendientes y comando de reintento (sólo reintenta lo que falta; el ledger manda).
+const DONE = ['published', 'inbox', 'scheduled', 'queued', 'private'];
+export function nextAction(job) {
+  if (job.state === 'seo' && job.stages.seo?.status === 'done') return { pending: [], command: `node tools/studio/run.mjs publish ${job.jobId} (--at <ISO> | --now) --confirm` };
+  if (job.state !== 'scheduled') return { pending: [], command: null };
+  const pending = studio.channel(job.channel).formats[job.format].platforms.filter(p => !DONE.includes(job.publications?.[p]?.state)), w = job.stages.publish?.when;
+  return { pending, command: pending.length ? `node tools/studio/run.mjs publish ${job.jobId} ${w?.at ? '--at ' + w.at : '--now'} --confirm` : null };
 }
 
 // Resumen de lo que reconcile cambia (o cambiaría con dry: trabaja sobre una copia y no escribe nada).
@@ -266,7 +276,7 @@ export async function main(argv = process.argv.slice(2)) {
   }
   if (cmd === 'index') return index();
   if (cmd === 'status') {   // fichas y aviso si el ledger y la ficha no coinciden
-    for (const j of J.list()) { const r = reconcileReport(j, { dry: true }); console.log(`${j.jobId}  ${j.state}  ${fmtPubs(j.publications)}${r.changed ? `  ⚠ desalineada: reconcile → ${r.to} (${fmtPubs(r.publications)})` : ''}`); }
+    for (const j of J.list()) { const r = reconcileReport(j, { dry: true }); const na = nextAction({ ...j, state: r.to, publications: r.publications }); console.log(`${j.jobId}  ${j.state}  ${fmtPubs(j.publications)}${na.pending.length ? `  ⏳ pendiente: ${na.pending.join(',')} → ${na.command}` : ''}${r.changed ? `  ⚠ desalineada: reconcile → ${r.to} (${fmtPubs(r.publications)})` : ''}`); }
     return;
   }
   if (cmd === 'reconcile' && o.all) {

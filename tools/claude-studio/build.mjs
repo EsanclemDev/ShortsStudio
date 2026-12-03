@@ -17,6 +17,7 @@ const { captions } = require(path.join(ROOT, 'desktop/audio.cjs'));
 const { place, BOUNDS } = require(path.join(ROOT, 'desktop/cartoon-organ-placement.cjs'));
 const { VOICE_MATEO } = require(path.join(ROOT, 'desktop/channels.cjs'));
 const studio = require(path.join(ROOT, 'tools/studio/studio.cjs'));
+const { estimateHook } = require(path.join(ROOT, 'tools/studio/hook-estimate.cjs'));
 const { keepGestures } = require(path.join(ROOT, 'desktop/camera-director.cjs'));
 const spatial = require(path.join(ROOT, 'desktop/spatial.cjs'));
 const CHANNEL = studio.channel('el-cuerpo-en-claro');
@@ -41,6 +42,8 @@ async function voice(script, dir) {
   const hash = crypto.createHash('sha256').update(narration + MODEL + VOICE_MATEO).digest('hex');
   const meta = path.join(dir, 'voice.json');
   if (fs.existsSync(meta) && JSON.parse(fs.readFileSync(meta, 'utf8')).hash === hash) return JSON.parse(fs.readFileSync(path.join(dir, 'captions.json'), 'utf8'));
+  const h = estimateHook(narration);   // antes de gastar voz
+  if (!h.ok) throw Error('Hook demasiado largo, no se genera voz: ' + h.detail);
   const key = process.env.ELEVENLABS_API_KEY;
   if (!key) throw Error('Falta ELEVENLABS_API_KEY en el entorno');
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE_MATEO}/with-timestamps?output_format=mp3_44100_128`, {
