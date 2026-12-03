@@ -78,7 +78,8 @@ function enlarge(key, pl, f) {
 }
 
 // Personaje 2D (Character3D, SVG viewBox -120,-50,840,1100): órganos dentro del pecho dibujado, por delante del plano. Mismo cálculo que placeOrgan (src/engine/anatomy/AnatomicalPlacement.ts), ampliado a todos los órganos del torso.
-const FLAT = { brain: ['head', .5, .40, .80, .65], lungs: ['torso', .5, .40, .62, .30], heart: ['torso', .55, .32, .26, .26], diaphragm: ['torso', .5, .52, .80, .10], stomach: ['torso', .62, .60, .36, .28], kidneys: ['torso', .5, .66, .70, .22], intestines: ['torso', .5, .82, .70, .30] };
+// estómago bajo la cúpula izquierda del diafragma (dentro de su ancho, sin asomar por encima): capturas/95-visceras-cupula
+const FLAT = { brain: ['head', .5, .40, .80, .65], lungs: ['torso', .5, .40, .62, .30], heart: ['torso', .55, .32, .26, .26], diaphragm: ['torso', .5, .52, .80, .10], stomach: ['torso', .59, .68, .36, .22], kidneys: ['torso', .5, .66, .70, .22], intestines: ['torso', .5, .82, .70, .30] };
 function placeFlat(key) {
   const [region, u, v, fw, fh] = FLAT[key], r = region === 'head' ? { x: 140, y: 75, w: 320, h: 290 } : { x: 200, y: 340, w: 200, h: 220 };
   const unit = SIZE / 1100, [mn, mx] = BOUNDS[key], dim = mx.map((n, i) => n - mn[i]), c = mx.map((n, i) => (n + mn[i]) / 2);

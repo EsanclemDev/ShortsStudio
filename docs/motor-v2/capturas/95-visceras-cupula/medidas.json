@@ -1,0 +1,235 @@
+{
+ "nota": "px en frames 360x640 (x3 = 1080x1920); real = build.mjs 3D realista con pantalón, cartoon = place() por defecto, flat = 2D placeFlat; máscaras por diferencia con el cuerpo solo (umbral 150)",
+ "antes": {
+  "real": {
+   "diaphragm": {
+    "x0": 114,
+    "x1": 282,
+    "y0": 234,
+    "y1": 362,
+    "n": 5200
+   },
+   "stomach": {
+    "x0": 213,
+    "x1": 293,
+    "y0": 296,
+    "y1": 369,
+    "n": 3045
+   },
+   "intestines": {
+    "x0": 144,
+    "x1": 240,
+    "y0": 356,
+    "y1": 455,
+    "n": 7160
+   },
+   "pants": {
+    "waist": 389,
+    "crotch": 463
+   },
+   "stomachVsDome": {
+    "lateralOut": 11,
+    "pixelsOutsideDomeWidth": 0.127,
+    "pixelsAboveDomeRim": 0.194,
+    "topVsDomeBottom": -66
+   },
+   "intestinesVsPants": {
+    "belowWaist": 0.655,
+    "bottomAboveCrotch": 8,
+    "bottomBelowWaist": 66
+   }
+  },
+  "cartoon": {
+   "diaphragm": {
+    "x0": 101,
+    "x1": 258,
+    "y0": 264,
+    "y1": 305,
+    "n": 5183
+   },
+   "stomach": {
+    "x0": 197,
+    "x1": 280,
+    "y0": 280,
+    "y1": 350,
+    "n": 3074
+   },
+   "intestines": {
+    "x0": 132,
+    "x1": 227,
+    "y0": 341,
+    "y1": 439,
+    "n": 6492
+   },
+   "pants": {
+    "waist": 343,
+    "crotch": 427
+   },
+   "stomachVsDome": {
+    "lateralOut": 22,
+    "pixelsOutsideDomeWidth": 0.325,
+    "pixelsAboveDomeRim": 0.146,
+    "topVsDomeBottom": -25
+   },
+   "intestinesVsPants": {
+    "belowWaist": 0.976,
+    "bottomAboveCrotch": -12,
+    "bottomBelowWaist": 96
+   }
+  },
+  "flat": {
+   "diaphragm": {
+    "x0": 124,
+    "x1": 234,
+    "y0": 266,
+    "y1": 296,
+    "n": 2549
+   },
+   "stomach": {
+    "x0": 160,
+    "x1": 240,
+    "y0": 258,
+    "y1": 332,
+    "n": 3226
+   },
+   "intestines": {
+    "x0": 103,
+    "x1": 248,
+    "y0": 291,
+    "y1": 378,
+    "n": 5679
+   },
+   "pants": {
+    "waist": 373,
+    "crotch": 409
+   },
+   "stomachVsDome": {
+    "lateralOut": 6,
+    "pixelsOutsideDomeWidth": 0.051,
+    "pixelsAboveDomeRim": 0.363,
+    "topVsDomeBottom": -38
+   },
+   "intestinesVsPants": {
+    "belowWaist": 0.008,
+    "bottomAboveCrotch": 31,
+    "bottomBelowWaist": 5
+   }
+  }
+ },
+ "despues": {
+  "real": {
+   "diaphragm": {
+    "x0": 114,
+    "x1": 282,
+    "y0": 234,
+    "y1": 362,
+    "n": 5200
+   },
+   "stomach": {
+    "x0": 193,
+    "x1": 260,
+    "y0": 301,
+    "y1": 363,
+    "n": 2311
+   },
+   "intestines": {
+    "x0": 150,
+    "x1": 234,
+    "y0": 353,
+    "y1": 440,
+    "n": 5542
+   },
+   "pants": {
+    "waist": 389,
+    "crotch": 463
+   },
+   "stomachVsDome": {
+    "lateralOut": -22,
+    "pixelsOutsideDomeWidth": 0,
+    "pixelsAboveDomeRim": 0.21,
+    "topVsDomeBottom": -61
+   },
+   "intestinesVsPants": {
+    "belowWaist": 0.561,
+    "bottomAboveCrotch": 23,
+    "bottomBelowWaist": 51
+   }
+  },
+  "cartoon": {
+   "diaphragm": {
+    "x0": 101,
+    "x1": 258,
+    "y0": 264,
+    "y1": 305,
+    "n": 5183
+   },
+   "stomach": {
+    "x0": 180,
+    "x1": 248,
+    "y0": 286,
+    "y1": 346,
+    "n": 2314
+   },
+   "intestines": {
+    "x0": 138,
+    "x1": 221,
+    "y0": 338,
+    "y1": 424,
+    "n": 4932
+   },
+   "pants": {
+    "waist": 343,
+    "crotch": 427
+   },
+   "stomachVsDome": {
+    "lateralOut": -10,
+    "pixelsOutsideDomeWidth": 0,
+    "pixelsAboveDomeRim": 0.162,
+    "topVsDomeBottom": -19
+   },
+   "intestinesVsPants": {
+    "belowWaist": 0.927,
+    "bottomAboveCrotch": 3,
+    "bottomBelowWaist": 81
+   }
+  },
+  "flat": {
+   "diaphragm": {
+    "x0": 124,
+    "x1": 234,
+    "y0": 266,
+    "y1": 296,
+    "n": 2549
+   },
+   "stomach": {
+    "x0": 163,
+    "x1": 226,
+    "y0": 282,
+    "y1": 339,
+    "n": 1966
+   },
+   "intestines": {
+    "x0": 103,
+    "x1": 248,
+    "y0": 291,
+    "y1": 378,
+    "n": 5679
+   },
+   "pants": {
+    "waist": 373,
+    "crotch": 409
+   },
+   "stomachVsDome": {
+    "lateralOut": -8,
+    "pixelsOutsideDomeWidth": 0,
+    "pixelsAboveDomeRim": 0.094,
+    "topVsDomeBottom": -14
+   },
+   "intestinesVsPants": {
+    "belowWaist": 0.008,
+    "bottomAboveCrotch": 31,
+    "bottomBelowWaist": 5
+   }
+  }
+ }
+}
