@@ -773,3 +773,37 @@
 1. 3D: el órgano ya no flota junto al cuello en los planos enteros y los pies tienen sombra de contacto.
 2. Crecimiento (G4): el dedo del cierre 2D señala la caja «Envíaselo a…» y el cambio de gesto es una sola mano.
 3. Procesos: la reutilización de textura 2D no compensa (< 5 % en el vídeo completo); se descarta.
+
+## Iteración 45 — 2026-12-03 (07:09–07:55)
+
+- No había renders activos. Seguía vivo el `chrome-headless-shell` huérfano de la iteración 43. Escribí el LOCK al empezar y lo borré al terminar. Trabajaron tres subagentes en paralelo sobre archivos distintos.
+- **[A] Fundido de entrada del órgano 3D** (`c4b2726`, build.mjs):
+  - Qué cambia: tras el plano entero de apertura, el órgano entra con opacidad 0 → 1 en `ORGAN_FADE` = 0,35 s con `easeOut`. Antes entraba de golpe.
+  - El pulso wow conserva la pista de opacidad.
+  - Medida: en la escena 2 de escaleras recompuesto, a 0,05 s de la entrada el pulmón se ve translúcido y a los 3,4 s queda igual que antes.
+  - QA 40/40 → 40/40. Test `studio-organ-fullshot.test.cjs` ampliado (falla con el código anterior). Capturas en `capturas/76-organo-fundido/`.
+- **[A] Pie de apoyo sobre el peldaño en `climb` realista** (`f52cbec`, BodyPosture.ts + CartoonCharacter3D.tsx):
+  - Causa 1: la escalera se anclaba al tobillo animado, así que quedaba adelantada unas 0,35 unidades y se deslizaba con el ciclo. Ahora se ancla al tobillo en reposo (`stairs.z`).
+  - Causa 2: el pie bajaba con la punta 50° hacia abajo. Ahora conserva la inclinación de reposo.
+  - Cambio adicional: en el balanceo el pie primero sube y luego avanza.
+  - La geometría de los peldaños sale de una única función, `stairTreads()`.
+  - Medida: la suela de apoyo pasa de estar 0,10 hundida en el peldaño a un error ≤ 0,004 en todo el ciclo. El pie trasero ya no queda bajo el suelo.
+  - El modo cartoon no cambia. Smoke `climb-smoke` ampliado (falla con HEAD). QA 40/40. Capturas en `capturas/77-pie-escalera/`.
+- **[C] Lienzo de la textura 2D en CPU** (`3eb450d`, Character3D.tsx):
+  - Cambio: una línea, `getContext('2d', { willReadFrequently: true })`.
+  - Por qué: el lienzo acelerado por GPU rasterizaba el SVG y lo copiaba a WebGL fuera de las medidas JS, con unos 70 ms/frame por pestaña.
+  - Medida en la escena 1 de escaleras 2D (frames 0–149, c=4, 3 repeticiones alternadas): la ventana de captura baja de 10,7 s a 7,9–8,0 s (−25 %) y el comando completo, −17 %.
+  - Imagen: SSIM 0,99973 (mínimo 0,99966). Las diferencias están sólo en el antialiasing del personaje.
+  - Descartado `createImageBitmap(Blob SVG)`, porque Chrome no decodifica SVG así. Subir el `<img>` directamente da el mismo tiempo y los mismos píxeles, pero toca más código.
+  - QA del escaleras 2D recompuesto: 40/40, captura completa en 16,7 s. Tiempos y mapa de diferencias en `capturas/78-textura-2d-cpu/`.
+- Verificación: tsc OK; check-desktop en verde; tools/check.mjs 64/64.
+- Riesgos:
+  - El órgano a media opacidad deja ver el torso durante 0,35 s.
+  - En la escalera, el pie trasero empieza en el suelo y el que avanza roza la arista del peldaño unos 0,1 s (solape ≤ 0,065).
+  - Las capturas 2D dejan de coincidir bit a bit con las anteriores.
+  - No se midió el estilo `clean` (1632×2136) ni el MP4 final.
+
+**Resumen:**
+1. 3D: el órgano aparece con fundido y el pie apoya de verdad sobre el peldaño al subir escaleras.
+2. Procesos: la captura 2D es un 25 % más rápida con un cambio de una línea.
+3. Sin regresiones: QA 40/40 en 2D y 3D, 64/64 smokes.

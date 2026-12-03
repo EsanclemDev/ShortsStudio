@@ -259,3 +259,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [C] 2D: subir la textura sin pasar por el canvas (ImageBitmap/`texImage2D` directo) y medir ms/frame a c=4.
   - [B] Pasar a `point` 2D un objetivo real de la escena (posición de la caja) a través de Character3D.tsx.
   - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
+
+### Estado tras la iteración 45 (2026-12-03 07:55)
+- Hecho: fundido de entrada del órgano 3D; pie sobre el peldaño en `climb` realista; lienzo de textura 2D en CPU (−25 % captura).
+- Siguientes:
+  - [C] Medir el ahorro del lienzo en CPU con textura `clean` (1632–2016 px) y en el render completo a c=4/c=6.
+  - [A] Escalera: desfase de fase inicial para que los dos pies empiecen sobre peldaños; despegue del pie sin rozar la arista.
+  - [A] Fundido también para órganos que entran en las ramas aside/wow sin plano entero.
+  - [B] Pasar a `point` 2D un objetivo real de la escena (posición de la caja) a través de Character3D.tsx.
+  - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
