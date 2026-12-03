@@ -325,3 +325,13 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] Vena malva e impulsos cian apagados en look cinematic (nervio): revisar el etalonaje.
   - [C] Comprobar a 1080 px que las fibras del diafragma no producen moiré en el render final.
   - Pendientes de la iteración 49 que dependen de build.mjs/GUIONES.md (aviso de `hookTiming` en build.mjs) siguen esperando al commit de la otra sesión.
+
+### Estado tras la iteración 51 (2026-12-03 14:55)
+- Hecho: G9 (cabeza de una sola malla, cuello y pelo sin sierra); nervio en cinematic; corazón sobre el diafragma; hook estimado antes de la voz; comando de reintento en publicaciones parciales.
+- Siguientes:
+  - [A] Que el corazón siga la bajada de `breathing` del diafragma cuando aparecen juntos (≈0,067 u de rig, ciclo 4 s): pista en build.mjs (`y −= 0,067·breath(t)`) compatible con `aside`/`wowPulse`, o prop `restsOn` en el motor.
+  - [A] Revisar en cinematic etiquetas 3D, flechas, `GlowEffect` y `ShockwaveEffect` tras la inversa de ACES (más vivos); bajar el tope si alguno se quema.
+  - [A] Intestinos a y 0,94 (bajo la cadera) y estómago que sobresale de la cúpula estrecha (±0,243): comprobar con pantalón y en 2D.
+  - [G9] Línea suave restante en la unión cilindro-esfera del cuello: valorar un cuello esculpido (lathe) unido a la cabeza.
+  - [C] Recalibrar `hook-estimate` con más locuciones (falso positivo «ruge la tripa»).
+  - [C] Registrar en el ledger una publicación de Instagram hecha a mano (hoy queda `upload_failed`) y que `direction` reconstruya props.json cuando el guion cambió.
