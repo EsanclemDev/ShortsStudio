@@ -12,7 +12,7 @@ import {RealisticMaterial,surfaceKind} from './RealisticMaterial';
 import {TORSO_BASE,TORSO_PROFILE,torsoPoints,PELVIS_PROFILE,PELVIS_DEPTH,pelvisPoints,deltoidCap,UPPER_ARM_RADII} from './SculptedTorso';
 import {gripFor,handShape} from './RealisticHand';
 import {faceAct,type Mood} from './RealisticFace';
-import {SHOE_PARTS,SOLE_DROP,shoeQuaternion,soleBottom,type ShoeTone} from './RealisticShoe';
+import {SHOE_PARTS,SOLE_DROP,footShadow,shoeQuaternion,soleBottom,type ShoeTone} from './RealisticShoe';
 import {useEntityAppearFrame} from '../director/timeline/EntityClock';
 import {useSceneShotBefore,useSceneShotFrames} from './SceneShot';
 import type {ShotBefore} from '../director/timeline/Continuity';
@@ -486,6 +486,10 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
      ?<group position={rel(leg.toe)} quaternion={shoeQuaternion(leg.ankle,leg.toe)}>{SHOE_PARTS.map((q,j)=><React.Fragment key={j}>{ball(q.center,q.radii,shoeTones[q.tone],skeletonOn?Math.min(opacity,.4):opacity)}</React.Fragment>)}</group>
      :ball(rel(leg.toe),[.20,.12,.29],shoe,skeletonOn?Math.min(opacity,.4):opacity)}
    </group>;})}
+  {/* Realistic: soft contact shadow under each shoe on the flat floor, fading as the foot lifts (no floating feet).
+      shortcut: flat floor only; stairs and lying skip it (the floor under the foot is a step/bed), add a per-surface floor height if needed. */}
+  {look.realistic&&!stairs&&!lying&&pose.legs.map((leg,i)=>{const f=footShadow(leg.hip,leg.ankle,leg.toe,(i?1:-1)*legSwing,-(bounce+legLift));
+   return f.opacity>.01&&<group key={'fs'+i} position={[f.x,-(bounce+legLift)+.01,f.z]} rotation={[0,f.yaw,0]}><ContactShadow position={[0,0,0]} size={.62*f.scale} opacity={.55*f.opacity*opacity}/></group>;})}
   <group position={[PIVOT[0]+upper.offset[0],PIVOT[1]+upper.offset[1],PIVOT[2]+upper.offset[2]]} rotation={[upper.lean,upper.twist,0]}><group position={[-PIVOT[0],-PIVOT[1],-PIVOT[2]]}>
    {/* Realistic: the smaller head sits on a visible neck instead of resting on the trunk. */}
    {look.neck>0&&(look.realistic?taper([0,2.04,-.05],[0,2.10+look.neck,-.015],.125,.092,skin,skinAlpha('torso')):limb([0,2.06,-.02],[0,2.10+look.neck,-.02],.1,skin,skinAlpha('torso')))}

@@ -32,3 +32,16 @@ export function soleBottom(ankle:V3,toe:V3):number{
  // world y of a rotated ellipsoid: centre row-1 dot c, half-extent |row-1 ∘ radii|
  return Math.min(...SHOE_PARTS.map(({center:c,radii:r})=>m[1]*c[0]+m[5]*c[1]+m[9]*c[2]-Math.hypot(m[1]*r[0],m[5]*r[1],m[9]*r[2])));
 }
+/** Height (rig units) above the floor at which a foot's contact shadow has faded out completely. */
+export const FOOT_SHADOW_FADE=.4;
+/**
+ * Contact shadow of one foot on a flat floor: footprint centre (x,z) under the shoe, yaw of the ankle→toe line and
+ * opacity by sole height. ankle/toe are leg-local points swung about the hip (x axis) by `swing`, like the rendered leg.
+ */
+export function footShadow(hip:V3,ankle:V3,toe:V3,swing:number,floorY:number):{x:number,z:number,yaw:number,opacity:number,scale:number}{
+ const c=Math.cos(swing),s=Math.sin(swing),sw=(p:V3):V3=>{const y=p[1]-hip[1],z=p[2]-hip[2];return [p[0],hip[1]+y*c-z*s,hip[2]+y*s+z*c];};
+ const a=sw(ankle),t=sw(toe),h=Math.max(0,t[1]+soleBottom(a,t)-floorY),dx=t[0]-a[0],dz=t[2]-a[2];
+ // ContactShadow is long along x: rotate x onto the horizontal ankle→toe line (standing foot when it is vertical).
+ const yaw=Math.hypot(dx,dz)<1e-6?-Math.PI/2:Math.atan2(-dz,dx),k=Math.max(0,1-h/FOOT_SHADOW_FADE);
+ return {x:t[0],z:t[2],yaw,opacity:k*k,scale:1+.8*h};
+}
