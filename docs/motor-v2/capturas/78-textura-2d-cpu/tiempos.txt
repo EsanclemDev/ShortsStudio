@@ -1,0 +1,9 @@
+base total 15694 ms  ventana 10735 ms  frames=150
+img total 12922 ms  ventana 7996 ms  frames=150
+cpu total 12979 ms  ventana 7999 ms  frames=150
+base total 15591 ms  ventana 10630 ms  frames=150
+img total 12916 ms  ventana 7976 ms  frames=150
+cpu total 12822 ms  ventana 7874 ms  frames=150
+base total 15552 ms  ventana 10652 ms  frames=150
+img total 12974 ms  ventana 7974 ms  frames=150
+cpu total 13004 ms  ventana 8044 ms  frames=150

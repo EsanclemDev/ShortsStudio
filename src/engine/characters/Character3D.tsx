@@ -214,7 +214,8 @@ export const Character3D: React.FC<Character3DProps> = ({
     };
 
     image.onload = () => {
-      const context = canvas.getContext("2d");
+      // Lienzo en CPU: el lienzo 2D acelerado por GPU costaba ~70 ms/frame por pestaña al rasterizar el SVG y copiarlo a WebGL (docs: willReadFrequently).
+      const context = canvas.getContext("2d", { willReadFrequently: true });
 
       if (!context) {
         finish();
