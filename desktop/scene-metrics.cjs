@@ -82,9 +82,10 @@ function pickSubject(scene,video,catalog,preferId){const ents=(scene.entities??[
 function faceRect(e,t,cam,aspect){if(e.type!=='character')return null;try{const f=frameOf(require('./spatial.cjs').actorAt(e,t-(e.start??0)).head,cam,aspect);return f.visible?f.rect:null;}catch{return null;}}
 /** Métricas de una escena en las muestras SAMPLES (0, 25, 50, 75, 100 % de su duración). */
 function measureScene(video,scene,opts={}){return withCornerSession(()=>measureSceneOnce(video,scene,opts));}
-function measureSceneOnce(video,scene,{catalog=[],subjectId=null,shots=null,width=video.width??1080,height=video.height??1920}={}){
+// `pick`: sujeto ya elegido (pickSubject) para llamadas repetidas en las que sólo cambia la cámara.
+function measureSceneOnce(video,scene,{catalog=[],subjectId=null,shots=null,width=video.width??1080,height=video.height??1920,pick:given}={}){
  const aspect=width/height,dur=Math.max(0,(scene.end??0)-(scene.start??0)),fps=video.fps??30;
- const pick=pickSubject(scene,video,catalog,subjectId),texts=textRects(scene,{width,height});
+ const pick=given!==undefined?given:pickSubject(scene,video,catalog,subjectId),texts=textRects(scene,{width,height});
  const top=texts.filter(t=>t.top<.5),titleBand=top.length?r3(Math.max(...top.map(t=>t.bottom))):0;
  const subBand=video.subtitles?.position==='top'?{top:0,bottom:r3(Math.min(.35,((video.subtitles.top??220)+300)/height))}:{top:1-SUBTITLE_BAND,bottom:1};
  const base={scene:scene.id,subject:pick?.e.id??null,subjectType:pick?.e.type??null,titleBand,subtitleBand:subBand};
@@ -124,4 +125,4 @@ function measureVideo(input,opts={}){const video=input?.video??input,scenes=vide
  return {version:1,samples:SAMPLES,targets:TARGETS,protagonist,coverage:{scenes:shown,fraction:scenes.length?r3(shown.length/scenes.length):0,
   notEvaluated:per.filter(x=>!x.evaluated).map(x=>({scene:x.scene,reason:x.reason}))},scenes:per,warnings};}
 
-module.exports={measureVideo,measureScene,renderCamera,cameraAt,frameOf,projectRect,textRects,cameraContinuable,TARGETS,SAMPLES,SUBTITLE_BAND,WORLD_RADIUS,WORLD_SAFE};
+module.exports={measureVideo,measureScene,pickSubject,renderCamera,cameraAt,frameOf,projectRect,textRects,cameraContinuable,TARGETS,SAMPLES,SUBTITLE_BAND,WORLD_RADIUS,WORLD_SAFE};

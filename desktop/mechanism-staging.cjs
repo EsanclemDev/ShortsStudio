@@ -246,8 +246,10 @@ function fitStaged(raw,changes,catalog=[]){const occ=require('./subject-occupanc
  for(const ch of occ.chainCameras(raw,{only})){const c=changes.find(x=>x.scene===ch.scene);c?.actions.push('cámara encadenada con la escena anterior');}
  return changes;}
 /** true si la cámara (en todo su recorrido) queda fuera de los bounds del objeto. */
-function cameraOutside(scene,subject,raw={},catalog=[]){const comp=componentOf(subject,raw,catalog);if(!comp)return true;const byId=new Map(comp.parts.map(p=>[p.id,p]));
- const box=boundsOf(toWorld(subject,corners(boundsOf(comp.parts.flatMap(q=>corners(localBox(q,byId)))))));
+function cameraOutside(scene,subject,raw={},catalog=[]){const comp=componentOf(subject,raw,catalog);if(!comp)return true;
+ // esquinas locales de la caché (mismos valores); con ids repetidos la caché pierde piezas y se recalcula como antes
+ const hit=comp.parts.length?cornerHit(comp):null,local=hit&&hit.map.size===comp.parts.length?(hit.pts??=[...hit.map.values()].flat()):(byId=>comp.parts.flatMap(q=>corners(localBox(q,byId))))(new Map(comp.parts.map(p=>[p.id,p])));
+ const box=boundsOf(toWorld(subject,corners(boundsOf(local))));
  const c=scene.camera??{},keys=[c.position,...(c.tracks??[]).filter(t=>t.property==='position').flatMap(t=>t.keyframes.map(k=>k.value))].filter(isVec);
  const segs=keys.length>1?keys.slice(1).flatMap((b,j)=>Array.from({length:11},(_,s)=>add(keys[j],mul(sub(b,keys[j]),s/10)))):keys;return segs.every(p=>!inside(p,box));}
 /** Puntos (esquinas por pieza) del componente en mundo, con la misma transformación que GeneratedEntity. */

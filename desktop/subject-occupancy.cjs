@@ -3,6 +3,7 @@
 // el sujeto principal ocupe la banda objetivo del alto del cuadro (general 45–65 %, detalle 55–80 %) sin entrar en las bandas
 // de título ni de subtítulos, y encadena las cámaras continuables para que la escena arranque sin «pop».
 const metrics=require('./scene-metrics.cjs');
+const {withCornerSession}=require('./mechanism-staging.cjs');
 
 const isVec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
 const add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,k)=>a.map(x=>x*k);
@@ -36,7 +37,9 @@ function centered(video,scene,base,f,opts,band,{horizontal=true}={}){const pos=b
  * Ajusta escenas con sujeto medible. `shots` = {sceneId: 'general'|'detail'}; `only` limita a esos ids de escena.
  * Devuelve el registro de cambios (antes/después de la ocupación mediana).
  */
-function fitOccupancy(input,{catalog=[],shots={},only=null,isOutside=null,subjects={}}={}){const video=input?.video??input,changes=[];
+// Sesión de esquinas: el ajuste sólo cambia cámaras, así que la geometría de cada componente se valida una vez y no en cada medición.
+function fitOccupancy(input,opts){return withCornerSession(()=>fitOccupancyOnce(input,opts));}
+function fitOccupancyOnce(input,{catalog=[],shots={},only=null,isOutside=null,subjects={}}={}){const video=input?.video??input,changes=[];
  for(const scene of video.scenes??[]){if(only&&!only.includes(scene.id))continue;if(!scene.camera)continue;
   // Escena con presentador: el sujeto medido es el objeto (subjects[sceneId]); sólo se centra en vertical y el presentador debe seguir entero en cuadro.
   const subjectId=subjects[scene.id]??null,actors=subjectId?(scene.entities??[]).filter(e=>e.type==='character'):[];
@@ -45,8 +48,10 @@ function fitOccupancy(input,{catalog=[],shots={},only=null,isOutside=null,subjec
   if(before.withinTarget&&before.titleBandIntrusion<=.005&&before.subtitleOverlap<=.05&&(before.shot==='detail'||!before.cropped))continue;
   const shot=shots[scene.id]??before.shot,[tlo,thi]=metrics.TARGETS[shot],band=[before.titleBand+MARGIN,1-metrics.SUBTITLE_BAND-MARGIN];
   const room=band[1]-band[0],goal=Math.min(shot==='detail'?.65:.55,room-.005);if(goal<tlo-.05)continue;
-  const opts={catalog,subjectId};let pick=null;
-  const actorsOk=cam=>actors.every(a=>{const m=evaluate(video,scene,cam,{catalog,subjectId:a.id});return !m.evaluated||m.samples.every(x=>x.visible&&!x.cropped&&x.rect.left>=.01&&x.rect.right<=.99);});
+  // El sujeto no depende de la cámara y las entidades no cambian durante el ajuste: se elige una vez por escena y sujeto.
+  const opts={catalog,subjectId,pick:metrics.pickSubject(scene,video,catalog,subjectId)};let pick=null;
+  const actorOpts=actors.map(a=>({catalog,subjectId:a.id,pick:metrics.pickSubject(scene,video,catalog,a.id)}));
+  const actorsOk=cam=>actorOpts.every(o=>{const m=evaluate(video,scene,cam,o);return !m.evaluated||m.samples.every(x=>x.visible&&!x.cropped&&x.rect.left>=.01&&x.rect.right<=.99);});
   for(let f=3;f>=.3;f*=.97){const r=centered(video,scene,scene.camera,f,opts,band,{horizontal:!actors.length});if(!r)continue;const {m}=r;
    const vis=m.samples.filter(s=>s.visible);const fitsV=r.top>=band[0]-1e-3&&r.bottom<=band[1]+1e-3;
    const fitsH=shot==='detail'||vis.every(s=>s.rect.left>=.015&&s.rect.right<=.985&&!s.cropped);
