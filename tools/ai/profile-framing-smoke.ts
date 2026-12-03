@@ -44,5 +44,20 @@ console.log(`animated facing 0→1.3: lead 0 → ${leads[75].toFixed(3)}, max st
 const two=(z:number)=>{const s=scene(1.2,[0,2.45,1.45],[0,2.42,0]);s.entities.push({...s.entities[0],id:'q',props:{...s.entities[0].props,position:[1.2,0,z]}});return s;};
 assert.equal(profileLead(two(0)),null);
 assert.ok(Math.abs(lead(two(-6))-lead(scene(1.2,[0,2.45,1.45],[0,2.42,0])))<1e-12);
+// Moving camera or actor: eligibility is sampled per frame with a distance ramp (full ≤ 0.6·size, none ≥ 0.8·size) and eased over time.
+const S=3.4,walkLead=(s:any)=>{const L=Array.from({length:76},(_,i)=>profileLead(s,i/30)??[0,0,0]),m=L.map(v=>Math.hypot(...v));return {m,step:Math.max(...L.slice(1).map((v,i)=>Math.hypot(v[0]-L[i][0],v[2]-L[i][2])))};};
+const fullStatic=lead(scene(1.2,[0,2.45,.4*S],[0,2.42,0]));
+const dolly=scene(1.2,[0,2.45,2*S],[0,2.42,0]);dolly.camera.tracks=[{property:'position',keyframes:[{time:0,value:[0,2.45,2*S]},{time:2.5,value:[0,2.45,.4*S],easing:'easeInOut'}]}];
+const walker=scene(1.2,[0,2.45,1.45],[0,2.42,0],{tracks:[{property:'position',keyframes:[{time:0,value:[0,0,-3]},{time:2.5,value:[0,0,0]}]}]});
+for(const [name,s] of [['dolly 2→0.4 size',dolly],['actor walks in',walker]] as const){
+ const {m,step}=walkLead(s);
+ assert.equal(m[0],0,`${name}: far away at the start, no lead`);assert.ok(Math.abs(m[75]-fullStatic)<.01*fullStatic,`${name}: ends on the static closeup lead`);
+ assert.ok(step<=.01,`${name}: max lead step ${step.toFixed(4)} u/frame must be ≤ 0.01`);
+ for(let i=1;i<m.length;i++)assert.ok(m[i]>=m[i-1]-1e-12,`${name}: monotonic while approaching`);
+ console.log(`${name}: lead ${m[0].toFixed(3)} → ${m[75].toFixed(3)}, max step/frame ${step.toFixed(4)}`);
+}
+// Static ramp: partial between 0.6 and 0.8 sizes, none beyond.
+const mid=lead(scene(1.2,[0,2.45,.7*S],[0,2.42,0]));assert.ok(mid>0&&mid<fullStatic,'partial lead inside the fade band');
+assert.equal(profileLead(scene(1.2,[0,2.45,.8*S],[0,2.42,0])),null);
 const s0=scene(0,[0,2.45,1.45],[0,2.42,0]);assert.equal(profileCamera(s0),s0.camera);
 console.log('profile-framing-smoke OK');

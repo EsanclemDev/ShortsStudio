@@ -1,0 +1,17 @@
+104 · Aire de mirada en perfil con cámara/actor animados (src/engine/camera/ProfileFraming.ts)
+
+Props: props-perfil-dolly.json (1 escena de 2,5 s, realista, facing fijo 1,2)
+ dolly de cámara z 6,8 (2·size) → 1,36 (0,4·size), easeInOut, lookAt [0,2.42,0]
+Captura: node tools/ai/visual-check.mjs props-perfil-dolly.json <dir>  (5 frames 360x640, escala 1/3)
+Medida: franja de la cabeza (15–40 % de la altura), primer píxel distinto del fondo (>45 RGB) desde cada borde.
+
+frame         antes: izq / der / aire delante     después: izq / der / aire delante
+001-1 (f0)    175 / 180 / 179                     idéntico byte a byte (lejos: sin aire)
+001-2 (f18)   155 / 202 / 157                     idéntico byte a byte
+001-3 (f37)   139 / 220 / 139                     idéntico byte a byte
+001-4 (f55)   107 / 253 / 106                      86 / 232 / 127   entra la rampa (0,6–0,8·size)
+001-5 (f74)    57 / 304 /  55                       1 / 238 / 121   primer plano: cara a 2/3, como el perfil fijo
+
+Antes la elegibilidad usaba la cámara fija de las props (z 6,8 = 2·size): con dolly la regla nunca se aplicaba.
+Lead (u) por frame, scratch measure.ts: dolly antes 0 en los 76 frames; después 0 → 0,098, salto máx 0,0084 u/frame.
+Actor que camina z −3 → 0 (cámara fija a 0,43·size): antes 0,098 constante (aire aplicado aun a 1,3·size); después 0 → 0,098, salto máx 0,0067 u/frame.

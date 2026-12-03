@@ -1,7 +1,8 @@
-import type {VideoConfig} from '../director/VideoTypes';
+import type {VideoConfig,Track} from '../director/VideoTypes';
 import {bodyLook,type AppearanceInput} from '../characters/Appearance';
 import {SKULL} from '../characters/RealisticHead';
 import {sampleTrack} from '../director/timeline/KeyframeEngine';
+
 type Scene=VideoConfig['scenes'][number];
 type Camera=NonNullable<Scene['camera']>;
 type V=[number,number,number];
@@ -20,31 +21,43 @@ export const FACE_FRONT={realistic:SKULL.radii[2],cartoon:.555};
 /** Lateral shift (world) that gives a profile face closeup its looking room at scene-local `time`, or null when the rule does not apply.
  * A face closeup aimed at the skull of an actor in profile leaves the ear centred and the face (nose, mouth, chin) against the
  * frame edge it looks at; trucking position and lookAt together along the camera's right axis keeps the angle and distance.
- * An animated `facing` is sampled at `time` with the engine's keyframe sampler. Pure and deterministic. */
+ * Facing, the actors' root positions and the camera are sampled at `time` with the engine's keyframe sampler, so a dolly or a
+ * walking actor eases the lead in and out (distance ramp + Gaussian over time) instead of switching it. Pure and deterministic. */
 export function profileLead(scene:Scene,time=0):V|null{
  const cam=scene.camera;if(!cam?.position||!cam.lookAt)return null;
- const [px,,pz]=cam.position,[lx,,lz]=cam.lookAt;
  type P={facing?:number;size?:number;position?:V;appearance?:AppearanceInput};
- const actors=scene.entities.filter(e=>e.type==='character'&&e.props?.visualStyle==='cartoon3d').map(e=>{const p=e.props as P,r=p.position??[0,0,0];return {e,p,d:Math.hypot(px-r[0],pz-r[2])/(p.size??4)};}).sort((a,b)=>a.d-b.d);
- // Several actors: only the closeup actor, and only when every partner is well behind (≥ 2× the closeup reach), so the truck cannot push one out.
- // shortcut: eligibility uses the authored position/size and camera (not their tracks); facing is the only per-frame input.
- if(!actors.length||actors[0].d>CLOSEUP_SIZES||actors.slice(1).some(a=>a.d<2*CLOSEUP_SIZES))return null;
- const fx=lx-px,fz=lz-pz,n=Math.hypot(fx,fz);if(n<1e-6)return null;
- const {e,p}=actors[0],look=bodyLook(p.appearance),right:V=[-fz/n,0,fx/n],size=LEAD*FACE_FRONT[look.realistic?'realistic':'cartoon']*look.head*(p.size??4)/3.4;
- const lead=(f:unknown)=>{
-  if(typeof f!=='number'||!Number.isFinite(f))return 0;
-  const x=(Math.abs(Math.sin(f))-PROFILE_RAMP_SIN)/(PROFILE_SIN-PROFILE_RAMP_SIN);if(x<=0)return 0;
-  return (x>=1?1:x*x*(3-2*x))*size*(Math.sin(f)*right[0]+Math.cos(f)*right[2]);
+ const at=(tracks:{property:string}[]|undefined,re:RegExp,fallback:V,t:number):V=>{const k=(tracks as Track[]|undefined)?.find(x=>re.test(x.property));return k?sampleTrack(k,t) as V:fallback;};
+ const chars=scene.entities.filter(e=>e.type==='character'&&e.props?.visualStyle==='cartoon3d');
+ const camTracks=cam.tracks?.filter(t=>t.property==='position'||t.property==='lookAt'),posTrack=/^(props\.)?position$/,facingTrack=/^(props\.)?facing$/;
+ // Instantaneous lead (scalar along the camera's right axis at t) and that axis.
+ const sample=(t:number):{along:number;right:V}|null=>{
+  const [px,,pz]=at(camTracks,/^position$/,cam.position as V,t),[lx,,lz]=at(camTracks,/^lookAt$/,cam.lookAt as V,t);
+  const fx=lx-px,fz=lz-pz,n=Math.hypot(fx,fz);if(n<1e-6)return null;
+  const actors=chars.map(e=>{const p=e.props as P,r=at(e.tracks,posTrack,p.position??[0,0,0],t-(e.start??0));return {e,p,d:Math.hypot(px-r[0],pz-r[2])/(p.size??4)};}).sort((a,b)=>a.d-b.d);
+  if(!actors.length)return null;
+  // Closeup reach CLOSEUP_SIZES (full) fading out by CLOSEUP_FADE; several actors: every partner must be well behind (≥ 2× the reach, fading in from 2× the fade start).
+  let w=ramp(CLOSEUP_FADE,CLOSEUP_SIZES,actors[0].d);for(const a of actors.slice(1))w*=ramp(2*CLOSEUP_SIZES-(CLOSEUP_FADE-CLOSEUP_SIZES),2*CLOSEUP_SIZES,a.d);
+  const right:V=[-fz/n,0,fx/n];if(w===0)return {along:0,right};
+  const {e,p}=actors[0],look=bodyLook(p.appearance),f=(()=>{const k=(e.tracks??[]).find(x=>facingTrack.test(x.property));return k?sampleTrack(k,t-(e.start??0)):p.facing??0;})();
+  if(typeof f!=='number'||!Number.isFinite(f))return {along:0,right};
+  const x=(Math.abs(Math.sin(f))-PROFILE_RAMP_SIN)/(PROFILE_SIN-PROFILE_RAMP_SIN);if(x<=0)return {along:0,right};
+  const size=LEAD*FACE_FRONT[look.realistic?'realistic':'cartoon']*look.head*(p.size??4)/3.4;
+  return {along:w*(x>=1?1:x*x*(3-2*x))*size*(Math.sin(f)*right[0]+Math.cos(f)*right[2]),right};
  };
- const track=(e.tracks??[]).find(t=>/^(props\.)?facing$/.test(t.property));let along=0;
- if(!track)along=lead(p.facing??0);
- else{// Animated facing: zero-lag Gaussian over the (known) facing track, inside the scene, so a fast turn eases the truck in over ~0.4 s.
-  const end=scene.end-scene.start;let w=0;
-  for(let i=-6;i<=6;i++){const s=i/3,g=Math.exp(-s*s/2),t=Math.min(Math.max(time+s*FACING_SIGMA,0),end);along+=g*lead(sampleTrack(track,t-(e.start??0)));w+=g;}
+ const now=sample(time);if(!now)return null;
+ let along=now.along;
+ // Anything animated (facing, an actor's root, the camera): zero-lag Gaussian over the known tracks, inside the scene, so the truck eases over ~0.4 s.
+ if(camTracks?.length||chars.some(e=>(e.tracks??[]).some(t=>facingTrack.test(t.property)||posTrack.test(t.property)))){
+  const end=scene.end-scene.start;let w=0;along=0;
+  for(let i=-6;i<=6;i++){const s=i/3,g=Math.exp(-s*s/2);along+=g*(sample(Math.min(Math.max(time+s*FACING_SIGMA,0),end))?.along??0);w+=g;}
   along/=w;
  }
- return along===0?null:[right[0]*along,0,right[2]*along];
+ return along===0?null:[now.right[0]*along,0,now.right[2]*along];
 }
+/** Smoothstep weight: 1 at or inside `full`, 0 at or beyond `zero` (either order). */
+const ramp=(zero:number,full:number,d:number)=>{const x=(zero-d)/(zero-full);return x<=0?0:x>=1?1:x*x*(3-2*x);};
+/** Beyond CLOSEUP_SIZES the looking room fades out, reaching 0 at this many actor sizes (a dolly or a walk never switches it). */
+export const CLOSEUP_FADE=.8;
 /** Time smoothing (s) of the looking room when the facing is animated. */
 export const FACING_SIGMA=.15;
 /** The scene camera at scene-local `time` with the profile looking room applied (the same object when profileLead does not apply). */
