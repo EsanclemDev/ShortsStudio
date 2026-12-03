@@ -982,3 +982,16 @@
 1. 3D: el corazón ya no flota al inspirar; sigue al diafragma (hueco 0,084 → 0,012 u).
 2. G9: el cuello realista es una sola superficie sin anillo bajo la mandíbula; el cartoon no cambia.
 3. Procesos: las publicaciones hechas a mano se registran con un comando y los props se rehacen solos si cambia el guion.
+
+## Iteración 53 — 2026-12-03 (16:09–16:22)
+
+- Fuera de franja; sin renders del director activos (sólo un chrome-headless huérfano de las 05:12). LOCK escrito al empezar. Tres subagentes en paralelo con archivos disjuntos y sin git de escritura.
+- **[A] Cinematic: fundidos y halos sin viraje** (`053c287`, `postToneMapping.ts`, smoke `organ-wet-material-smoke` ampliado). No había quemado (0 % de píxeles casi blancos en halos), pero ACES no es lineal: `a·inversa(c)` hacía que los fundidos y los halos aditivos (GlowEffect, ShockwaveEffect) viraran de cian a azul intenso/violeta. Los materiales mezclados (transparentes o aditivos) invierten el color premultiplicado `inversa(c·a)/a`, exacto sobre fondo oscuro; los opacos no cambian. Glow #38bdf8 en el borde: tono 217° → 199° (autor 199°); centro con canal ≥ 250: 28,8 % → 0 %. Look por defecto idéntico. `capturas/94-cinematic-efectos/`. Riesgo: glows apilados con algo menos de saturación en el centro (0,57 → 0,44); aproximado sobre fondos claros.
+- **[A] Vísceras bajo la cúpula** (`6deb11e`, test `cartoon-organ-placement.test.cjs`). Estómago `[.2,1.36,.34,.28]` → `[.115,1.36,.34,.24]` en `TORSO`/`torsoSlots` (sincronizados) y `FLAT.stomach` 2D → `[.59,.68,.36,.22]`; intestinos base 0,94 → 0,99. Estómago fuera del ancho de la cúpula: 12,7/32,5/5,1 % (realista/cartoon/2D) → 0 %; intestinos sobre la entrepierna cartoon: −12 → +3 px. Corazón y `followBreath` intactos. `capturas/95-visceras-cupula/`. Riesgo: estómago −14 % (3D) / −21 % (2D) en planos generales; márgenes estómago–riñones justos (0,188 de 0,19).
+- **[A/C] Catálogo y hook** (`9f97dd7`). `breathDrop` en `engine-capabilities.cjs` (test de sincronía). `hook-estimate`: preguntas 0,075 s/letra, afirmaciones 0,09. Con 12 locuciones: falsos positivos 1 → 0 («ruge la tripa» 1,71 → 1,43), hooks largos que pasan 0 → 0. Atajo: sólo 4 afirmaciones medidas.
+- Verificación: check-desktop 591/591, tools/check.mjs 70/70 (incluye tsc), QA objetiva escaleras 36/40 igual que antes (hook tardío conocido), captura de QA 8,0 s.
+
+**Resumen:**
+1. Cinematic: halos y fundidos conservan el color de autor (sin viraje a violeta).
+2. Anatomía: el estómago ya no sobresale de la cúpula y los intestinos no caen sobre la entrepierna, en 3D y 2D.
+3. Procesos: el estimador del hook ya no rechaza preguntas cortas válidas y la IA de escritorio conoce `breathDrop`.

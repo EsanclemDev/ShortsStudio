@@ -345,3 +345,13 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [G9] Intersección cuello–mandíbula en contrapicado: valorar un faldón del cuello que gire con la cabeza.
   - [C] Probar con un build real (sin voz nueva) que `props.meta.json` se escribe tras `direction`.
   - [C] Recalibrar `hook-estimate` con más locuciones.
+
+### Estado tras la iteración 53 (2026-12-03)
+- Hecho: inversa ACES premultiplicada en mezclas; estómago/intestinos bajo la cúpula; `breathDrop` en el catálogo; hook-estimate por tipo de frase.
+- Siguientes:
+  - [A] Revisar otros aditivos (`BodyEffects3D`, `EffectAnimations`) en cinematic con la inversa premultiplicada.
+  - [A] Estómago 2D aún tapa el borde bajo de la cúpula y la parte alta de los intestinos: separar en profundidad (orden de dibujo) los órganos 2D.
+  - [A] Colocación de vísceras en el `organAside` 2D y en posturas distintas de «de pie».
+  - [G9] Intersección cuello–mandíbula en contrapicado: faldón del cuello que gire con la cabeza.
+  - [C] Probar con un build real (sin voz nueva) que `props.meta.json` se escribe tras `direction`.
+  - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.
