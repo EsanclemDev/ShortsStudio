@@ -19,7 +19,7 @@ const clock={startFrame:frame,animationSpeed:positive,animationOffset:n};
 const spatial={position:v,rotation:v,scale:positive,speed:positive,startFrame:frame};
 const microBase={...spatial,intensity:n,duration:positive,color:s};
 /** Joint-linked muscle on the cartoon3d rig. start/end: seconds on the character's scene clock (from when it enters the scene). */
-const muscle=z.strictObject({group:z.enum(MUSCLE_GROUPS),side:z.enum(MUSCLE_SIDES).optional(),intensity:unit,color:s,start:z.number().nonnegative().optional(),end:positive,pulse:b,reveal:z.enum(MUSCLE_REVEALS).optional()}).refine(m=>m.end===undefined||m.end>(m.start??0),{message:'Muscle end must be after start',path:['end']});
+const muscle=z.strictObject({group:z.enum(MUSCLE_GROUPS),side:z.enum(MUSCLE_SIDES).optional(),intensity:unit,color:s,start:z.number().nonnegative().optional(),end:positive,pulse:b,reveal:z.enum(MUSCLE_REVEALS).optional(),swell:z.number().min(0).max(.6).optional()}).refine(m=>m.end===undefined||m.end>(m.start??0),{message:'Muscle end must be after start',path:['end']});
 /** Parametric peripheral nerve (anatomy type peripheralNerve). Times are seconds from the entity start. */
 const nerve=z.strictObject({view:z.enum(NERVE_VIEWS).optional(),length:z.number().min(1).max(4).optional(),radius:z.number().min(.15).max(.6).optional(),fascicles:z.number().int().min(1).max(12).optional(),tissue:z.enum(NERVE_TISSUES).optional(),vessels:b,cutaway:b,
  compression:z.strictObject({at:unit,amount:unit,width:z.number().min(.15).max(2).optional(),kind:z.enum(NERVE_COMPRESSORS).optional(),start:z.number().nonnegative().optional(),end:positive,ramp:z.number().min(.05).max(4).optional()}).optional(),

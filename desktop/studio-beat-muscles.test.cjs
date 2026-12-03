@@ -18,3 +18,11 @@ test('las repeticiones (bicepsCurl) no alternan con reposo a mitad de beat', () 
   assert.match(s, /const sustained = moving \|\| \['bicepsCurl', 'bicepsCurlFatigue'\]/);
   assert.match(s, /d > 3 && !sustained \?/);
 });
+
+test('beat.swell hincha los músculos del beat (pump), acotado a 0,6, y está documentado', async () => {
+  const { beatMuscles } = await import(pathToFileURL(path.join(root, 'tools/claude-studio/build.mjs')));
+  assert.deepStrictEqual(beatMuscles({ muscles: ['biceps'], swell: 0.9 }, 3).muscles[0].swell, 0.6);
+  assert.strictEqual(beatMuscles({ muscles: ['biceps'] }, 3).muscles[0].swell, undefined);
+  assert.ok(fs.readFileSync(path.join(root, 'tools/claude-studio/GUIONES.md'), 'utf8').includes('`swell?`'));
+  assert.match(fs.readFileSync(path.join(root, 'src/engine/director/schemas/EntitySchema.ts'), 'utf8'), /swell:z\.number\(\)\.min\(0\)\.max\(\.6\)/);
+});

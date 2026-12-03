@@ -374,9 +374,10 @@ const wowPulse = (kf, peak, b) => {
 // Coronilla real del personaje articulado (modelo espacial de la QA) en cualquiera de sus acciones, en coordenadas de mundo.
 const crownTop = e => Math.max(...[...new Set([e.props.action, ...e.tracks.flatMap(t => t.keyframes.map(k => k.value))])].flatMap(action => spatial.actorAt({ ...e, props: { ...e.props, action }, tracks: [] }, 0).head.map(p => p[1])));
 
-// beat.muscles: grupos de MuscleRig que se iluminan (latido) durante todo el beat; sólo 3D
+// beat.muscles: grupos de MuscleRig que se iluminan (latido) durante todo el beat; sólo 3D. beat.swell (0–0,6): además se hinchan (pump, hinchazón)
 export function beatMuscles(b, d) {
-  return b.muscles?.length ? { muscles: b.muscles.slice(0, 8).map(group => ({ group, intensity: 0.9, pulse: true, start: 0, end: d })) } : {};
+  const swell = b.swell > 0 ? { swell: Math.min(0.6, b.swell) } : {};
+  return b.muscles?.length ? { muscles: b.muscles.slice(0, 8).map(group => ({ group, intensity: 0.9, pulse: true, start: 0, end: d, ...swell })) } : {};
 }
 
 export function compose(script, words, audioBase) {

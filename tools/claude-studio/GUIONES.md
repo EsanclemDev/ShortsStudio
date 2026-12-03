@@ -37,6 +37,7 @@ Cada `beat` lleva:
 - `narrador: "off"` (nivel guion): narrador en off; el personaje actúa y no habla (sin lipsync; talk→reposo, explain→señalar). Por defecto en los vídeos 3D a partir de ahora: elige acciones físicas (run, walk, climb, flex, drink, exhausted, celebrate, point, surprised).
 - `posture?`: uno de `stand|squat|kneel|sit|hinge|lie`.
 - `muscles?`: grupos que se iluminan durante el beat (sólo 3D): `quadriceps|hamstrings|glutes|calves|tibialis|adductors|biceps|triceps|deltoids|forearms|pectorals|abdominals|lumbar`. Úsalo cuando el texto hable de músculo o de una zona (cintura → abdominals).
+- `swell?`: 0–0,6. Los `muscles` del beat además se hinchan (volumen ×(1+swell); sube en ≤1,5 s y se mantiene). Para pump, hinchazón, inflamación o «se llena de sangre».
 - `reps?`: periodo en segundos (0,8–6) para hacer repeticiones de pie ↔ `posture` (p. ej. sentadillas).
 - `expression`: uno de `neutral|happy|surprised|worried|thinking`.
 - `figure?`: `{ value: "≤8 caracteres", unit?: "≤14", label?: "≤40", tone: good|bad|neutral, at: "palabra donde aparece" }`.

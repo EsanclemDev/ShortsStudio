@@ -16,7 +16,7 @@ import {SHOE_PARTS,SOLE_DROP,footShadow,shoeQuaternion,soleBottom,type ShoeTone}
 import {useEntityAppearFrame} from '../director/timeline/EntityClock';
 import {useSceneShotBefore,useSceneShotFrames} from './SceneShot';
 import type {ShotBefore} from '../director/timeline/Continuity';
-import {LEG_MUSCLE_GROUPS,MUSCLE_COLOR,muscleActivation,muscleFrames,muscleVisibility,type BodyRegion,type MuscleFrame,type MuscleRig} from '../anatomy/MuscleRig';
+import {LEG_MUSCLE_GROUPS,MUSCLE_COLOR,muscleActivation,muscleFrames,muscleSwell,muscleVisibility,type BodyRegion,type MuscleFrame,type MuscleRig} from '../anatomy/MuscleRig';
 import {RigMuscle3D} from '../anatomy/RigMuscle3D';
 import {ContactShadow} from '../lighting/ContactShadow';
 import type {EffectRig} from './BodyEffects';
@@ -432,7 +432,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const hipCenter:V3=[0,1.11+pose.offset[1],pose.offset[2]];
  // Joint-linked anatomy: muscles anchored to the posed rig, timed on the scene clock (seconds since the character entered the scene).
  const rig:MuscleRig={pose,arms:[arms[0],arms[1]],pelvis:look.realistic?pelvis:undefined};
- const shown=(muscles??[]).flatMap((spec,k)=>{const visibility=muscleVisibility(spec,sceneT);if(visibility<=0)return [];return muscleFrames(rig,spec).map(f=>({f,k,visibility,activation:muscleActivation(spec,sceneT,f.load),color:spec.color??MUSCLE_COLOR,xray:f.reveal==='xray'}));});
+ const shown=(muscles??[]).flatMap((spec,k)=>{const visibility=muscleVisibility(spec,sceneT);if(visibility<=0)return [];return muscleFrames(rig,spec).map(f=>({f,k,visibility,activation:muscleActivation(spec,sceneT,f.load),swell:muscleSwell(spec,sceneT),color:spec.color??MUSCLE_COLOR,xray:f.reveal==='xray'}));});
  const xrayed=(region:BodyRegion,sign=0)=>shown.some(m=>m.xray&&m.f.region===region&&(sign===0||m.f.sign===sign));
  // Skeleton x-ray: the whole body (not the face) turns translucent so the bones read through it.
  const skeletonOn=skeleton==='xray';
@@ -440,7 +440,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const headAlpha=skeletonOn?Math.min(opacity,.55):opacity,ballH=(p:V3,s:V3,color:string,alpha=opacity)=>ball(p,s,color,Math.min(alpha,skeletonOn&&color===hair?Math.min(opacity,.18):headAlpha));
  const skinAlpha=(region:BodyRegion,sign=0)=>skeletonOn?Math.min(opacity,.26):xrayed(region,sign)?Math.min(opacity,.34):opacity;
  const effectRig:EffectRig={pose,arms:[arms[0],arms[1]],upper,hipCenter,legSwing:legSwing?[-legSwing,legSwing]:undefined};
- const drawMuscle=(m:typeof shown[number],base?:V3)=><RigMuscle3D key={m.k+':'+m.f.group+':'+m.f.sign+':'+m.f.part} frame={m.f as MuscleFrame} base={base} color={m.color} activation={m.activation} visibility={m.visibility*opacity} xray={m.xray} order={shown.indexOf(m)}/>;
+ const drawMuscle=(m:typeof shown[number],base?:V3)=><RigMuscle3D key={m.k+':'+m.f.group+':'+m.f.sign+':'+m.f.part} frame={m.f as MuscleFrame} base={base} color={m.color} activation={m.activation} swell={m.swell} visibility={m.visibility*opacity} xray={m.xray} order={shown.indexOf(m)}/>;
  return <><group position={position} scale={size/3.4} rotation={[0,yaw,0]}>
   {loco&&locomotion&&locomotion.ground!==false&&locomotion.travel!=='forward'&&<GaitGround shift={loco.groundShift} opacity={opacity}/>}
   <group position={[sideX,bounce+legLift,loco?.travel??0]}>

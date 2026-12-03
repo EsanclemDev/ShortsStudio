@@ -34,18 +34,18 @@ function fusiform(belly:number,tendon:number){
  cache.set(key,g);return g;
 }
 /** World matrix mapping the unit fusiform onto the muscle frame (relative to `base`). */
-export function muscleMatrix(f:MuscleFrame,base:V3=[0,0,0],grow=0){
+export function muscleMatrix(f:MuscleFrame,base:V3=[0,0,0],grow=0,swell=0){
  const o=new Vector3(...f.origin).sub(new Vector3(...base)),i=new Vector3(...f.insertion).sub(new Vector3(...base));
  const axis=i.clone().sub(o),length=Math.max(1e-4,axis.length());axis.normalize();
  const n=new Vector3(...f.normal);n.sub(axis.clone().multiplyScalar(n.dot(axis))).normalize();
  const x=new Vector3().crossVectors(axis,n).normalize(),k=bulge(f.ratio);
- const w=(f.width*k/2)+grow,t=(f.thickness*k/2)+grow;
+ const w=(f.width*k*(1+swell)/2)+grow,t=(f.thickness*k*(1+swell)/2)+grow;   // swell: transient belly volume (pump), length unchanged
  const start=o.clone().sub(axis.clone().multiplyScalar(grow*.6));
  return new Matrix4().makeBasis(x.multiplyScalar(w),axis.clone().multiplyScalar(length+grow*1.2),n.multiplyScalar(t)).setPosition(start);
 }
-export const RigMuscle3D:React.FC<{frame:MuscleFrame;base?:V3;color:string;activation:number;visibility:number;xray?:boolean;order?:number}>=({frame,base,color,activation,visibility,xray,order=0})=>{
+export const RigMuscle3D:React.FC<{frame:MuscleFrame;base?:V3;color:string;activation:number;swell?:number;visibility:number;xray?:boolean;order?:number}>=({frame,base,color,activation,swell=0,visibility,xray,order=0})=>{
  const geometry=fusiform(frame.belly,frame.tendon);
- const m=muscleMatrix(frame,base),outline=muscleMatrix(frame,base,.022);
+ const m=muscleMatrix(frame,base,0,swell),outline=muscleMatrix(frame,base,.022,swell);
  if(visibility<=0)return null;
  const tint=new Color(color),dark=tint.clone().multiplyScalar(.28);
  const transparent=visibility<1;

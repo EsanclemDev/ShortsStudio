@@ -16,7 +16,7 @@ export const MUSCLE_SIDES=['left','right','both'] as const;
 export type MuscleSide=typeof MUSCLE_SIDES[number];
 export const MUSCLE_REVEALS=['surface','xray'] as const;
 export type MuscleReveal=typeof MUSCLE_REVEALS[number];
-export type MuscleSpec={group:MuscleGroup,side?:MuscleSide,intensity?:number,color?:string,start?:number,end?:number,pulse?:boolean,reveal?:MuscleReveal};
+export type MuscleSpec={group:MuscleGroup,side?:MuscleSide,intensity?:number,color?:string,start?:number,end?:number,pulse?:boolean,reveal?:MuscleReveal,swell?:number};
 export type Arm={shoulder:V3,elbow:V3,hand:V3};
 /** Posed rig: legs in character-local space, arms in the upper frame. Index 0 = left (sign -1). */
 /** Rigid pelvis frame (realistic body): rotation [lean,yaw,0] (Euler XYZ) about PIVOT+offset, raised by rise. */
@@ -210,6 +210,12 @@ export function muscleActivation(spec:Pick<MuscleSpec,'intensity'|'start'|'end'|
  return clamp(env*base*pulse*(.62+.38*clamp(load)));
 }
 /** Envelope used for geometry visibility (muscle stays drawn while fading). */
+/** Transient swelling ("pump"): 0 → spec.swell over the first 40 % of the interval (≤1.5 s, smoothstep), held, released in the last 0.3 s. */
+export function muscleSwell(spec:Pick<MuscleSpec,'swell'|'start'|'end'>,t:number){
+ const s=Math.max(0,Math.min(.6,spec.swell??0)),start=spec.start??0,end=spec.end??Infinity;if(!s||t<start||t>end)return 0;
+ const rise=Number.isFinite(end)?Math.min(1.5,(end-start)*.4):1.5,u=clamp((t-start)/Math.max(1e-6,rise)),e=u*u*(3-2*u);
+ return s*e*(Number.isFinite(end)?clamp((end-t)/.3):1);
+}
 export function muscleVisibility(spec:Pick<MuscleSpec,'start'|'end'>,t:number){
  const start=spec.start??0,end=spec.end??Infinity;if(t<start||t>end)return 0;
  return clamp((t-start)/.3)*(Number.isFinite(end)?clamp((end-t)/.3):1);
