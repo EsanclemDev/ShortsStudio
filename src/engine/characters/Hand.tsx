@@ -66,9 +66,44 @@ export const HAND_SHAPES: Record<HandGesture, string> = {
   `,
 };
 
+/** Contorno de una forma (sólo M/L/Q/Z absolutos) remuestreado a N puntos por longitud de arco, desde el punto más cercano a la muñeca (0, 60).
+ *  Todas las formas se trazan en el mismo sentido, así que el punto i de dos formas cae en la misma zona de la mano. */
+const N = 96;
+const outline = (d: string): [number, number][] => {
+  const t = d.match(/[MLQZ]|-?\d+(?:\.\d+)?/g)!, pts: [number, number][] = [];
+  let i = 0, cmd = "", p: [number, number] = [0, 0];
+  const num = () => +t[i++];
+  while (i < t.length) {
+    if (/[MLQZ]/.test(t[i])) cmd = t[i++];
+    if (cmd === "Z") break;
+    if (cmd === "Q") {
+      const c = [num(), num()], e: [number, number] = [num(), num()];
+      for (let k = 1; k <= 12; k++) { const u = k / 12, v = 1 - u; pts.push([v * v * p[0] + 2 * u * v * c[0] + u * u * e[0], v * v * p[1] + 2 * u * v * c[1] + u * u * e[1]]); }
+      p = e;
+    } else { p = [num(), num()]; pts.push(p); }
+  }
+  const s0 = pts.reduce((b, q, j) => Math.hypot(q[0], q[1] - 60) < Math.hypot(pts[b][0], pts[b][1] - 60) ? j : b, 0);
+  const ring = [...pts.slice(s0), ...pts.slice(0, s0), pts[s0]];
+  const len = [0];
+  for (let j = 1; j < ring.length; j++) len.push(len[j - 1] + Math.hypot(ring[j][0] - ring[j - 1][0], ring[j][1] - ring[j - 1][1]));
+  let j = 1;
+  return Array.from({ length: N }, (_, k) => {
+    const L = (k / N) * len.at(-1)!;
+    while (len[j] < L) j++;
+    const f = (L - len[j - 1]) / (len[j] - len[j - 1] || 1);
+    return [ring[j - 1][0] + (ring[j][0] - ring[j - 1][0]) * f, ring[j - 1][1] + (ring[j][1] - ring[j - 1][1]) * f];
+  });
+};
+const OUTLINES = Object.fromEntries(Object.entries(HAND_SHAPES).map(([g, d]) => [g, outline(d)])) as Record<HandGesture, [number, number][]>;
+/** Forma intermedia de un fundido de mano: un único contorno interpolado punto a punto (0 = from, 1 = to). */
+export const morphShape = (from: HandGesture, to: HandGesture, k: number) =>
+  "M " + OUTLINES[from].map((a, i) => { const b = OUTLINES[to][i]; return `${+(a[0] + (b[0] - a[0]) * k).toFixed(2)} ${+(a[1] + (b[1] - a[1]) * k).toFixed(2)}`; }).join(" L ") + " Z";
 
 type HandProps = {
   gesture: HandGesture;
+  /** Fundido de forma: gesto de partida y mezcla 0→1 hacia gesture (una sola mano intermedia, no dos capas). */
+  from?: HandGesture;
+  blend?: number;
   /** Línea limpia (sin halo blanco ni cera) con el tono de piel del personaje. */
   clean?: boolean;
   skin?: string;
@@ -78,11 +113,16 @@ type HandProps = {
 
 export const Hand: React.FC<HandProps> = ({
   gesture,
+  from,
+  blend = 1,
   clean = false,
   skin = "#ffba80",
   light = [-8, -6],
 }) => {
-  const shape = HAND_SHAPES[gesture];
+  const morph = from !== undefined && from !== gesture && blend < 1;
+  const shape = morph ? morphShape(from, gesture, Math.max(0, blend)) : HAND_SHAPES[gesture];
+  // Detalles propios de un gesto (pulgar y pliegues de point, dedos de thumbsUp): entran/salen con el peso de su gesto.
+  const weight = (g: HandGesture) => !morph ? +(gesture === g) : gesture === g ? blend : from === g ? 1 - blend : 0;
   const clip = `hand${useId().replace(/[^\w-]/g, "")}`;
   const fill = clean ? skin : "#ffba80";
 
@@ -118,13 +158,13 @@ export const Hand: React.FC<HandProps> = ({
         fill="url(#crayon)"
       /></>}
 
-      {gesture === "point" && <>
+      {weight("point") > 0 && <g opacity={weight("point") < 1 ? weight("point") : undefined}>
         <path d={POINT_FOLDS} fill="none" stroke="#111111" strokeWidth={clean ? 5 : 6} />
         <path d={POINT_THUMB} fill={fill} stroke="#111111" strokeWidth={clean ? 6 : 7} />
         {!clean && <path d={POINT_THUMB} fill="url(#crayon)" />}
-      </>}
+      </g>}
 
-      {gesture === "thumbsUp" && (
+      {weight("thumbsUp") > 0 && (
         <path
           d="
             M 12 -17 Q -5 -8 24 -3
@@ -134,6 +174,7 @@ export const Hand: React.FC<HandProps> = ({
           fill="none"
           stroke="#111111"
           strokeWidth={7}
+          opacity={weight("thumbsUp") < 1 ? weight("thumbsUp") : undefined}
         />
       )}
     </g>

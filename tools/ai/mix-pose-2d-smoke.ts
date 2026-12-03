@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {Character, CHARACTER_DEFAULTS, handLayers, heldObjectWeight, type HandGesture} from '../../src/engine/characters/Character';
+import {Character, CHARACTER_DEFAULTS, gestureWeight, heldObjectWeight, type HandGesture} from '../../src/engine/characters/Character';
 import {blendedPose, mixPose} from '../../src/engine/characters/Character3D';
 import {getCharacterPose, type CharacterAction, type CharacterPose} from '../../src/engine/animations/characterAnimations';
 // Fundido 2D entre acciones (Character3D.mixPose): campos ausentes con el default real de Character, mano/objeto/cara sin saltos, identidad fuera del fundido.
@@ -24,8 +24,7 @@ const visual = (p: CharacterPose) => {
   for (const [k, d] of Object.entries(CHARACTER_DEFAULTS)) if (!k.endsWith('Blend')) v[k] ??= d;
   const g = p.gestureBlend ?? 1;
   for (const side of ['left', 'right'] as const) {
-    const layers = handLayers((r[side + 'Hand'] as HandGesture) ?? 'fist', r[side + 'HandFrom'] as HandGesture | undefined, g);
-    for (const s of GESTURES) v[`${side}:${s}`] = layers.filter(([x]) => x === s).reduce((m, [, o]) => Math.max(m, o), 0);
+    for (const s of GESTURES) v[`${side}:${s}`] = gestureWeight(s, (r[side + 'Hand'] as HandGesture) ?? 'fist', r[side + 'HandFrom'] as HandGesture | undefined, g);
   }
   v.object = heldObjectWeight(p.heldObject ?? 'none', p.heldObjectFrom, g);
   const e = p.expressionBlend ?? 1, from = p.expressionFrom && p.expressionFrom !== p.expression && e < 1 ? p.expressionFrom : undefined;
@@ -49,12 +48,12 @@ const worstJump = (from: CharacterAction, to: CharacterAction, mix = mixPose) =>
 };
 for (const [a, b] of [['talk', 'point'], ['point', 'walk'], ['drink', 'talk'], ['point', 'talk'], ['talk', 'drink']] as const) {
   const w = worstJump(a, b);
-  // Pendiente máxima 2 (crossFade de la mano) sobre el recorrido del campo: ningún salto mayor que dos pasos lineales.
-  assert.ok(w.ratio <= 2 + 1e-6, `${a}→${b}: salto en ${w.field} (${w.jump.toFixed(3)} por paso ${DK})`);
+  // Pendiente máxima 1 (la forma de la mano se interpola linealmente): ningún salto mayor que un paso lineal.
+  assert.ok(w.ratio <= 1 + 1e-6, `${a}→${b}: salto en ${w.field} (${w.jump.toFixed(3)} por paso ${DK})`);
 }
-// Las formas cambian de verdad durante el fundido: a mitad la mano de señalar y la abierta son opacas a la vez.
+// Las formas cambian de verdad durante el fundido: a mitad, una sola mano intermedia (mitad point, mitad open).
 const mid = mixPose(pose('point'), pose('talk'), 0.5);
-assert.deepEqual(handLayers(mid.rightHand!, mid.rightHandFrom, mid.gestureBlend!), [['point', 1], ['open', 1]]);
+assert.deepEqual(GESTURES.map(g => gestureWeight(g, mid.rightHand!, mid.rightHandFrom, mid.gestureBlend!)), [0, 0, 0.5, 0.5]);
 assert.equal(heldObjectWeight(mixPose(pose('drink'), pose('talk'), 0.25).heldObject!, 'waterBottle', 0.25), 0.75, 'la botella se desvanece');
 
 // 3. Identidad fuera del fundido: blend ausente o >= 1 es exactamente getCharacterPose.

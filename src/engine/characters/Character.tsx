@@ -82,11 +82,9 @@ gestureBlend?: number;
 
 /** Defaults numéricos distintos de 0 (el resto de campos numéricos ausentes valen 0); Character3D.mixPose los usa para fundir campos ausentes. */
 export const CHARACTER_DEFAULTS = { expressionBlend: 1, mouthOpen: 1, objectOffsetX: -5, objectOffsetY: -30, gestureBlend: 1 } as const;
-/** Opacidades [saliente, entrante] de un fundido de forma: a mitad ambas opacas (la entrante encima), sin transparencia intermedia. */
-export const crossFade = (k: number) => [Math.min(1, 2 - 2 * k), Math.min(1, 2 * k)] as const;
-/** Capas [forma, opacidad] de una mano: una sola fuera del fundido o si la forma no cambia. */
-export const handLayers = (gesture: HandGesture, from: HandGesture | undefined, blend: number): [HandGesture, number][] =>
-  from && from !== gesture && blend < 1 ? [[from, crossFade(blend)[0]], [gesture, crossFade(blend)[1]]] : [[gesture, 1]];
+/** Peso 0..1 del gesto `g` en una mano que funde de `from` a `gesture` (Hand dibuja una sola forma intermedia). */
+export const gestureWeight = (g: HandGesture, gesture: HandGesture, from: HandGesture | undefined, blend: number) =>
+  !from || from === gesture || blend >= 1 ? +(gesture === g) : gesture === g ? blend : from === g ? 1 - blend : 0;
 /** Peso 0..1 del objeto en la mano: entra/sale con opacidad y escala lineales durante el fundido. */
 export const heldObjectWeight = (held: string, from: string | undefined, blend: number) =>
   blend >= 1 || !from || from === held ? (held === "waterBottle" ? 1 : 0) : held === "waterBottle" ? blend : from === "waterBottle" ? 1 - blend : 0;
@@ -100,14 +98,21 @@ export const handDepth = (swing: number, flex: number) => {
   const sin = (d: number) => Math.sin((d * Math.PI) / 180);
   return 1 + (80 * sin(swing) + 70 * sin(swing + flex)) / 450;
 };
-/** Giro de la mano point (grados, pantalla; 0 = índice arriba): el índice sigue al antebrazo con la muñeca extendida hacia arriba hasta WRIST_MAX,
- *  así el CTA con el brazo en alto sigue señalando arriba; si el antebrazo apunta a cámara (escorzo, foreCos→0) vuelve al índice vertical. */
+/** Giro de la mano point (grados, pantalla; 0 = índice arriba): el índice apunta a `aim` (grados, pantalla) con la muñeca limitada a WRIST_MAX
+ *  respecto al antebrazo; si el antebrazo apunta a cámara (escorzo, foreCos→0) el índice va directo a `aim`. */
 const WRIST_MAX = 60;
-export const pointWrist = (side: number, forearmRotation: number, foreY: number, foreCos = 1) => {
+const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
+export const pointWrist = (side: number, forearmRotation: number, foreY: number, foreCos = 1, aim = 0) => {
   const a = (forearmRotation * Math.PI) / 180, fx = -side * 30;
   const deg = (Math.atan2(fx * Math.cos(a) - foreY * Math.sin(a), -(fx * Math.sin(a) + foreY * Math.cos(a))) * 180) / Math.PI;
-  return Math.min(1, Math.abs(foreCos)) * (deg - Math.sign(deg) * Math.min(Math.abs(deg), WRIST_MAX));
+  return aim + Math.min(1, Math.abs(foreCos)) * wrap(deg + Math.max(-WRIST_MAX, Math.min(WRIST_MAX, wrap(aim - deg))) - aim);
 };
+/** Objetivo de `point` en 2D (coordenadas del SVG): la franja de texto sobre la cabeza, donde compose() pone el CTA, la cifra y el hook
+ *  (con la cabeza y la mano debajo). El antebrazo y el índice se orientan hacia él. */
+export const AIM_FOREARM = 0.7;
+export const POINT_TARGET: readonly [number, number] = [300, -130];
+/** Dirección (grados, pantalla; 0 = arriba) de (x, y) a POINT_TARGET. */
+export const aimAngle = (x: number, y: number) => (Math.atan2(POINT_TARGET[0] - x, y - POINT_TARGET[1]) * 180) / Math.PI;
 export const Character: React.FC<CharacterProps> = ({
   appearance = {},
   dumbbells = false,
@@ -425,13 +430,21 @@ gestureBlend = CHARACTER_DEFAULTS.gestureBlend,
       {/* Brazos */}
 {[-1, 1].map((side) => {
   const armAngle = side === -1 ? leftArm : rightArm;
-  const elbowAngle = side === -1 ? leftElbow : rightElbow;
   const swing = side === -1 ? leftArmSwing : rightArmSwing;
   const upperY = 80 * fore(swing), foreY = 70 * fore(swing + (side === -1 ? leftElbowFlex : rightElbowFlex));
+  const gesture = side === -1 ? leftHand : rightHand, handFrom = side === -1 ? leftHandFrom : rightHandFrom;
+  const pw = gestureWeight("point", gesture, handFrom, gestureBlend);
+  // point: el antebrazo gira en el codo el 70 % del camino hacia POINT_TARGET (entero, la mano taparía la cara) y la muñeca completa el resto;
+  // con el peso del gesto durante el fundido, sin salto.
+  const shoulder = [300 + side * (120 + 38 * muscle) + shoulderShift, 390 - (side === -1 ? leftShoulderLift : rightShoulderLift)];
+  const ar = (armAngle * Math.PI) / 180;
+  const elbowAt = [shoulder[0] + side * 65 * Math.cos(ar) - upperY * Math.sin(ar), shoulder[1] + side * 65 * Math.sin(ar) + upperY * Math.cos(ar)];
+  const pose = side === -1 ? leftElbow : rightElbow;
+  // ángulo pantalla (0 = arriba) del antebrazo local (−side·30, foreY) sin girar: atan2(x, −y)
+  const elbowAim = aimAngle(elbowAt[0], elbowAt[1]) - (Math.atan2(-side * 30, -foreY) * 180) / Math.PI - armAngle;
+  const elbowAngle = pw > 0 ? pose + pw * AIM_FOREARM * wrap(elbowAim - pose) : pose;
   // Perspectiva del braceo sagital: la mano adelantada (hacia cámara) se ve mayor y la atrasada menor; profundidad de la muñeca / 450 px.
   const depth = handDepth(swing, side === -1 ? leftElbowFlex : rightElbowFlex);
-  const gesture = side === -1 ? leftHand : rightHand;
-  const hands = handLayers(gesture, side === -1 ? leftHandFrom : rightHandFrom, gestureBlend);
 
   return (
     <g
@@ -478,15 +491,17 @@ gestureBlend = CHARACTER_DEFAULTS.gestureBlend,
               ))}
             </g>
           )}
-          {hands.map(([g, o]) => {
-            const r = g === "point" ? pointWrist(side, armAngle + elbowAngle, foreY, fore(swing + (side === -1 ? leftElbowFlex : rightElbowFlex))) : 0;
+          {(() => {
+            // Una sola mano: la forma se interpola en Hand y el giro de muñeca con el peso de point.
+            const fa = ((armAngle + elbowAngle) * Math.PI) / 180, wrist = [elbowAt[0] - side * 30 * Math.cos(fa) - foreY * Math.sin(fa), elbowAt[1] - side * 30 * Math.sin(fa) + foreY * Math.cos(fa)];
+            const r = pw > 0 ? pw * pointWrist(side, armAngle + elbowAngle, foreY, fore(swing + (side === -1 ? leftElbowFlex : rightElbowFlex)), aimAngle(wrist[0], wrist[1])) : 0;
             const c = Math.cos((r * Math.PI) / 180), s = Math.sin((r * Math.PI) / 180);
             // Luz del cel fija en pantalla (arriba-izquierda): deshace el giro de la muñeca y el espejo de la mano izquierda.
             const light: [number, number] = [side * (-8 * c - 6 * s), 8 * s - 6 * c];
-            return <g key={g} opacity={hands.length === 1 ? undefined : o} transform={`${r ? `rotate(${r}) ` : ""}scale(${side * depth} ${depth})`}>
-              <Hand gesture={g} clean={clean} skin={skin} light={light} />
+            return <g transform={`${r ? `rotate(${r}) ` : ""}scale(${side * depth} ${depth})`}>
+              <Hand gesture={gesture} from={handFrom} blend={gestureBlend} clean={clean} skin={skin} light={light} />
             </g>;
-          })}
+          })()}
         </g>
       </g>
     </g>

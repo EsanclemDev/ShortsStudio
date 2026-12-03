@@ -117,7 +117,7 @@ export const FACE_2D = { half: 160 * SIZE / 1100, hair: 210 * SIZE / 1100, top: 
 // shortcut: tabla calculada desde las poses (hombro (300±120, 390), brazo (±65, 80), antebrazo (∓30, 70), mano +45); si cambian las poses 2D, recalcular.
 // walk/run: cota segura sobre el ciclo de frontalGait (alcance real medido con la perspectiva de la mano handDepth: walk 211/386, run 216/347;
 // tools/ai/arm-swing-2d-smoke.ts comprueba que la tabla lo cubre). No se ajusta al medido: el plano se acerca y corta los pies al caminar.
-export const ARM_2D = { idle: [[192, 457], [210, 445]], talk: [[192, 457], [302, 367]], thumbsUp: [[192, 457], [326, 291]], wave: [[192, 457], [309, 212]], point: [[192, 457], [325, 305]],
+export const ARM_2D = { idle: [[192, 457], [210, 445]], talk: [[192, 457], [302, 367]], thumbsUp: [[192, 457], [326, 291]], wave: [[192, 457], [309, 212]], point: [[192, 457], [270, 213]],
   drink: [[192, 457], [235, 195]], surprised: [[316, 340], [316, 340]], flex: [[261, 194], [261, 194]], bicepsCurl: [[198, 364], [198, 364]], exhausted: [[198, 453], [198, 453]],
   celebrate: [[246, 214], [246, 214]], run: [[251, 323], [251, 323]], walk: [[260, 386], [260, 386]], climb: [[241, 402], [241, 402]], dance: [[326, 233], [316, 282]] };
 // Brazos de una escena (todas las acciones de su pista) → lado del órgano: el del brazo más bajo (la mano que gesticula no lo pisa); si van parejos, `fallback`.

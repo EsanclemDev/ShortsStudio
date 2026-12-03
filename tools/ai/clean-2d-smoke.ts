@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {Character,pointWrist} from '../../src/engine/characters/Character';
+import {Character,pointWrist,POINT_TARGET} from '../../src/engine/characters/Character';
 import {squashStretch} from '../../src/engine/characters/SquashStretch';
 import {getCharacterPose,bounce} from '../../src/engine/animations/characterAnimations';
-import {HAND_SHAPES,POINT_THUMB} from '../../src/engine/characters/Hand';
+import {HAND_SHAPES,POINT_THUMB,morphShape} from '../../src/engine/characters/Hand';
 import {EntitySchema} from '../../src/engine/director/schemas/EntitySchema';
 // Personaje 2D en línea limpia: sin textura de cera ni halo blanco, sombreado en 2 tonos y squash & stretch determinista.
 const sticker=renderToStaticMarkup(React.createElement(Character,{}));
@@ -54,15 +54,38 @@ assert.ok(renderToStaticMarkup(React.createElement(Character,{rightHand:'point'}
 // Luz del cel de las manos fija en pantalla (arriba-izquierda): la izquierda se dibuja espejada (scale(-1)), así que su desplazamiento local va en x opuesta.
 const lights=(m:string)=>[...m.matchAll(/clip-path="url\(#hand[^"]*\)">(?:<path[^>]*><\/path>){2}<path[^>]*transform="translate\(([-\d.e]+) ([-\d.e]+)\)"/g)].map(x=>[+x[1],+x[2]]);
 assert.deepEqual(lights(svg({})),[[8,-6],[-8,-6]],'luz de ambas manos desde el mismo lado del mundo');
-// Índice point: sigue al antebrazo (muñeca ≤ 60°) en vez de quedar siempre vertical; el CTA (brazo en alto) sigue señalando hacia arriba.
+// Índice point: con el antebrazo lejos del objetivo la muñeca gira como mucho 60°; con aim por defecto (0 = arriba) el índice sube.
 const cta=getCharacterPose('point',1) as {rightArm:number;rightElbow:number};
 const fa=(cta.rightArm+cta.rightElbow)*Math.PI/180,fwd=Math.atan2(-30*Math.cos(fa)-70*Math.sin(fa),-(-30*Math.sin(fa)+70*Math.cos(fa)))*180/Math.PI;
 const r=pointWrist(1,cta.rightArm+cta.rightElbow,70);
 assert.ok(Math.abs(fwd-r)<=60+1e-9&&Math.abs(r)>20,`índice ${r.toFixed(1)}° vs antebrazo ${fwd.toFixed(1)}°`);
-assert.ok(Math.abs(r)<90,'CTA: el índice sigue por encima de la horizontal');
-assert.equal(pointWrist(-1,-(cta.rightArm+cta.rightElbow),70),-r,'simétrico en la mano izquierda');
-assert.equal(pointWrist(1,cta.rightArm+cta.rightElbow,70,0),0,'antebrazo hacia cámara (escorzo total): índice vertical');
+assert.ok(Math.abs(pointWrist(-1,-(cta.rightArm+cta.rightElbow),70)+r)<1e-9,'simétrico en la mano izquierda');
+assert.equal(pointWrist(1,cta.rightArm+cta.rightElbow,70,0,-30),-30,'antebrazo hacia cámara (escorzo total): índice directo al objetivo');
+// G4: en el CTA el antebrazo gira hacia la franja de texto sobre la cabeza (POINT_TARGET) y el índice apunta a ella, sin tapar la cara.
 const ctaSvg=svg({rightArm:cta.rightArm,rightElbow:cta.rightElbow,rightHand:'point'});
-assert.ok(ctaSvg.includes(`rotate(${r}) scale(1 1)`),'la mano point se gira con el antebrazo');
-assert.ok(lights(ctaSvg).every(([x,y],i)=>i===0||Math.abs(x*Math.cos(r*Math.PI/180)-y*Math.sin(r*Math.PI/180)+8)<1e-6),'la luz de la mano girada sigue arriba-izquierda');
+const rot=[...ctaSvg.matchAll(/translate\(65 80\)\s+rotate\(([-\d.e]+)\)[\s\S]*?rotate\(([-\d.e]+)\) scale\(1 1\)/g)][0];
+const elbow=+rot[1],ri=+rot[2],R=(d:number)=>d*Math.PI/180,deg=(x:number,y:number)=>Math.atan2(x,-y)*180/Math.PI;
+const E=[420+65*Math.cos(R(-85))-80*Math.sin(R(-85)),390+65*Math.sin(R(-85))+80*Math.cos(R(-85))],ft=R(-85+elbow);
+const W=[E[0]-30*Math.cos(ft)-70*Math.sin(ft),E[1]-30*Math.sin(ft)+70*Math.cos(ft)];
+const toBox=deg(POINT_TARGET[0]-W[0],POINT_TARGET[1]-W[1]);
+assert.ok(Math.abs(ri-toBox)<1,`índice ${ri.toFixed(1)}° hacia la caja ${toBox.toFixed(1)}°`);
+const foreDir=deg(W[0]-E[0],W[1]-E[1]),eBox=deg(POINT_TARGET[0]-E[0],POINT_TARGET[1]-E[1]);
+assert.ok(Math.abs(foreDir-eBox)<45&&Math.abs(fwd-eBox)>100,`antebrazo ${foreDir.toFixed(1)}° hacia la caja ${eBox.toFixed(1)}° (pose ${fwd.toFixed(1)}°)`);
+assert.ok(((W[0]-300)/160)**2+((W[1]-220)/145)**2>1.3,'la muñeca queda fuera de la cabeza');
+assert.ok(lights(ctaSvg).every(([x,y],i)=>i===0||Math.abs(x*Math.cos(R(ri))-y*Math.sin(R(ri))+8)<1e-6),'la luz de la mano girada sigue arriba-izquierda');
+// [B] Fundido de forma: UNA mano intermedia (no dos capas), continua y que acaba exactamente en la forma final.
+const xy=(d:string)=>pts(d);
+for(const [f,t] of [['fist','point'],['open','point'],['point','thumbsUp']] as const){
+  const steps=Array.from({length:7},(_,i)=>xy(morphShape(f,t,i/6)));
+  const jump=Math.max(...steps.slice(1).map((q,i)=>Math.max(...q.map((p,j)=>Math.hypot(p[0]-steps[i][j][0],p[1]-steps[i][j][1])))));
+  assert.ok(jump<30,`${f}→${t}: salto ${jump.toFixed(1)} px por frame (fundido de 6 frames)`);
+}
+for(const style of [{},{appearance:{lineStyle:'clean' as const}}]){
+  const m=renderToStaticMarkup(React.createElement(Character,{...style,rightHand:'point',rightHandFrom:'open',gestureBlend:.5}));
+  assert.ok(m.includes(morphShape('open','point',.5)),'a mitad se dibuja la forma intermedia');
+  assert.ok(!m.includes(HAND_SHAPES.open.trim().slice(0,20))&&!m.includes(HAND_SHAPES.point.trim().slice(0,20)),'sin capas de las formas de partida/llegada');
+  assert.equal(renderToStaticMarkup(React.createElement(Character,{...style,rightHand:'point',rightHandFrom:'open',gestureBlend:1})),renderToStaticMarkup(React.createElement(Character,{...style,rightHand:'point'})),'fundido terminado = mano final');
+}
+const midClean=svg({rightHand:'point',rightHandFrom:'fist',gestureBlend:.5});
+assert.equal([...midClean.matchAll(/<clipPath id="hand/g)].length,2,'clean: un cel por mano también a mitad del fundido');
 console.log('clean-2d-smoke OK');
