@@ -84,6 +84,17 @@ type Character3DProps = {
   appearance?: CharacterAppearance;
   animationSpeed?: number;
   animationOffset?: number;
+  /** Distancia mínima cámara-personaje en la escena (opcional, la rellena quien conozca la cámara); elige la resolución de la textura clean. */
+  minCameraDistance?: number;
+};
+
+// Escalones fijos de textura clean (misma proporción 0,764); el suelo es 1,25x el alto en pantalla a 1080x1920 con FOV vertical 40°.
+const CLEAN_TEXTURES: ReadonlyArray<readonly [number, number]> = [[1344, 1760], [1632, 2136], [2016, 2640]];
+/** Textura (ancho, alto) según la distancia mínima cámara-personaje de la escena: constante en la escena, sin parpadeo. Sin distancia = escalón medio. */
+export const cleanTextureSize = (size: number, minCameraDistance?: number): readonly [number, number] => {
+  if (!(minCameraDistance && minCameraDistance > 0)) return CLEAN_TEXTURES[1];
+  const screenPx = (size * 1920) / (2 * minCameraDistance * Math.tan(THREE.MathUtils.degToRad(20)));
+  return CLEAN_TEXTURES.find(([, h]) => h >= 1.25 * screenPx) ?? CLEAN_TEXTURES[2];
 };
 
 export const Character3D: React.FC<Character3DProps> = ({
@@ -104,7 +115,8 @@ export const Character3D: React.FC<Character3DProps> = ({
   expressionBlend,
   appearance,
   animationSpeed = 1,
-  animationOffset = 0
+  animationOffset = 0,
+  minCameraDistance
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -130,8 +142,9 @@ export const Character3D: React.FC<Character3DProps> = ({
   const squashAt = (t: number) => squashStretch((u) => bounce(rawPose(u)), t);
   const squash = !clean ? { sx: 1, sy: 1 } : rest > 0 ? (([a, b]) => ({ sx: a.sx + (b.sx - a.sx) * rest, sy: a.sy + (b.sy - a.sy) * rest }))([squashAt(time), squashAt(0)]) : squashAt(time);
   // clean: 1632x2136 = 1,26x el billboard más cercano a 1080x1920 (nitidez igual a 2016x2640, -20 % ms/frame; ver docs/motor-v2/capturas/68-textura-2d).
-  const textureWidth = clean ? 1632 : 1008;
-  const textureHeight = clean ? 2136 : 1320;
+  const [cleanW, cleanH] = cleanTextureSize(size, minCameraDistance);
+  const textureWidth = clean ? cleanW : 1008;
+  const textureHeight = clean ? cleanH : 1320;
 
   const canvas = useMemo(() => {
     const element = document.createElement("canvas");

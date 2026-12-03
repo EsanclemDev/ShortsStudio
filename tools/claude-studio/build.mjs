@@ -287,6 +287,15 @@ const ctaLines = (text, width) => { const max = Math.floor(width / (0.6 * CTA_FO
 // locomoción o mano en reposo cortada) se prioriza la mano: pose más cercana donde cabe (keepGestures) y un leve salto al reiniciar.
 const camKeys = (c, p) => c.tracks?.find(t => t.property === p)?.keyframes ?? [{ time: 0, value: p === 'position' ? c.position : c.lookAt }];
 const REST = 0.35;   // = ACTION_BLEND_SECONDS (PropertyResolver.ts): el brazo llega a reposo justo cuando empieza la vuelta
+// Distancia mínima cámara-centro del personaje 2D en la escena (por escena, no por frame: textura constante sin parpadeo).
+// shortcut: sólo mira los keyframes de posición (entre dos keyframes la cámara podría acercarse algo más); basta mientras los planos sean dolly rectos.
+export function textureDistance(scene) {
+  const poses = camKeys(scene.camera, 'position').map(f => f.value);
+  for (const e of scene.entities) if (e.type === 'character' && e.props.visualStyle === 'cartoon2d') {
+    const c = (e.props.position ?? [0, 0, 0]).map((v, k) => k === 1 ? v + (e.props.size ?? 1) / 2 : v);
+    e.props.minCameraDistance = Math.round(Math.min(...poses.map(p => Math.hypot(...p.map((v, k) => v - c[k])))) * 100) / 100;
+  }
+}
 export function loopBack(first, last) {
   last.accent = first.accent;   // G3: el entorno y la luz del último plano empalman con el frame 0 (con ACCENT[i % n] el fondo cambiaba de color en el bucle)
   let pose = ['position', 'lookAt'].map(p => sampleKeys(camKeys(first.camera, p), 0));
@@ -555,6 +564,7 @@ export function compose(script, words, audioBase) {
   });
   const loop = !long && script.loop !== false && scenes.length > 1;
   if (loop) loopBack(scenes[0], scenes.at(-1));   // G3 (sólo vertical; loop:false lo quita)
+  if (flat) for (const sc of scenes) textureDistance(sc);   // textura 2D según el plano más cerrado de la escena (tras el último retoque de cámara)
   const video = {
     schemaVersion: 1, id: 'claude-' + script.slug, title: script.title, fps: FPS, width: long ? 1920 : 1080, height: long ? 1080 : 1920, duration,
     audio: { voice: { src: audioBase + '/voice.mp3', volume: 1, startFrame: 0 }, music: { src: 'audio/music/curiosity.wav', volume: 0.08, startFrame: 0, loop: true },
