@@ -1020,3 +1020,16 @@
 1. Iteración de sólo medición por la franja del director de las 19:00.
 2. G9 verificado con giros > 0,2 rad y hablando: sin costura en la cara ni esquina en el cuello.
 3. Suites en verde y sin regresión de tiempo (7 s y 14 s).
+
+## Iteración 56 — 2026-12-03 (20:09–20:30)
+
+- Fuera de franja; sin renders del director activos (sólo un chrome-headless huérfano de las 5:12 y Playwright MCP). LOCK escrito al empezar. Tres subagentes en paralelo con archivos disjuntos y sin git de escritura.
+- **[A] Aire de mirada en perfil** (`3de965f`, smoke `profile-framing-smoke`). Lo pedido (que el hombro no tape la barbilla) no se reproduce: hay unos 285 px de hueco, también en contrapicado y con facing −1,4. El defecto real era otro: la cámara apuntaba al cráneo y la cara quedaba pegada al borde hacia el que mira. Nueva regla pura `src/engine/camera/ProfileFraming.ts`, aplicada en `Continuity.cameraAt`/`continuousCamera`. Se aplica con un único actor `cartoon3d`, |sin facing| ≥ sin 0,9, facing sin pista y cámara a menos de 0,6·size. Desplaza en lateral posición y lookAt 0,6 × radio frontal de la cabeza, sin cambiar ángulo ni distancia. Borde de la cara (x/ancho): 0,817 → 0,644 (laugh 1,2), 0,828 → 0,644 (contrapicado), 0,128 → 0,344 (facing −1,4). Planos frontales y en 3/4 salen idénticos. `capturas/100-perfil-barbilla/`. Riesgos: cambia el render de primeros planos de perfil ya escritos; en cartoon el desplazamiento se queda algo corto; en planos muy cerrados la nuca se acerca al borde contrario.
+- **[A] Guard de aditivos** (`d4eca2b`, smoke `additive-tonemap-smoke`): todos los materiales con `AdditiveBlending` deben llevar `toneMapped=false`. Hoy hay 7 referencias y todas cumplen; el smoke lo fija y tarda 1,4 s.
+- **[G8] Test de extremo a extremo** (`16dc401`, `desktop/studio-hook-late.test.cjs`). `advance()` con la pregunta que acaba en 1,6 s: la ficha vuelve a `direction`, también releída de disco. `visual_qa` queda `failed` con `hookTiming`, no se crean `render`/`audit`/`seo` y sólo se ejecuta la captura falsa. El control a 1,2 s se queda en `visual_qa` como `pending_judgement`. Complementa a `studio-runner-hook.test.cjs`.
+- Verificación: check-desktop 594/594 (7 s), tools/check.mjs 72/72 (15 s), QA objetiva escaleras 36/40 igual que antes (hook tardío conocido), captura de QA 6,8 s → 6,8 s, contact sheet de escaleras idéntico byte a byte.
+
+**Resumen:**
+1. Cámara: en los primeros planos de perfil la cara gana aire hacia donde mira, como regla general.
+2. Cinematic: un smoke impide volver a meter aditivos con tone mapping.
+3. G8: el hook tardío queda cubierto por un test de extremo a extremo del runner.

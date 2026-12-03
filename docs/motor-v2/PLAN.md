@@ -373,3 +373,11 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] Encuadre de perfil cerrado: que el hombro no tape la barbilla (regla de cámara para `facing` ≥ 1 en primeros planos).
   - [C] Probar con un build real (sin voz nueva) que `props.meta.json` se escribe tras `direction`.
   - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.
+
+### Estado tras la iteración 56 (2026-12-03 20:30)
+- Hecho: aire de mirada en primeros planos de perfil; smoke de aditivos con `toneMapped=false`; test de extremo a extremo del hook tardío.
+- Siguientes:
+  - [A] Aire de mirada con `facing` animado y con dos actores (hoy no se aplica); radio de cabeza propio del cartoon.
+  - [A] Solape estómago–intestinos 2D (21–26 %) en planos de órgano aislado (`aside`, `wowPulse`): capturar un caso real.
+  - [C] Probar con un build real (sin voz nueva) que `props.meta.json` se escribe tras `direction`.
+  - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.
