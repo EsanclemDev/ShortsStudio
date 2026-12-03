@@ -355,3 +355,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [G9] Intersección cuello–mandíbula en contrapicado: faldón del cuello que gire con la cabeza.
   - [C] Probar con un build real (sin voz nueva) que `props.meta.json` se escribe tras `direction`.
   - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.
+
+### Estado tras la iteración 54 (2026-12-03)
+- Hecho: cuello realista deformado con la cabeza (G9); orden de vísceras 2D fijado; aditivos cinematic verificados.
+- Siguientes:
+  - [G9] Captura de cerca de la cara realista hablando en 3/4 y perfil con el cuello nuevo, y con giros > 0,2 rad (`look`/`facing` grandes).
+  - [A] Guard estático en un smoke: todo material con blending aditivo o `transparent` en efectos debe llevar `toneMapped={false}`.
+  - [A] Solape estómago–intestinos 2D (21–26 %) en planos de órgano aislado (`aside`, `wowPulse`): capturar un caso real.
+  - [C] Probar con un build real (sin voz nueva) que `props.meta.json` se escribe tras `direction`.
+  - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.

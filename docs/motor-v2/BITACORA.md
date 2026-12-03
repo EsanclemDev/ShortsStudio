@@ -995,3 +995,16 @@
 1. Cinematic: halos y fundidos conservan el color de autor (sin viraje a violeta).
 2. Anatomía: el estómago ya no sobresale de la cúpula y los intestinos no caen sobre la entrepierna, en 3D y 2D.
 3. Procesos: el estimador del hook ya no rechaza preguntas cortas válidas y la IA de escritorio conoce `breathDrop`.
+
+## Iteración 54 — 2026-12-03 (17:09–17:22)
+
+- Fuera de franja; sin renders del director activos. LOCK escrito al empezar. Tres subagentes en paralelo con archivos disjuntos y sin git de escritura.
+- **[G9] Cuello que sigue a la cabeza** (`e7bcddd`, `body-seam-smoke` ampliado). El torno del cuello se ensancha 0,03 u bajo la mandíbula y su parte alta se deforma con la rotación de la cabeza (`neckSkinWeight`, `skinNeckGeometry`, `neckHeadMotion` en `RealisticHead.ts`; geometría por personaje con `useRef`, liberada al desmontar, determinista). Ángulo de la unión cuello–mandíbula (adulto): 71–74° → 26,7° en reposo, inclinada ±0,2 y ladeada, sin variación al girar (sólo ensanchar daba 39–42°). Cartoon: código sin cambios. `capturas/96-faldon-cuello/` (el «antes» es el «después» de la 93). Riesgos: ~2.000 vértices recalculados por render; mezcla lineal validada hasta ~0,2 rad.
+- **[A] Orden de vísceras 2D** (`570dbdb`, test `flat-organ-order.test.cjs`). El orden ya era anatómico (cara delantera: cúpula 0,282 > estómago 0,177 > intestinos 0,130); se fija con test. Píxeles tapados: cúpula 0–2,2 %, estómago 10,6–15,6 % (hiato), intestinos 21–26 % (solape real de posiciones de la 53). Dos alternativas descartadas con capturas en `capturas/97-orden-organos-2d/`.
+- **[A] Aditivos en cinematic**: ya cubiertos por `keepDisplayReferred` (BodyEffects3D, EffectAnimations, PeripheralNerve3D, etiquetas, flechas). Tono autor/antes/ahora: halo impacto 22/7/22°, sprite 209/223/209°. Sin cambio de código; evidencia en `capturas/98-aditivos-cinematic/tono.txt`.
+- Verificación: check-desktop 592/592 (7 s), tools/check.mjs 70/70 (15 s), QA objetiva escaleras 36/40 igual que antes (hook tardío conocido), captura de QA 7 s → 8 s.
+
+**Resumen:**
+1. G9: la unión cuello–mandíbula realista ya no forma esquina al girar o inclinar la cabeza (74° → 27°).
+2. 2D: el orden de profundidad de las vísceras queda fijado por test; no había fallo en el arnés estático.
+3. Cinematic: todos los efectos aditivos conservan el tono de autor; no hacía falta cambio.
