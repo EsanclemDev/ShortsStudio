@@ -70,5 +70,9 @@ const runner=scene(1.2,[0,2.45,1.45],[0,2.42,0],{props:{visualStyle:'cartoon3d',
  assert.ok(Math.abs(m[0]-lead(scene(1.2,[0,2.45,1.45],[0,2.42,0])))<.02,'starts on the closeup lead');assert.equal(m[75],0,'runner far from the camera: no lead');
  for(let i=1;i<m.length;i++)assert.ok(m[i]<=m[i-1]+1e-12,'monotonic while leaving');
  const inPlace=scene(1.2,[0,2.45,1.45],[0,2.42,0],{props:{...runner.entities[0].props,locomotion:{gait:'run'}}});assert.equal(lead(inPlace,2.4),lead(scene(1.2,[0,2.45,1.45],[0,2.42,0])),'treadmill keeps the lead');}
+// The rig's clock starts at props.startFrame (characterClock): before it the runner has not travelled, so the lead is still the closeup lead.
+{const late=scene(1.2,[0,2.45,1.45],[0,2.42,0],{props:{...runner.entities[0].props,startFrame:60}}),still=lead(scene(1.2,[0,2.45,1.45],[0,2.42,0])),at=(t:number)=>lead(late,t);
+ console.log(`runner startFrame 60: lead at t=1.5 ${at(1.5).toFixed(4)}, t=2 ${at(2).toFixed(4)} (static ${still.toFixed(4)}), t=2.4 ${at(2.4).toFixed(4)}`);
+ assert.ok(Math.abs(at(2)-still)<.02*still,'at startFrame the runner is still at its root');}
 const s0=scene(0,[0,2.45,1.45],[0,2.42,0]);assert.equal(profileCamera(s0),s0.camera);
 console.log('profile-framing-smoke OK');
