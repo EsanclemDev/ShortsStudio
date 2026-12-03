@@ -1,0 +1,365 @@
+{
+  "title": "¿Por qué te ruge la tripa? No es solo hambre",
+  "source": "docs\\motor-v2\\capturas\\102-visceras-2d-aside\\props-antes.json",
+  "fps": 30,
+  "scale": 0.3333333333333333,
+  "frames": [
+    {
+      "scene": "scene-1",
+      "frame": 0,
+      "time": 0,
+      "file": "frames/001-1.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-1",
+      "frame": 12,
+      "time": 0.4,
+      "file": "frames/001-2.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-1",
+      "frame": 25,
+      "time": 0.8333333333333334,
+      "file": "frames/001-3.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-1",
+      "frame": 38,
+      "time": 1.2666666666666666,
+      "file": "frames/001-4.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-1",
+      "frame": 51,
+      "time": 1.7,
+      "file": "frames/001-5.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-2",
+      "frame": 52,
+      "time": 1.7333333333333334,
+      "file": "frames/002-1.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-2",
+      "frame": 83,
+      "time": 2.7666666666666666,
+      "file": "frames/002-2.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-2",
+      "frame": 114,
+      "time": 3.8,
+      "file": "frames/002-3.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-2",
+      "frame": 145,
+      "time": 4.833333333333333,
+      "file": "frames/002-4.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-2",
+      "frame": 176,
+      "time": 5.866666666666666,
+      "file": "frames/002-5.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-3",
+      "frame": 177,
+      "time": 5.9,
+      "file": "frames/003-1.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-3",
+      "frame": 220,
+      "time": 7.333333333333333,
+      "file": "frames/003-2.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-3",
+      "frame": 264,
+      "time": 8.8,
+      "file": "frames/003-3.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-3",
+      "frame": 307,
+      "time": 10.233333333333333,
+      "file": "frames/003-4.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-3",
+      "frame": 351,
+      "time": 11.7,
+      "file": "frames/003-5.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-4",
+      "frame": 352,
+      "time": 11.733333333333333,
+      "file": "frames/004-1.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-4",
+      "frame": 387,
+      "time": 12.9,
+      "file": "frames/004-2.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-4",
+      "frame": 423,
+      "time": 14.1,
+      "file": "frames/004-3.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-4",
+      "frame": 459,
+      "time": 15.3,
+      "file": "frames/004-4.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-4",
+      "frame": 495,
+      "time": 16.5,
+      "file": "frames/004-5.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-5",
+      "frame": 496,
+      "time": 16.533333333333335,
+      "file": "frames/005-1.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-5",
+      "frame": 529,
+      "time": 17.633333333333333,
+      "file": "frames/005-2.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-5",
+      "frame": 563,
+      "time": 18.766666666666666,
+      "file": "frames/005-3.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-5",
+      "frame": 597,
+      "time": 19.9,
+      "file": "frames/005-4.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-5",
+      "frame": 631,
+      "time": 21.033333333333335,
+      "file": "frames/005-5.png",
+      "status": "ok"
+    }
+  ],
+  "pixelEvidence": {
+    "available": true,
+    "rows": [
+      {
+        "scene": "scene-1",
+        "time": 0,
+        "mean": 96.26974502487562,
+        "p90": 163,
+        "blackFraction": 0.004975124378109453
+      },
+      {
+        "scene": "scene-1",
+        "time": 0.4,
+        "mean": 96.57089552238806,
+        "p90": 161,
+        "blackFraction": 0.005052860696517413
+      },
+      {
+        "scene": "scene-1",
+        "time": 0.8333333333333334,
+        "mean": 96.42490671641791,
+        "p90": 162,
+        "blackFraction": 0.005286069651741294
+      },
+      {
+        "scene": "scene-1",
+        "time": 1.2666666666666666,
+        "mean": 96.35813121890547,
+        "p90": 161,
+        "blackFraction": 0.004819651741293532
+      },
+      {
+        "scene": "scene-1",
+        "time": 1.7,
+        "mean": 98.50046641791045,
+        "p90": 159,
+        "blackFraction": 0.003031716417910448
+      },
+      {
+        "scene": "scene-2",
+        "time": 1.7333333333333334,
+        "mean": 95.37243470149254,
+        "p90": 164,
+        "blackFraction": 0.000388681592039801
+      },
+      {
+        "scene": "scene-2",
+        "time": 2.7666666666666666,
+        "mean": 95.87321206467662,
+        "p90": 165,
+        "blackFraction": 0.0001554726368159204
+      },
+      {
+        "scene": "scene-2",
+        "time": 3.8,
+        "mean": 96.49175995024876,
+        "p90": 163,
+        "blackFraction": 0.0008550995024875622
+      },
+      {
+        "scene": "scene-2",
+        "time": 4.833333333333333,
+        "mean": 98.41145833333333,
+        "p90": 167,
+        "blackFraction": 0.0009328358208955224
+      },
+      {
+        "scene": "scene-2",
+        "time": 5.866666666666666,
+        "mean": 97.84880286069652,
+        "p90": 165,
+        "blackFraction": 0.0006996268656716418
+      },
+      {
+        "scene": "scene-3",
+        "time": 5.9,
+        "mean": 98.32268345771145,
+        "p90": 163,
+        "blackFraction": 0.000777363184079602
+      },
+      {
+        "scene": "scene-3",
+        "time": 7.333333333333333,
+        "mean": 97.11862562189054,
+        "p90": 173,
+        "blackFraction": 0.0008550995024875622
+      },
+      {
+        "scene": "scene-3",
+        "time": 8.8,
+        "mean": 98.19169776119404,
+        "p90": 186,
+        "blackFraction": 0.0013992537313432835
+      },
+      {
+        "scene": "scene-3",
+        "time": 10.233333333333333,
+        "mean": 96.44317475124379,
+        "p90": 182,
+        "blackFraction": 0.0011660447761194029
+      },
+      {
+        "scene": "scene-3",
+        "time": 11.7,
+        "mean": 97.2363961442786,
+        "p90": 179,
+        "blackFraction": 0.0011660447761194029
+      },
+      {
+        "scene": "scene-4",
+        "time": 11.733333333333333,
+        "mean": 94.33100124378109,
+        "p90": 161,
+        "blackFraction": 0.004897388059701493
+      },
+      {
+        "scene": "scene-4",
+        "time": 12.9,
+        "mean": 96.84336131840796,
+        "p90": 164,
+        "blackFraction": 0.00388681592039801
+      },
+      {
+        "scene": "scene-4",
+        "time": 14.1,
+        "mean": 96.40034203980099,
+        "p90": 163,
+        "blackFraction": 0.004353233830845771
+      },
+      {
+        "scene": "scene-4",
+        "time": 15.3,
+        "mean": 96.29850746268657,
+        "p90": 165,
+        "blackFraction": 0.0037313432835820895
+      },
+      {
+        "scene": "scene-4",
+        "time": 16.5,
+        "mean": 97.42210820895522,
+        "p90": 162,
+        "blackFraction": 0.003031716417910448
+      },
+      {
+        "scene": "scene-5",
+        "time": 16.533333333333335,
+        "mean": 99.10276741293532,
+        "p90": 153,
+        "blackFraction": 0.003420398009950249
+      },
+      {
+        "scene": "scene-5",
+        "time": 17.633333333333333,
+        "mean": 98.15360696517413,
+        "p90": 154,
+        "blackFraction": 0.004819651741293532
+      },
+      {
+        "scene": "scene-5",
+        "time": 18.766666666666666,
+        "mean": 95.85502176616916,
+        "p90": 159,
+        "blackFraction": 0.007151741293532339
+      },
+      {
+        "scene": "scene-5",
+        "time": 19.9,
+        "mean": 96.10618781094527,
+        "p90": 158,
+        "blackFraction": 0.007151741293532339
+      },
+      {
+        "scene": "scene-5",
+        "time": 21.033333333333335,
+        "mean": 96.53373756218906,
+        "p90": 164,
+        "blackFraction": 0.005130597014925373
+      }
+    ],
+    "issues": []
+  },
+  "contactSheet": "contact-sheet.png"
+}

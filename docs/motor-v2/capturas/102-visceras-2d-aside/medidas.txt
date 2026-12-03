@@ -1,0 +1,6 @@
+antes frame 003-3: intestinos 7079px, estómago 2451px, intestinos tapados por estómago 26.7 %, solape/estómago 77.1 %
+antes frame 003-4: intestinos 4267px, estómago 1588px, intestinos tapados por estómago 25.8 %, solape/estómago 69.3 %
+antes frame 003-5: intestinos 4240px, estómago 1527px, intestinos tapados por estómago 24.0 %, solape/estómago 66.7 %
+Escena 3 de por-que-ruge-la-tripa en 2D (compose() en memoria, estilo '2d', 360x640, captions reales; sin voz ni escritura en out/). Umbral 60 (suma |dRGB|).
+Frames 003-3..5 = aside con estómago + intestinos. Orden de profundidad ya fijado por flat-organ-order.test.cjs (cúpula > estómago > intestinos).
+Diagnóstico: el estómago (más claro, redondo, con brillo especular) se distingue del colon; el 24-27 % tapado es la esquina superior derecha del colon transverso y parte del intestino delgado, anatómicamente correcto. Asas del colon izquierda/inferior y delgado visibles. Sin defecto => sin cambio de código (despues = antes).
