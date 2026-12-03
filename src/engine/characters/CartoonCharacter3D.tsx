@@ -12,6 +12,7 @@ import {RealisticMaterial,surfaceKind} from './RealisticMaterial';
 import {TORSO_BASE,TORSO_PROFILE,torsoPoints,PELVIS_PROFILE,PELVIS_DEPTH,pelvisPoints,deltoidCap,UPPER_ARM_RADII} from './SculptedTorso';
 import {gripFor,handShape} from './RealisticHand';
 import {faceAct,type Mood} from './RealisticFace';
+import {realisticHeadGeometry} from './RealisticHead';
 import {SHOE_PARTS,SOLE_DROP,footShadow,shoeQuaternion,soleBottom,type ShoeTone} from './RealisticShoe';
 import {useEntityAppearFrame} from '../director/timeline/EntityClock';
 import {useSceneShotBefore,useSceneShotFrames} from './SceneShot';
@@ -494,7 +495,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    {/* Realistic: the smaller head sits on a visible neck instead of resting on the trunk. */}
    {look.neck>0&&(look.realistic?taper([0,2.04,-.05],[0,2.10+look.neck,-.015],.125,.092,skin,skinAlpha('torso')):limb([0,2.06,-.02],[0,2.10+look.neck,-.02],.1,skin,skinAlpha('torso')))}
    <group position={[0,headCenterY(look.head)+look.neck,0]} rotation={face?headRotation.map((r,i)=>r+face.head[i]) as V3:headRotation} scale={look.head}>
-    {look.realistic?<>{ballH([0,.02,0],[.52,.64,.55],skin)}{ballH([0,-.34,.09],[.41,.27,.42],skin)}</>:ballH([0,0,0],[.57,.63,.49],skin)}
+    {look.realistic?<mesh geometry={realisticHeadGeometry()} renderOrder={ro(headAlpha)}>{mat(skin,headAlpha)}</mesh>:ballH([0,0,0],[.57,.63,.49],skin)}
     {/* Hair cap recedes up and back with age (entradas); a thin fringe ring keeps the silhouette. */}
     {look.realistic
      ?<>{ballH([0,.24,-.06],[.545,.47,.55],hair)}{ballH([0,.36,.18],[.47,.2,.38],hair)}</>
