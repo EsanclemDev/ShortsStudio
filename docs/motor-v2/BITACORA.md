@@ -750,3 +750,26 @@
 1. 2D: la textura del personaje se ajusta al plano (nítida de cerca, ligera de lejos).
 2. Crecimiento (G4): el dedo del cierre 2D señala siguiendo el brazo, con luz coherente.
 3. Procesos: el render está limitado por la captura de Chrome, no por el motor; sin flag que lo arregle.
+
+## Iteración 44 — 2026-12-03 (06:09–06:35)
+
+- Sin renders activos (un `chrome-headless-shell` huérfano de la iteración 43, que hace una captura estática; no es un render). LOCK escrito y borrado. Dos tandas de subagentes sobre archivos disjuntos.
+- **[A] Órgano que flotaba en el plano entero 3D** (`4d412e1`, build.mjs): en el plano entero de apertura de las escenas con desplazamiento (`walk`/`run`/`climb`), el órgano, que está por delante del pecho, aparecía a 0,3 s junto al cuello por paralaje. Ahora entra cuando la cámara llega al plano siguiente (`fullShotEnd`). En escaleras recompuesto, escena 2: los pulmones pasan de entrar a 0,3 s a entrar a 2,22 s. QA 40/40 → 40/40. Test `studio-organ-fullshot.test.cjs`. Capturas en `capturas/74-organo-plano-entero/`. Las props publicadas de escaleras dan 36/40 porque se compusieron con un build.mjs anterior; no es una regresión.
+- **[B/G4] Mano 2D con morph y `point` hacia el texto** (`d86a522`, Hand.tsx + Character.tsx + `ARM_2D.point`):
+  - En el fundido entre gestos se dibuja una sola mano: cada forma es un contorno de 96 puntos y se interpola. Antes eran dos capas opacas con giros distintos.
+  - El `point` 2D orienta antebrazo (70 %) y muñeca (≤ 60°) hacia la franja de texto sobre la cabeza, donde van el CTA, la cifra y el hook. Ángulo entre el índice y la caja: 73° → < 1° (geometría SVG).
+  - QA 40/40. Smokes `clean-2d-smoke` (falla con HEAD) y `mix-pose-2d-smoke`. Capturas en `capturas/73-mano-2d-morph-cta/`.
+- **[A] Sombra de contacto por pie** (`f9fe9b1`, CartoonCharacter3D.tsx + RealisticShoe.ts): sólo en el personaje realista sobre suelo plano. Reutiliza `ContactShadow`, que se apaga y se agranda al levantar el pie. No se aplica en escaleras ni tumbado (atajo anotado). Smoke `foot-shadow-smoke`. Capturas en `capturas/75-sombra-contacto/`. El efecto es sutil, con opacidad 0,55.
+- **Descartado [C] Cuantizar `headTilt` 2D** para reutilizar la textura: −11/−12 % en escenas `idle`/`flex`, pero −4,7 % en el vídeo completo (ruido), porque `walk`/`run`/`talk` mueven el SVG en cada frame. Revertido; parche guardado en el scratch de la sesión. La textura ya sólo se resubía cuando cambia el SVG (`useLayoutEffect [svg]`). Lo que queda es el propio camino de subida (SVG → canvas → `texImage2D`).
+- **Descartado [A] Camiseta roja en el realista:** el modo realista cambia el rojo pedido por azul (`MUSCLE_CONTRAST_SHIRT`, Appearance.ts) a propósito, para que los órganos y músculos rojos del pecho se vean. No es un defecto. Revertido.
+- Verificación: tsc OK; check-desktop en verde; tools/check.mjs 64/64.
+- Riesgos:
+  - El órgano 3D entra de golpe al final del acercamiento, y si la voz lo nombra durante el plano entero ya no se ve en ese momento.
+  - Todos los `point` 2D apuntan ahora arriba, hacia la franja de texto, no sólo el del CTA.
+  - La forma intermedia de la mano es algo amorfa a mitad del fundido.
+  - No se ha comprobado nada en 16:9.
+
+**Resumen:**
+1. 3D: el órgano ya no flota junto al cuello en los planos enteros y los pies tienen sombra de contacto.
+2. Crecimiento (G4): el dedo del cierre 2D señala la caja «Envíaselo a…» y el cambio de gesto es una sola mano.
+3. Procesos: la reutilización de textura 2D no compensa (< 5 % en el vídeo completo); se descarta.

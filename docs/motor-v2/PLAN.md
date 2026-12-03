@@ -249,3 +249,13 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [B] Morph de forma de mano en el fundido 2D (hoy capas cruzadas, ahora además con giros distintos en `point`).
   - [G4] Orientar el `point` del CTA 2D hacia la caja de texto (hoy arriba-derecha; la caja está arriba-centro).
   - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
+
+### Estado tras la iteración 44 (2026-12-03 06:35)
+- Hecho: órgano 3D tras el plano entero; mano 2D con morph y `point` hacia el texto; sombra de contacto por pie en el realista.
+- Descartado: cuantizar `headTilt` 2D (−4,7 % en el vídeo completo); camiseta roja en el realista (el contraste con los órganos es intencionado).
+- Siguientes:
+  - [A] Fundido del órgano 3D al entrar tras el plano entero (hoy entra de golpe) o colocarlo de forma que no flote con la cámara alta.
+  - [A] Escaleras realistas: el primer pie apoya en el suelo, junto al peldaño (escena 1, frame 001-3).
+  - [C] 2D: subir la textura sin pasar por el canvas (ImageBitmap/`texImage2D` directo) y medir ms/frame a c=4.
+  - [B] Pasar a `point` 2D un objetivo real de la escena (posición de la caja) a través de Character3D.tsx.
+  - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
