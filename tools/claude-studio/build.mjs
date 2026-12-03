@@ -283,6 +283,7 @@ const closeStart = (cam, d) => {
 // G4: cierre que invita a compartir, sin promesas (texto en pantalla, capa screen). shortcut: líneas estimadas a 0,6·fontSize por carácter (Arial 900); si cambia TextOverlay, recalcular.
 export const CTA_FONT = 84;   // cercano a la cifra (figureCallout ~100-190 px); con caja para leerse sobre cualquier fondo
 const CTA_PAD = 28 + 6;      // relleno horizontal + borde de la caja
+export const CTA_SIDE = 60;  // margen lateral mínimo seguro de la caja en la franja alta (vertical)
 export const ctaText = script => 'Envíaselo a quien ' + (script.shareTo ?? 'lo necesite');
 const ctaLines = (text, width) => { const max = Math.floor(width / (0.6 * CTA_FONT)); return text.split(/\s+/).reduce((ls, w) => { const l = ls.at(-1); if (l != null && (l + ' ' + w).length <= max) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []).length; };
 
@@ -423,7 +424,10 @@ export function compose(script, words, audioBase) {
       if (!kf.length) presenter.props.action = 'point';
       const top = b.figure ? Math.round(figureBand(L, b.figure.label) * L.size[1]) : L.figure.top, text = ctaText(script);
       ctaBand = (top + ctaLines(text, L.size[0] - L.covered.left - L.covered.right - 2 * CTA_PAD) * CTA_FONT * 1.2 + 24 + 52) / L.size[1];
-      entities.push({ id: 'cta', type: 'text', start: ctaAt, props: { text, color: '#FFFFFF', fontSize: CTA_FONT, box: '#FACC15' }, layout: { top, left: L.covered.left, right: L.covered.right } });
+      // 2D vertical: el índice del point (mano derecha, −30°) caía a la derecha del centro de la caja; se corre la caja hacia la mano con el mismo ancho
+      // (sin partir más el texto) hasta CTA_SIDE: arriba la UI derecha de Shorts/Reels no tapa. shortcut: desplazamiento máximo, no el exacto del rayo; medido en escaleras 2D (capturas/87-cta-2d-caja), recalcular si cambia el plano del cierre o ARM_2D.point.
+      const shift = flat ? Math.max(0, L.covered.right - CTA_SIDE) : 0;
+      entities.push({ id: 'cta', type: 'text', start: ctaAt, props: { text, color: '#FFFFFF', fontSize: CTA_FONT, box: '#FACC15' }, layout: { top, left: L.covered.left + shift, right: L.covered.right - shift } });
     }
     if (b.figure) {
       // cifra grande sincronizada con la palabra que la dice; dura hasta el final de la escena
