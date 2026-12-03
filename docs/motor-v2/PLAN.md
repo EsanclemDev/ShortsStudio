@@ -381,3 +381,11 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] Solape estómago–intestinos 2D (21–26 %) en planos de órgano aislado (`aside`, `wowPulse`): capturar un caso real.
   - [C] Probar con un build real (sin voz nueva) que `props.meta.json` se escribe tras `direction`.
   - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.
+
+### Estado tras la iteración 57 (2026-12-03 21:35)
+- Hecho: aire de mirada con facing animado, cartoon y actor cercano; solape 2D medido en caso real (sin defecto); test de `props.meta.json`.
+- Siguientes:
+  - [A] Elegibilidad del aire de mirada con actor o cámara animados (hoy usa los valores fijos de las props).
+  - [A] Contorno o rim de separación del órgano 2D delantero si en otra producción se pierde la silueta (rosa sobre rosa).
+  - [C] `--dry` en run.mjs no escribe `props.meta.json`: decidir si debe y cubrirlo.
+  - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.

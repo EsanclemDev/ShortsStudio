@@ -1033,3 +1033,16 @@
 1. Cámara: en los primeros planos de perfil la cara gana aire hacia donde mira, como regla general.
 2. Cinematic: un smoke impide volver a meter aditivos con tone mapping.
 3. G8: el hook tardío queda cubierto por un test de extremo a extremo del runner.
+
+## Iteración 57 — 2026-12-03 (21:09–21:35)
+
+- Fuera de franja; sin renders del director activos (sólo el chrome-headless huérfano de las 5:12 y Playwright MCP). LOCK escrito al empezar. Tres subagentes en paralelo con archivos disjuntos y sin git de escritura.
+- **[A] Aire de mirada con facing animado** (`3023d6d`, `profile-framing-smoke` ampliado). `profileLead(scene,t)` muestrea la pista `facing` con `sampleTrack` y `Continuity` pasa el tiempo en cada frame. Rampa suave entre facing 0,8 y 0,9 rad (el 3/4 ≤ π/4 queda intacto) y suavizado gaussiano σ 0,15 s sólo si `facing` está animado: salto máximo 0,031 → 0,0079 u/frame. Frente de cara por estilo (`FACE_FRONT`: realista `SKULL.radii[2]`, cartoon 0,555 = punta de la nariz; el cartoon ya no se quedaba corto, cambia ~1 %). Con dos actores se aplica al más cercano si el otro está a ≥ 2·0,6·size. Giro realista: borde de la cara 294 → 235 px (aire 65 → 124 px de 360). Frontal de control idéntico byte a byte. `capturas/101-perfil-animado/`. Riesgos: en planos muy cerrados la nuca toca el borde contrario (ya aceptado en la 56); un `facing` con easing `step` entra en ~0,3 s; la elegibilidad usa posición y cámara fijas (`shortcut` anotado).
+- **[A] Solape estómago–intestinos 2D en `aside` real** (sin cambio, `811b2d4`). Caso real con `compose()` en memoria (guion `por-que-ruge-la-tripa`, estilo 2d, escenas `aside`/`wowPulse`, sin voz ni escritura en out/): el estómago tapa 24–27 % de los intestinos (esquina del colon transverso), se distingue por tono, forma y brillo y se lee bien. `capturas/102-visceras-2d-aside/`. Opción futura si hiciera falta: contorno del órgano delantero.
+- **[C] Test de `props.meta.json`** (`fbada87`, `desktop/studio-props-meta.test.cjs`, 0,22 s): la meta se escribe tras `direction` con la huella del guion; mismo guion no rehace; guion cambiado con voz en caché rehace y actualiza; props heredadas sólo guardan meta; narración cambiada sin voz bloquea `direction` sin build. No había fallo en `run.mjs`.
+- Verificación: check-desktop 595/595 (7 s), tools/check.mjs 72/72 (15 s), tsc 11 s, QA objetiva escaleras 36/40 igual que antes (hook tardío conocido, 6,08 s), captura de QA 8 s.
+
+**Resumen:**
+1. Cámara: el aire de mirada de perfil también funciona en giros animados, sin saltos, y con un compañero lejano.
+2. 2D: el solape de vísceras en planos de órgano aislado se midió en un caso real y se lee bien.
+3. Procesos: la huella del guion en `props.meta.json` queda cubierta por test.
