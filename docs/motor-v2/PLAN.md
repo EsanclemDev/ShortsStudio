@@ -285,3 +285,18 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [C] Medir el lienzo 2D en CPU con textura `clean` y en el render completo a c=4/c=6.
   - [C] Compartir `STAIR` entre BodyPosture.ts y build.mjs (hoy `CLIMB_RISE` duplica constantes).
   - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
+
+### Estado tras la iteración 47 (2026-12-03 09:30)
+- Hecho:
+  - Escalera realista sin abrir el plano.
+  - Caja del CTA 2D corrida hacia la mano.
+  - Medida del lienzo 2D en CPU con `clean` (−44 %).
+  - Medida del tiempo de los tests.
+- Descartado:
+  - Apuntar el brazo del CTA 2D al centro de la caja: tapa la cara.
+- Siguientes:
+  - [G4] Confirmar con captura real de TikTok, Reels y Shorts que el margen derecho de 60 px en la franja alta es seguro; ajustar `studio/safe-zones.json` por franjas (arriba y abajo) en lugar de un único `right`.
+  - [C] Medir c=6 frente a c=4 en el vídeo completo, 3 repeticiones, con la máquina libre.
+  - [C] `fitStaged`/`projectRect`: menos proyecciones por candidato, con el mismo resultado (benchmark-airfryer, 7,5 s).
+  - [C] Test que compruebe que `CLIMB_RISE` (build.mjs) coincide con `STAIR` (BodyPosture.ts) leyendo el TS como texto.
+  - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.

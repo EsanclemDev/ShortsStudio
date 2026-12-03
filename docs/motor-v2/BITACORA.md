@@ -866,3 +866,39 @@
 1. 3D: los dos pies van sobre peldaños desde t=0 y los órganos 2D que entran a mitad de escena lo hacen con fundido.
 2. 2D: los hombros quedan relajados al correr y el `point` admite un objetivo real (`handTarget`); se descartó usarlo en el CTA porque la mano tapaba la cara.
 3. Procesos: social-management-smoke tarda 1,5 s en vez de 3,6 s; QA 40/40 y 65/65 smokes.
+
+## Iteración 47 — 2026-12-03 (09:09–09:30)
+
+- No había renders del director activos; sólo quedaba un `chrome-headless-shell` huérfano de captura estática. Escribí el LOCK al empezar. Hubo 4 subagentes, como mucho 3 a la vez.
+- **[A] Escalera realista sin abrir el plano** (`3212ebd`, build.mjs y tests):
+  - Causa: desde la iteración 46 la cabeza y las manos subían `CLIMB_RISE`, pero `hookFit` seguía recibiendo los pies en el suelo (`-LIFT`). Esa altura de más alejaba la cámara.
+  - Cambio, regla para cualquier elevación `rise`: los pies que recibe `hookFit` pasan a ser `rise - LIFT`. Así `bandLift` sube el encuadre en vez de retroceder. Se aplica en el plano entero con órgano y en el plano con hook sin órgano. En 2D `rise` vale 0.
+  - Medida en el escaleras recompuesto (scratch, sin voz): la cámara pasa de z 14,20 a 13,00 y `lookAt.y` de 1,631 a 1,772. Los pies quedan 0,010 por encima de los subtítulos.
+  - Test nuevo «3D climb con hook» en `studio-compose-hook.test.cjs`, que falla sin el cambio. `organ-push-framing.test.cjs` usa ahora la suela real sobre el peldaño, lo que hace la comprobación más estricta.
+  - QA 40/40 antes y después. Capturas en `capturas/85-escalera-plano/`.
+- **[G4] Apuntar con el brazo al centro de la caja del CTA 2D: descartado otra vez** (`f7596d2`, sólo capturas en `capturas/86-cta-2d-objetivo/`):
+  - Con el brazo entero, la muñeca queda delante del ojo.
+  - Girando sólo la muñeca, el dedo toca la mejilla.
+  - Con 15 px de holgura sólo se ganan 2°.
+  - Conclusión: con la caja centrada no hay solución por el lado del brazo.
+- **[G4] Caja del CTA 2D corrida hacia la mano que señala** (`849a156`, build.mjs y `studio-compose-cta-side.test.cjs`):
+  - Qué cambia, sólo en 2D vertical: la caja se desplaza `covered.right − CTA_SIDE` (100 px) a la derecha con el mismo ancho, así el texto se parte igual.
+  - Error del índice respecto al centro de la caja, medido en el frame: de 13,7° a 3,6°. En la fila del centro de la caja, el rayo pasa de caer a 131 px del centro a caer a 31 px.
+  - QA 40/40 antes y después. Capturas en `capturas/87-cta-2d-caja/`.
+  - **Para el usuario:** el borde derecho de la caja queda a 60 px en la franja alta. Eso contradice `studio/safe-zones.json`, que reserva 140–160 px a la derecha en toda la altura (son valores iniciales). Se supone que la columna de iconos de TikTok, Reels y Shorts sólo tapa la mitad baja. Conviene confirmarlo con una captura real; si no se cumple, se revierte `849a156`.
+- **[C] Lienzo 2D en CPU con textura `clean`** (sólo medida; 300 frames, 2 repeticiones):
+  - A c=4, `clean` pasa de 40,4 s a 22,8 s (−44 %) y `normal` de 32,4 s a 23,9 s (−26 %).
+  - c=6 frente a c=4 gana entre un 9 % y un 21 %, con una dispersión de 1–3 s.
+  - No se cambia la concurrencia por defecto: para decidirlo haría falta medir el vídeo completo con la máquina libre.
+- **[C] Tiempo de los tests** (sólo medida): `check-desktop --local-only` tarda unos 10–12 s con 540 tests.
+  - La ruta crítica es `benchmark-airfryer.test.cjs` (7,5 s), que dedica 4 s a `build()` y 1 s al `verifyProps` de tsx.
+  - No hay sleeps ni trabajo repetido. Reordenar los archivos sólo gana un 6 %, dentro del ruido.
+  - No se toca nada.
+  - Posible mejora futura: reducir proyecciones en `fitStaged`/`projectRect` comprobando que el resultado sea idéntico.
+- Verificación final: tsc OK; check-desktop 540/540; tools/check.mjs 65/65.
+- No se unificó `STAIR` entre BodyPosture.ts y build.mjs: build.mjs es Node puro y no puede importar el TS. Sigue la duplicación de `CLIMB_RISE`.
+
+**Resumen:**
+1. 3D: el plano de escalera ya no se abre (cámara de z 14,2 a 13,0) y el personaje sale más grande.
+2. 2D: el CTA queda donde señala la mano (error de ~14° a ~4°), sin que el brazo cruce la cara; falta confirmar el margen derecho con una captura real.
+3. Procesos: el lienzo en CPU rinde un −44 % en `clean`. Los tests ya están en su suelo práctico (~10 s).
