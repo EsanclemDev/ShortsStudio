@@ -1,0 +1,14 @@
+Iteración: aire de mirada en primeros planos de perfil (src/engine/camera/ProfileFraming.ts, smoke tools/ai/profile-framing-smoke.ts).
+
+Diagnóstico: el hombro NO tapa la barbilla en estos planos (hueco barbilla-hombro ~285 px de 1920 con los props de capturas/99,
+y sigue despejada en contrapicado). El defecto real del perfil es de encuadre: la cámara apunta al cráneo, la oreja queda centrada
+y la cara (nariz, boca, barbilla) pegada al borde hacia el que mira, a veces cortada.
+
+Regla: personaje cartoon3d único, |sin facing| >= sin 0,9, facing sin pista y cámara a < 0,6·size (horizontal) → la cámara se
+desplaza en lateral (posición y lookAt juntos, mismo ángulo y distancia) 0,6 × radio frontal de la cabeza hacia donde mira.
+
+- antes/despues-laugh-perfil-1.2.png: escena laugh-perfil de capturas/99 (props-giros.json), frame al 50 %.
+  Borde de la cara (x/ancho): 0,817 -> 0,644.
+- antes/despues-perfil-menos1.4-contra.png: props-perfiles.json escena 3 (facing -1,4, cámara baja), frame al 50 %.
+  Borde de la cara: 0,128 -> 0,344.
+Escenas frontales y 3/4 de capturas/99: píxeles idénticos antes/después.
