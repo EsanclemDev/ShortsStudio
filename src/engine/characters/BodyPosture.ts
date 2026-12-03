@@ -41,7 +41,7 @@ const lerp=(a:number,b:number,k:number)=>a+(b-a)*k;
 type LegSpec={hipX:number,ik?:{ankle:V3,pole:V3},fk?:{thigh:V3,shin:V3},toe:V3};
 type PostureSpec={offset:V3,lean:number,legs:[LegSpec,LegSpec],seat:boolean};
 export type Leg={hip:V3,knee:V3,ankle:V3,toe:V3};
-export type BodyPose={offset:V3,lean:number,legs:[Leg,Leg],seat:boolean,stairs?:{ground:number,u:number}};
+export type BodyPose={offset:V3,lean:number,legs:[Leg,Leg],seat:boolean,stairs?:{ground:number,z:number,u:number}};
 
 const FOOT_FLAT:V3=[0,-.12,.10];
 const sitLeg=(sign:number):LegSpec=>({hipX:sign*.22,ik:{ankle:[sign*.24,ANKLE_Y,.40+SEAT_BACK],pole:[0,1,1]},toe:FOOT_FLAT});
@@ -266,16 +266,25 @@ export const STAIR={rise:.2,tread:.32,back:.25};
 export function stairStep(p:BodyPose,t:number,period=1.1):BodyPose{
  const c=2*t/period,n=Math.floor(c),u=c-n,{rise:R,tread:T,back:B}=STAIR;
  const e=(x:number)=>{const k=Math.min(1,Math.max(0,x));return k*k*(3-2*k);};
+ // swing: the foot first rises (hip/knee flexion, toe clearance over the approaching riser), then travels forward
  const legs=p.legs.map((leg,i)=>{
   const G=leg.ankle[1],z0=leg.ankle[2],stance=(n+i)%2===0;
-  const ankle:V3=stance?[leg.ankle[0],G+R*(1-u),z0+T*(1-u-B)]:[leg.ankle[0],G+R*e(u/.7)+.10*Math.sin(Math.PI*u),z0+T*(e(u)-B)];
+  const ankle:V3=stance?[leg.ankle[0],G+R*(1-u),z0+T*(1-u-B)]:[leg.ankle[0],G+R*e(u/.4)+.12*Math.sin(Math.PI*u),z0+T*(e((u-.2)/.8)-B)];
   const dy=ankle[1]-leg.hip[1],dz=ankle[2]-leg.hip[2],L=Math.min(THIGH+SHIN-1e-3,Math.hypot(dy,dz));
   const a=(THIGH*THIGH-SHIN*SHIN+L*L)/(2*L),h=Math.sqrt(Math.max(0,THIGH*THIGH-a*a)),uy=dy/L,uz=dz/L;
   // knee bends forward (+z): perpendicular of the hip→ankle direction in the sagittal plane
   const knee:V3=[(leg.hip[0]+ankle[0])/2,leg.hip[1]+uy*a+uz*h,leg.hip[2]+uz*a-uy*h];
-  return {hip:leg.hip,knee,ankle,toe:add(ankle,FOOT_FLAT)};
+  // the foot keeps its resting (flat) pitch so the sole lies on the tread, not toes-down through it
+  return {hip:leg.hip,knee,ankle,toe:add(ankle,sub(leg.toe,leg.ankle))};
  }) as [Leg,Leg];
- return {...p,lean:p.lean+.2,legs,stairs:{ground:p.legs[0].ankle[1],u}};
+ // ground/z: resting ankle, the fixed reference of the staircase (the animated ankles move with the steps)
+ return {...p,lean:p.lean+.2,legs,stairs:{ground:p.legs[0].ankle[1],z:p.legs[0].ankle[2],u}};
+}
+/** Steps drawn under stairStep for a rig scaled by K about the hip (K=1 cartoon proportions): tread top above the floor,
+ *  tread centre z and depth. Step j=1 carries the stance foot: the shoe toe ends at its riser and the heel overhangs the nosing. */
+export const TREAD_AHEAD=.16;
+export function stairTreads(s:{z:number,u:number},hipZ:number,K:number):{j:number,top:number,z:number,depth:number}[]{
+ return [-2,-1,0,1,2,3,4,5,6].map(j=>({j,top:K*STAIR.rise*(j-s.u),z:hipZ+K*(s.z+STAIR.tread*(j-s.u-STAIR.back)-hipZ)+TREAD_AHEAD,depth:K*STAIR.tread})).filter(q=>q.top>.005);
 }
 /** Climbing in place: alternating step-ups (hip ~70° and knee bent, shin vertical) with a forward lean.
  *  Stairs are not drawn; the motion alone reads as climbing. Pure function of time (deterministic). */

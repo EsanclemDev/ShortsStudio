@@ -4,7 +4,7 @@ import {useCurrentFrame,useVideoConfig} from 'remotion';
 import {Quaternion,Vector3} from 'three';
 import type {entityProps} from '../director/schemas/EntitySchema';
 import {armTarget,solveArm,type V3} from './ArticulatedPose';
-import {PIVOT,SEAT_TOP,LIE_HEIGHT,BENCH_TOP,STRETCH_POSTURES,CALF_WALL_Z,stretchHands,type Posture,type BodyPose,headCenterY,landmark,lerp3,localToUpper,upperToLocal,resolvePosture,climbStep,stairStep,STAIR,seatPose,touchPlan,defaultPostureDuration,applyStartle,startleEnvelope} from './BodyPosture';
+import {PIVOT,SEAT_TOP,LIE_HEIGHT,BENCH_TOP,STRETCH_POSTURES,CALF_WALL_Z,stretchHands,type Posture,type BodyPose,headCenterY,landmark,lerp3,localToUpper,upperToLocal,resolvePosture,climbStep,stairStep,stairTreads,seatPose,touchPlan,defaultPostureDuration,applyStartle,startleEnvelope} from './BodyPosture';
 import {cycleTime,gaitParams,locomotionState,shotCadence,type LocomotionState,type LocomotionSpec} from './Locomotion';
 import {liftFrame,BAR_HALF,PLATE_X,PLATE_RADIUS,BENCH,type LiftFrame} from './LiftExercise';
 import {bodyLook,shadeColor as shade,REALISTIC_LEG_SCALE,type BodyLook} from './Appearance';
@@ -444,11 +444,10 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
   {loco&&locomotion&&locomotion.ground!==false&&locomotion.travel!=='forward'&&<GaitGround shift={loco.groundShift} opacity={opacity}/>}
   <group position={[sideX,bounce+legLift,loco?.travel??0]}>
   {loco&&<GaitGuides loco={loco} hipLine={!!locomotion?.guides?.hipLine} contact={!!locomotion?.guides?.contact} opacity={opacity}/>}
-  {stairs&&K!==1&&(()=>{const hip=rigPose.legs[0].hip,z0=rigPose.legs[0].ankle[2],rise=K*STAIR.rise,floor=-(bounce+legLift);
+  {stairs&&K!==1&&(()=>{const floor=-(bounce+legLift);
    // step j: top at floor+rise·(j−u); its tread is centred under the foot that stands on it (a little ahead, toward the toe)
    // solid flight: each step is a block from the floor up to its tread, so the stairs read as one staircase (not floating boxes)
-   return [-2,-1,0,1,2,3,4,5,6].map(j=>{const top=rise*(j-stairs.u);if(top<=.005)return null;const zc=hip[2]+K*(z0+STAIR.tread*(j-stairs.u-STAIR.back)-hip[2])+.1;
-    return <mesh key={j} position={[0,floor+top/2,zc]} receiveShadow castShadow><boxGeometry args={[1.6,top,K*STAIR.tread+.002]}/>{mat(j%2?'#a7b0ba':'#9aa3ad')}</mesh>;});})()}
+   return stairTreads(stairs,rigPose.legs[0].hip[2],K).map(q=><mesh key={q.j} position={[0,floor+q.top/2,q.z]} receiveShadow castShadow><boxGeometry args={[1.6,q.top,q.depth+.002]}/>{mat(q.j%2?'#a7b0ba':'#9aa3ad')}</mesh>);})()}
   {stool&&(()=>{const top=K===1?SEAT_TOP:realisticSeatTop(stool,K,look);return <group position={[(stool.legs[0].hip[0]+stool.legs[1].hip[0])/2,K===1?0:-legLift,stool.offset[2]]}>
    <mesh position={[0,top-.05,0]}><cylinderGeometry args={[.36,.34,.10,32]}/>{mat(seatColor)}</mesh>
    <mesh position={[0,(top-.10)/2,0]}><cylinderGeometry args={[.06,.07,top-.10,16]}/>{mat('#3f4756')}</mesh>
