@@ -72,12 +72,15 @@ type HandProps = {
   /** Línea limpia (sin halo blanco ni cera) con el tono de piel del personaje. */
   clean?: boolean;
   skin?: string;
+  /** Desplazamiento de la luz del cel en coordenadas de la mano (Character lo calcula para que la luz venga siempre de arriba-izquierda en pantalla). */
+  light?: [number, number];
 };
 
 export const Hand: React.FC<HandProps> = ({
   gesture,
   clean = false,
   skin = "#ffba80",
+  light = [-8, -6],
 }) => {
   const shape = HAND_SHAPES[gesture];
   const clip = `hand${useId().replace(/[^\w-]/g, "")}`;
@@ -91,7 +94,7 @@ export const Hand: React.FC<HandProps> = ({
         <g clipPath={`url(#${clip})`}>
           <path d={shape} fill={skin} />
           <path d={shape} fill={SHADE} opacity={0.3} />
-          <path d={shape} fill={skin} transform="translate(-8 -6)" />
+          <path d={shape} fill={skin} transform={`translate(${light[0]} ${light[1]})`} />
         </g>
         <path d={shape} fill="none" stroke="#111111" strokeWidth={7} />
       </> : <>

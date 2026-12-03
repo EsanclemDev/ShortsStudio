@@ -100,6 +100,14 @@ export const handDepth = (swing: number, flex: number) => {
   const sin = (d: number) => Math.sin((d * Math.PI) / 180);
   return 1 + (80 * sin(swing) + 70 * sin(swing + flex)) / 450;
 };
+/** Giro de la mano point (grados, pantalla; 0 = índice arriba): el índice sigue al antebrazo con la muñeca extendida hacia arriba hasta WRIST_MAX,
+ *  así el CTA con el brazo en alto sigue señalando arriba; si el antebrazo apunta a cámara (escorzo, foreCos→0) vuelve al índice vertical. */
+const WRIST_MAX = 60;
+export const pointWrist = (side: number, forearmRotation: number, foreY: number, foreCos = 1) => {
+  const a = (forearmRotation * Math.PI) / 180, fx = -side * 30;
+  const deg = (Math.atan2(fx * Math.cos(a) - foreY * Math.sin(a), -(fx * Math.sin(a) + foreY * Math.cos(a))) * 180) / Math.PI;
+  return Math.min(1, Math.abs(foreCos)) * (deg - Math.sign(deg) * Math.min(Math.abs(deg), WRIST_MAX));
+};
 export const Character: React.FC<CharacterProps> = ({
   appearance = {},
   dumbbells = false,
@@ -470,10 +478,15 @@ gestureBlend = CHARACTER_DEFAULTS.gestureBlend,
               ))}
             </g>
           )}
-          <g transform={`scale(${side * depth} ${depth})`}>
-            {hands.length === 1 ? <Hand gesture={gesture} clean={clean} skin={skin} />
-              : hands.map(([g, o]) => <g key={g} opacity={o}><Hand gesture={g} clean={clean} skin={skin} /></g>)}
-          </g>
+          {hands.map(([g, o]) => {
+            const r = g === "point" ? pointWrist(side, armAngle + elbowAngle, foreY, fore(swing + (side === -1 ? leftElbowFlex : rightElbowFlex))) : 0;
+            const c = Math.cos((r * Math.PI) / 180), s = Math.sin((r * Math.PI) / 180);
+            // Luz del cel fija en pantalla (arriba-izquierda): deshace el giro de la muñeca y el espejo de la mano izquierda.
+            const light: [number, number] = [side * (-8 * c - 6 * s), 8 * s - 6 * c];
+            return <g key={g} opacity={hands.length === 1 ? undefined : o} transform={`${r ? `rotate(${r}) ` : ""}scale(${side * depth} ${depth})`}>
+              <Hand gesture={g} clean={clean} skin={skin} light={light} />
+            </g>;
+          })}
         </g>
       </g>
     </g>

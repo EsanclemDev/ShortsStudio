@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {Character} from '../../src/engine/characters/Character';
+import {Character,pointWrist} from '../../src/engine/characters/Character';
 import {squashStretch} from '../../src/engine/characters/SquashStretch';
 import {getCharacterPose,bounce} from '../../src/engine/animations/characterAnimations';
 import {HAND_SHAPES,POINT_THUMB} from '../../src/engine/characters/Hand';
@@ -51,4 +51,18 @@ const twoHands=svg({rightHand:'point',leftHand:'point'});
 const clips=[...twoHands.matchAll(/<clipPath id="(hand[^"]*)"/g)].map(m=>m[1]);
 assert.ok(clips.length===2&&new Set(clips).size===2,'mano clean con cel y clip único por mano');
 assert.ok(renderToStaticMarkup(React.createElement(Character,{rightHand:'point'})).includes('url(#crayon)'),'point sticker conserva la cera');
+// Luz del cel de las manos fija en pantalla (arriba-izquierda): la izquierda se dibuja espejada (scale(-1)), así que su desplazamiento local va en x opuesta.
+const lights=(m:string)=>[...m.matchAll(/clip-path="url\(#hand[^"]*\)">(?:<path[^>]*><\/path>){2}<path[^>]*transform="translate\(([-\d.e]+) ([-\d.e]+)\)"/g)].map(x=>[+x[1],+x[2]]);
+assert.deepEqual(lights(svg({})),[[8,-6],[-8,-6]],'luz de ambas manos desde el mismo lado del mundo');
+// Índice point: sigue al antebrazo (muñeca ≤ 60°) en vez de quedar siempre vertical; el CTA (brazo en alto) sigue señalando hacia arriba.
+const cta=getCharacterPose('point',1) as {rightArm:number;rightElbow:number};
+const fa=(cta.rightArm+cta.rightElbow)*Math.PI/180,fwd=Math.atan2(-30*Math.cos(fa)-70*Math.sin(fa),-(-30*Math.sin(fa)+70*Math.cos(fa)))*180/Math.PI;
+const r=pointWrist(1,cta.rightArm+cta.rightElbow,70);
+assert.ok(Math.abs(fwd-r)<=60+1e-9&&Math.abs(r)>20,`índice ${r.toFixed(1)}° vs antebrazo ${fwd.toFixed(1)}°`);
+assert.ok(Math.abs(r)<90,'CTA: el índice sigue por encima de la horizontal');
+assert.equal(pointWrist(-1,-(cta.rightArm+cta.rightElbow),70),-r,'simétrico en la mano izquierda');
+assert.equal(pointWrist(1,cta.rightArm+cta.rightElbow,70,0),0,'antebrazo hacia cámara (escorzo total): índice vertical');
+const ctaSvg=svg({rightArm:cta.rightArm,rightElbow:cta.rightElbow,rightHand:'point'});
+assert.ok(ctaSvg.includes(`rotate(${r}) scale(1 1)`),'la mano point se gira con el antebrazo');
+assert.ok(lights(ctaSvg).every(([x,y],i)=>i===0||Math.abs(x*Math.cos(r*Math.PI/180)-y*Math.sin(r*Math.PI/180)+8)<1e-6),'la luz de la mano girada sigue arriba-izquierda');
 console.log('clean-2d-smoke OK');
