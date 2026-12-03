@@ -1,0 +1,28 @@
+101 · Aire de mirada en perfil con facing animado y cartoon (src/engine/camera/ProfileFraming.ts)
+
+Props: props-perfil-animado.json (3 escenas de 2,5 s, primer plano a 9:16)
+ 1 giro-realista   facing animado 0 → 1,3 rad (easeInOut, 0–2,4 s), cámara [0,2.45,1.45] → [0,2.42,0]
+ 2 perfil-cartoon  facing fijo 1,2, realism cartoon, cámara [0,2.55,1.9] → [0,2.52,0]
+ 3 frontal-control facing 0 (control: debe quedar idéntico)
+Captura: node tools/ai/visual-check.mjs props-perfil-animado.json <dir>  (frames 360x640, escala 1/3)
+Medida: en la franja de la cabeza (15–40 % de la altura), primer píxel distinto del fondo (>45 RGB) desde cada borde.
+"aire delante" = píxeles entre el borde de la cara (lado al que mira) y el borde derecho del frame.
+
+frame              antes: borde cara / izq / ancho / aire   después: borde cara / izq / ancho / aire
+001-1 (f0,  0°)    297 (82,5 %) / 62 / 235 / 62            297 (82,5 %) / 62 / 235 / 62    idéntico (frontal)
+001-3 (f37)        290 (80,6 %) / 66 / 224 / 69            286 (79,4 %) / 62 / 224 / 73    entra la rampa
+001-4 (f55)        294 (81,7 %) / 63 / 231 / 65            235 (65,3 %) /  5 / 230 / 124   perfil: cara a 2/3
+001-5 (f74)        297 (82,5 %) / 62 / 235 / 62            233 (64,7 %) /  2 / 231 / 126   = perfil fijo
+002-3 (cartoon)    242 (67,2 %) /  9 / 233 / 117           241 (66,9 %) /  8 / 233 / 118   ya aplicaba (radio .55 → .555)
+003-1…5 (frontal)  bytes idénticos antes/después (cmp)
+
+Antes, con facing animado la regla no se aplicaba: la cara quedaba pegada al borde al que mira (aire 62 px de 360).
+Después sigue al facing fotograma a fotograma: +64 px de aire (≈ 18 % del ancho), igual que un perfil fijo.
+Continuidad (smoke): sin suavizado temporal el salto máximo era 0,031 u/frame (30 % del desplazamiento en un frame);
+con rampa de facing 0,8→0,9 rad + gaussiana temporal σ = 0,15 s: 0,0079 u/frame (7,8 %), monótono, sin pop.
+Cartoon: la cara pasa de x norm. 0,97–0,99 a 0,39 (realista: 0,58–0,71 → 0,23–0,28).
+
+Nota: el plano del ejemplo es muy cerrado (cabeza = 65 % del ancho); el aire delante se gana a costa de la nuca, que toca el borde
+izquierdo (izq 62 → 2–5 px). Es el comportamiento ya aceptado del perfil fijo (100-perfil-barbilla), no nuevo de esta tarea.
+
+PNG: antes-contact-sheet.png, despues-contact-sheet.png, giro-f55-f74-antes-despues.png (f55 antes | f55 después | f74 antes | f74 después).
