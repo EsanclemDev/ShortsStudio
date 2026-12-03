@@ -1,5 +1,6 @@
 'use strict';
-// build.mjs → compose(): con bucle (G3) el CTA (G4) se funde y no aparece en el último frame, para que empalme con el frame 0, y sigue legible ≥ 1,5 s.
+// build.mjs → compose(): con bucle (G3) el CTA (G4) se funde y no aparece en el último frame, para que empalme con el frame 0, y sigue legible ≥ 1,5 s;
+// el hookText reaparece mientras sale el CTA.
 const test = require('node:test'), assert = require('node:assert'), path = require('node:path'), { pathToFileURL } = require('node:url');
 const load = () => import(pathToFileURL(path.join(__dirname, '../tools/claude-studio/build.mjs')).href);
 
@@ -22,10 +23,15 @@ for (const estilo of ['3d', '2d']) {
     const [k1, k0] = tr.keyframes, last = (n - 1) / v.fps, t0 = from / v.fps;   // claves relativas al inicio de la entidad
     assert.ok(k0.value === 0 && t0 + k0.time <= last + 1e-6 && k0.time <= (cta.end ?? sc.end - sc.start) - t0 + 1e-6, `opacidad 0 en el último frame (${t0 + k0.time} > ${last})`);
     assert.ok(k1.value === 1 && k1.time >= 1.5, `CTA a opacidad completa ${k1.time.toFixed(2)} s`);
+    // el hookText del frame 0 vuelve a la vez que sale el CTA (HookTextOverlay: de loopIn al último frame)
+    const h = v.hookText, ctaOut = sc.start + t0 + k1.time;
+    assert.ok(Math.abs(h.loopIn - ctaOut) < 1.5 / v.fps, `hookText vuelve en ${h.loopIn} (CTA sale en ${ctaOut})`);
+    assert.ok(h.loopIn > h.end && h.loopIn < v.duration - 1 / v.fps, 'tras el hook inicial y antes del último frame');
   });
 
   test(`G4 ${estilo}: sin bucle (loop:false) el CTA llega hasta el final`, async () => {
     const v = await run(script({ estilo, loop: false })), sc = v.scenes.at(-1), cta = sc.entities.find(e => e.id === 'cta');
     assert.strictEqual(cta.end, undefined); assert.ok(!cta.tracks?.some(t => t.property === 'opacity'));
+    assert.strictEqual(v.hookText.loopIn, undefined);
   });
 }

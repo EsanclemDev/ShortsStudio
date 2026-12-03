@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
+const { groupSubtitleWords } = await import('../../src/engine/subtitles/subtitleGroups.ts');   // misma agrupación que SubtitleEngine
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const { captions } = require(path.join(ROOT, 'desktop/audio.cjs'));
 const { place, BOUNDS } = require(path.join(ROOT, 'desktop/cartoon-organ-placement.cjs'));
@@ -152,12 +153,10 @@ export function bandLift(poses, y, band, min = 0) {   // min: −Infinity tambi�
 // Borde superior de los subtítulos verticales (fracción del alto): `bottom` px sobre el borde y hasta dos líneas de 64 px con su caja.
 // shortcut: dos líneas estimadas a 1,25·fontSize; si cambia SubtitleEngine (fontSize, wordsPerGroup), recalcular.
 export const subTop = (L, lines = 2) => (L.size[1] - L.subtitles.bottom - lines * 1.25 * 64) / L.size[1];
-// Líneas de subtítulos verticales en pantalla entre a y b (s, absolutos): grupos de 3 palabras o fin de frase, como createSubtitleGroups; 2 si alguno no cabe en una.
+// Líneas de subtítulos verticales en pantalla entre a y b (s, absolutos): grupos de 3 palabras o fin de frase, con groupSubtitleWords (compartida con SubtitleEngine); 2 si alguno no cabe en una.
 // shortcut: ancho a 0,72·64 px por carácter (Arial 900 en mayúsculas) + 18 px entre palabras + 36 de la caja clave, en 880 px (SubtitleStyles); si cambia SubtitleEngine, recalcular.
 export function captionLines(words, a, b) {
-  const gs = []; let g = [];
-  for (const w of words) { const text = w.text.replace(/\[[^\]]*\]/g, '').trim(); if (!text) continue; g.push({ ...w, text }); if (g.length >= 3 || /[.!?]$/.test(text)) { gs.push(g); g = []; } }
-  if (g.length) gs.push(g);
+  const gs = groupSubtitleWords(words);
   return gs.some(g => g[0].startMs / 1000 < b && g.at(-1).endMs / 1000 > a && g.reduce((n, w) => n + w.text.length * 0.72 * 64, 18 * (g.length - 1) + 36) > 880) ? 2 : 1;
 }
 const back = ([p, l], s) => { const f = l.map((n, k) => n - p[k]), nf = Math.hypot(...f); return p.map((n, k) => n - f[k] / nf * s); };
@@ -549,7 +548,8 @@ export function compose(script, words, audioBase) {
     keepGestures(scene, long ? 16 / 9 : 9 / 16);   // la mano que señala o saluda nunca queda cortada: aleja la cámara lo mínimo
     return scene;
   });
-  if (!long && script.loop !== false && scenes.length > 1) loopBack(scenes[0], scenes.at(-1));   // G3 (sólo vertical; loop:false lo quita)
+  const loop = !long && script.loop !== false && scenes.length > 1;
+  if (loop) loopBack(scenes[0], scenes.at(-1));   // G3 (sólo vertical; loop:false lo quita)
   const video = {
     schemaVersion: 1, id: 'claude-' + script.slug, title: script.title, fps: FPS, width: long ? 1920 : 1080, height: long ? 1080 : 1920, duration,
     audio: { voice: { src: audioBase + '/voice.mp3', volume: 1, startFrame: 0 }, music: { src: 'audio/music/curiosity.wav', volume: 0.08, startFrame: 0, loop: true },
@@ -557,7 +557,8 @@ export function compose(script, words, audioBase) {
         ...script.beats.filter(b => b.sfx).map(b => { const w = words.find(x => tokens(x.text)[0] === tokens(b.sfx.word)[0]); return w && { src: 'audio/sfx/' + b.sfx.src, volume: 0.5, startFrame: Math.round(w.startMs / 1000 * FPS) }; }).filter(Boolean)] },
     subtitles: { src: audioBase + '/captions.json', wordsPerGroup: 3, fontSize: long ? 56 : 64, bottom: L.subtitles.bottom, color: '#FFFFFF', activeColor: '#FBBF24', position: 'bottom', emphasis: 'box', keywords: script.keywords ?? [] },
     ...(script.narrador === 'off' ? {} : { lipsync: audioBase + '/lipsync.json' }),
-    hookText: { text: script.hook, start: 0, end: hookEnd, color: '#FBBF24' },
+    // G3: con bucle, el hookText vuelve en los mismos 0,3 s en que sale el CTA y el último frame acaba como el frame 0
+    hookText: { text: script.hook, start: 0, end: hookEnd, color: '#FBBF24', ...(loop && scenes.at(-1).end - 0.3 > hookEnd ? { loopIn: T(scenes.at(-1).end - 0.3) } : {}) },
     // sin seriesHeader: la franja superior (~0–220 px) la tapan los títulos «Reels»/«Shorts» de las apps
     scenes,
   };
