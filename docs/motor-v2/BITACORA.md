@@ -969,3 +969,16 @@
 1. G9 resuelto: la cara realista ya no se ve partida (una sola malla de cráneo y mandíbula) y el cuello y el pelo no tienen dientes de sierra.
 2. 3D: el nervio conserva el azul y los impulsos cian en look cinematic; el corazón se apoya en el diafragma con el estómago debajo.
 3. Procesos: el hook largo se detecta antes de pagar la voz y las publicaciones parciales dicen el comando exacto para reintentar.
+
+## Iteración 52 — 2026-12-03 (15:09–15:35)
+
+- Fuera de franja; sin renders del director activos. LOCK escrito al empezar. Tres subagentes en paralelo con archivos disjuntos y sin comandos git de escritura (regla de la iteración 51 respetada).
+- **[A] Corazón que respira con el diafragma** (`3a1a142`, smoke `heart-breath-follow-smoke`). `breathPhase(t)` se comparte desde `AnatomyAnimations.ts`; prop nueva `breathDrop` en `anatomy`, multiplicada por la escala viva (compatible con `aside` y `wowPulse`); `followBreath(entities)` en `cartoon-organ-placement.cjs` la fija en `compose()` cuando hay diafragma con `breathing` (constante 0,396 medida con la geometría). Hueco ápice–cúpula máximo en el ciclo: 0,084 → 0,012 u (0,0155 con wow ×1,3). `capturas/92-corazon-respira/`. Atajo: el corazón asume mismo inicio y velocidad 1 que el diafragma (así lo genera build.mjs); la prop no está en el catálogo de la IA de escritorio.
+- **[G9] Cuello esculpido** (`26f5319`, `body-seam-smoke` ampliado). El anillo bajo la mandíbula venía de normales distintas (8,4°) entre el cilindro estrechado y su esfera de remate. Sólo en realista, el cuello es un `LatheGeometry` de reloj de arena (smoothstep, pendiente cero en los extremos, casquetes incluidos, memoizado): normales coincidentes 8,4° → 0°, giro entre anillos ≤ 9°. Cartoon idéntico byte a byte (20 PNG). `capturas/93-cuello-esculpido/`. Queda la intersección cuello–mandíbula, que se lee como borde natural (algo más en contrapicado).
+- **[C] Publicación manual y props obsoletos** (`2af4dbe`, test `studio-mark-published.test.cjs`). `run.mjs mark-published <id> --platform … --url https://…` añade a `manual-publications.json` (nunca toca ledgers), valida host y que la plataforma no esté ya publicada; `reconcile` lo lee y `publish` salta esas plataformas (evita un `resume` duplicado en IG). `direction` guarda `props.meta.json` con el SHA-256 del guion y rehace props si cambió (sin voz en caché se detiene sin gastar). Fichas heredadas sin meta no se rehacen la primera vez. Ahorra el arreglo manual de la ficha atascada en `seo`.
+- Verificación: tools/check.mjs 70/70 (incluye tsc), check-desktop 588/588, QA objetiva escaleras 36/40 igual que antes (hook tardío conocido); captura de QA 8,6 s.
+
+**Resumen:**
+1. 3D: el corazón ya no flota al inspirar; sigue al diafragma (hueco 0,084 → 0,012 u).
+2. G9: el cuello realista es una sola superficie sin anillo bajo la mandíbula; el cartoon no cambia.
+3. Procesos: las publicaciones hechas a mano se registran con un comando y los props se rehacen solos si cambia el guion.

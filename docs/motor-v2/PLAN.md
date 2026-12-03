@@ -335,3 +335,13 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [G9] Línea suave restante en la unión cilindro-esfera del cuello: valorar un cuello esculpido (lathe) unido a la cabeza.
   - [C] Recalibrar `hook-estimate` con más locuciones (falso positivo «ruge la tripa»).
   - [C] Registrar en el ledger una publicación de Instagram hecha a mano (hoy queda `upload_failed`) y que `direction` reconstruya props.json cuando el guion cambió.
+
+### Estado tras la iteración 52 (2026-12-03 15:35)
+- Hecho: corazón que sigue `breathing`; cuello realista esculpido; `mark-published` y props rehechos por huella de guion.
+- Siguientes:
+  - [A] Añadir `breathDrop` (o la regla `followBreath`) al catálogo de la IA (`CapabilityCatalog`/`engine-capabilities.cjs`) o aplicarla en el normalizador para que el director de escritorio también la use.
+  - [A] Revisar en cinematic etiquetas 3D, flechas, `GlowEffect` y `ShockwaveEffect` tras la inversa de ACES.
+  - [A] Intestinos a y 0,94 y estómago bajo la cúpula estrecha: comprobar con pantalón y en 2D.
+  - [G9] Intersección cuello–mandíbula en contrapicado: valorar un faldón del cuello que gire con la cabeza.
+  - [C] Probar con un build real (sin voz nueva) que `props.meta.json` se escribe tras `direction`.
+  - [C] Recalibrar `hook-estimate` con más locuciones.
