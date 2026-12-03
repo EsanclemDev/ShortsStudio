@@ -43,4 +43,6 @@ Cada `beat` lleva:
 - `figure?`: `{ value: "≤8 caracteres", unit?: "≤14", label?: "≤40", tone: good|bad|neutral, at: "palabra donde aparece" }`.
 - `sfx?`: `{ word, src: whoosh|pop|impact|heartbeat|water|success|warning|click .wav }`.
 
+Planos (los decide `compose()`, no el guion): dos beats seguidos nunca repiten plano casi idéntico (|Δdistancia| < 15 %, |Δazimut| < 20°, |Δelevación| < 8°, en el corte o al inicio); si coinciden, el segundo pasa a 3/4 (~26°) hacia el otro lado, a americano con ligera elevación o a medio corto (2D: sólo tamaño). En `walk|run|climb` con órgano, el plano entero con los pies dura al menos 1,6 s antes del acercamiento, así que da a ese beat ≥ 3,7 s de texto si quieres paso y órgano.
+
 Duración total: 20–30 s de locución, entre 55 y 80 palabras (G3, 2026-12-02: más retención y más repeticiones). La pregunta del hook debe acabar antes de 1,5 s: primera frase-pregunta de ≤ ~6 palabras cortas (≈ 16 letras; «¿Por qué te da hipo?» sí, «¿Qué le pasa a tu corazón al subir escaleras?» no). Se comprueba por texto antes de generar la voz (`tools/studio/hook-estimate.cjs`, ≈0,075 s/letra en preguntas, 0,09 en afirmaciones) y la QA lo mide después con los tiempos reales (G8a). Cierra con una frase que enlace con la primera (bucle): quien vuelve a empezar debe sentir que el vídeo continúa.

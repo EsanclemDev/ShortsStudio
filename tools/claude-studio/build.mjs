@@ -278,6 +278,24 @@ const shot = (from, to, lookAt, d) => {
   return { mode: 'static', position: from, lookAt, tracks: [{ property: 'position', keyframes: kf }] };
 };
 
+// Variedad de planos: firma de una pose relativa al sujeto (distancia, azimut respecto a su facing, elevación). Dos beats seguidos con la misma
+// firma (|Δd| < 15 %, |Δaz| < 20°, |Δel| < 8°) se leen como el mismo plano (director, pump-biceps: «planos medios muy parecidos entre beats»).
+export const shotSig = (p, l, facing = 0) => { const d = p.map((v, k) => v - l[k]); return { dist: Math.hypot(...d), az: Math.atan2(d[0], d[2]) - facing, el: Math.atan2(d[1], Math.hypot(d[0], d[2])) }; };
+export const sameShot = (a, b) => Math.abs(a.dist - b.dist) < 0.15 * Math.max(a.dist, b.dist) && Math.abs(a.az - b.az) < 20 * Math.PI / 180 && Math.abs(a.el - b.el) < 8 * Math.PI / 180;
+const orbit = (p, c, a) => [c[0] + (p[0] - c[0]) * Math.cos(a) + (p[2] - c[2]) * Math.sin(a), p[1], c[2] - (p[0] - c[0]) * Math.sin(a) + (p[2] - c[2]) * Math.cos(a)];   // gira p alrededor del eje vertical de c
+// desplazamiento con órgano: el plano entero (pies incluidos) dura al menos FULL_HOLD s antes del acercamiento (con 0,43 s el paso no se leía: perder-grasa-bascula, beat 4)
+export const FULL_HOLD = 1.6;
+const VARY_AZ = 0.45, VARY_BACK = 1.3, VARY_UP = 0.45, VARY_CLOSE = 0.75;   // 3/4 (~26°), americano (×1,3 de distancia, cámara 0,45 más alta: ligera elevación) o medio corto (×0,75)
+// Plano (de, a, mirada) que no repite el del beat anterior (firmas de su inicio y su fin): el propuesto, el 3/4 hacia el lado contrario al anterior (o hacia el mismo)
+// el americano con ligera elevación o el medio corto. En 2D (un plano) sólo cambia el tamaño.
+// orbitOnly (desplazamiento): sólo el giro, que mantiene los pies donde estaban; flat sin giro.
+const varyShot = ([from, to, look], prev, flat, orbitOnly = false) => {
+  if (!prev) return [from, to, look];
+  const s = prev.at(-1).az > 0 ? -1 : 1, pull = p => look.map((c, k) => c + (p[k] - c) * VARY_BACK + (k === 1 ? VARY_UP : 0)), near = p => look.map((c, k) => c + (p[k] - c) * VARY_CLOSE);
+  const cands = [[from, to], ...(flat ? [] : [s, -s].map(a => [orbit(from, look, a * VARY_AZ), orbit(to, look, a * VARY_AZ)])), ...(orbitOnly ? [] : [[pull(from), pull(to)], [near(from), near(to)]])];
+  return [...(cands.find(([f]) => !prev.some(q => sameShot(shotSig(f, look), q))) ?? cands.at(-1)), look];
+};
+
 // G2: la escena 1 arranca ya en el plano cerrado del órgano (sin plano general previo) y sigue con el acercamiento lento final.
 const closeStart = (cam, d) => {
   const pos = cam.tracks.find(t => t.property === 'position').keyframes, look = cam.tracks.find(t => t.property === 'lookAt')?.keyframes;
@@ -393,6 +411,7 @@ export function compose(script, words, audioBase) {
   const long = script.format === 'long', flat = script.estilo === '2d';   // flat: muñeco 2D (cartoon2d) con los mismos planos   // vídeo horizontal 16:9 para YouTube (no Short)
   const fmt = CHANNEL.formats[long ? 'long' : 'short'], L = studio.layout(fmt.aspect, fmt.platforms);   // zonas seguras de las plataformas destino (studio/safe-zones.json)
   const duration = Math.ceil((words.at(-1).endMs / 1000 + 0.8) * FPS) / FPS;
+  let prevSig = null;   // firmas (inicio, fin) del plano del beat anterior: variedad de planos
   const scenes = script.beats.map((beat, i) => {
     let b = beat;
     const start = i === 0 ? 0 : times[i].start - 0.1;
@@ -470,7 +489,9 @@ export function compose(script, words, audioBase) {
       const center = rotY(mx.map((n, k) => pl.position[k] + (n + mn[k]) / 2 * pl.scale)).map((v, k) => v + (flat ? (k === 1 ? -FLAT_DY : 0) : (k === 1 ? ORGAN_DY : k === 0 ? ORGAN_DX : 0)));
       if (facing) for (const e of entities) if (e.type === 'anatomy') Object.assign(e.props, { position: rotY(e.props.position), rotation: [0, facing, 0] });   // sobre el torso girado
       const w = words.find(x => x.startMs / 1000 >= start && x.startMs / 1000 < end && ORGAN_WORD[o]?.test(tokens(x.text)[0] ?? ''));
-      const wide = [side * 0.22, 2.5 + dy, 5.4], wideLook = [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], fig = wow && entities.find(e => e.type === 'figureCallout'), at = fig ? fig.start : w ? w.startMs / 1000 - start : d * 0.3, topFrac = Math.max(ctaBand, b.figure ? (flat && !long ? figureBand(L, b.figure.label) : 0.27) : 0.12), top2D = b.figure && !long ? FACE_2D.hairTop : FACE_2D.top;   // 2D con cifra: el pelo queda bajo la caja y su rótulo
+      const wide = [side * 0.22, 2.5 + dy, 5.4], wideLook = [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], fig = wow && entities.find(e => e.type === 'figureCallout'), at = Math.max(!flat && moving && !first ? FULL_HOLD : 0, fig ? fig.start : w ? w.startMs / 1000 - start : d * 0.3), topFrac = Math.max(ctaBand, b.figure ? (flat && !long ? figureBand(L, b.figure.label) : 0.27) : 0.12), top2D = b.figure && !long ? FACE_2D.hairTop : FACE_2D.top;   // 2D con cifra: el pelo queda bajo la caja y su rótulo
+      // variedad: si el plano de partida repite el del beat anterior, abre en 3/4 hacia el otro lado (organPush cierra casi de frente igual)
+      if (!flat && !first && prevSig?.some(q => sameShot(shotSig(wide, wideLook, facing), q))) wide.splice(0, 3, ...orbit(wide, wideLook, (prevSig.at(-1).az > 0 ? -1 : 1) * VARY_AZ));
       if (flat && !long && b.figure) { const k = bandLift([[wide, wideLook]], FACE_2D.hairTop, topFrac); wide[1] += k; wideLook[1] += k; }   // también el plano de partida
       if (hookOn) { const k = bandLift([[wide, wideLook]], hookY(), hookBand(script.hook)); wide[1] += k; wideLook[1] += k; }   // plano de partida bajo el hookText
       if (flat && !long && script.organLayout !== 'center') {   // por defecto en 2D vertical (organLayout: 'center' lo desactiva): órgano ≥ 18 % del alto en 27/32 escenas medidas frente a 2/32 en el pecho
@@ -525,13 +546,15 @@ export function compose(script, words, audioBase) {
         // (como hookFit en 2D); si el órgano se nombra más tarde (> 2,2 s; antes, el plano entero dura hasta el acercamiento y no hay dos movimientos seguidos), vuelve en 0,6 s al plano pecho-cabeza de partida y el acercamiento sigue igual.
         if (!flat && moving && !first) {
           // franja de arriba: sólo la de lo que ya está en pantalla mientras dura el plano entero (hasta que la cámara llega al plano siguiente); una cifra que llega después no lo encoge
-          const k1 = camera.tracks[0].keyframes[1].time, t1 = T(Math.min(1, k1)), until = k1 > t1 + 1.2 ? T(t1 + 0.6) : camera.tracks[0].keyframes[2]?.time ?? d;
+          const k1 = camera.tracks[0].keyframes[1].time, t1 = T(Math.min(FULL_HOLD, k1)), until = k1 > t1 + 1.2 ? T(t1 + 0.6) : camera.tracks[0].keyframes[2]?.time ?? d;
           const shown = id => (entities.find(e => e.id === id)?.start ?? Infinity) < until, band = Math.max(0.12, hookOn ? hookBand(script.hook) : 0, shown('figure') || shown('cta') ? topFrac : 0);
           // abajo, igual: los pies sobre las líneas de subtítulos que se ven en ese tramo (una línea deja ~4 % más de alto), con 24 px de aire: medido, sin él la suela roza la caja de la palabra clave
           const { s, k } = hookFit([[wide, wideLook]], hookY(), [[0, rise - LIFT, 0]], band, subTop(L, captionLines(words, start, start + until)) - 24 / L.size[1]), p = back([wide, wideLook], s);
           const full = { position: [p[0], p[1] + k, p[2]], lookAt: wideLook.map((v, j) => j === 1 ? v + k : v) };
+          // variedad: girar alrededor del eje vertical de la mirada (pasa por los pies) no cambia el encuadre vertical, pies incluidos
+          full.position = varyShot([full.position, full.position, full.lookAt], prevSig && prevSig.map(q => ({ ...q, az: q.az + facing })), false, true)[0];
           camera.tracks = camera.tracks.map(t => {
-            const kf = t.keyframes, a = full[t.property], tf = T(Math.min(1, kf[1].time));   // kf[1]: inicio del acercamiento (t0)
+            const kf = t.keyframes, a = full[t.property], tf = T(Math.min(FULL_HOLD, kf[1].time));   // kf[1]: inicio del acercamiento (t0)
             return { ...t, keyframes: kf[1].time > tf + 1.2 ? [{ time: 0, value: a }, { time: tf, value: a, easing: 'linear' }, { time: T(tf + 0.6), value: kf[0].value, easing: 'easeInOut' }, ...kf.slice(1)] : [{ time: 0, value: a }, { ...kf[1], value: a }, ...kf.slice(2)] };
           });
           Object.assign(camera, full);
@@ -548,9 +571,9 @@ export function compose(script, words, audioBase) {
       if (first) camera = closeStart(camera, d);   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
     } else if (moving) {
       camera = action === 'climb' ? shot([side * 0.5, 1.7 + dy, 10.2], [side * 0.3, 1.65 + dy, 9.4], [0, (flat ? 2.15 : 1.25) + dy + top, 0], d)   // subir: cuerpo entero y peldaños bajo los pies
-        : shot([side, 1.75 + dy, 7.6], [side * 0.6, 1.7 + dy, 6.9], [0, 1.6 + dy + top, 0], d);   // plano general: la acción de piernas se ve entera, pies incluidos
+        : shot(...varyShot([[side, 1.75 + dy, 7.6], [side * 0.6, 1.7 + dy, 6.9], [0, 1.6 + dy + top, 0]], prevSig && prevSig.map(q => ({ ...q, az: q.az + facing })), flat, true), d);   // plano general: la acción de piernas se ve entera, pies incluidos
     } else {
-      camera = shot([side, 2.55 + dy, 6.3], [side * 0.6, 2.5 + dy, 5.3], [0, (i === 0 ? 2.55 : 2.3) + dy + top, 0], d);   // plano medio cintura-cabeza con acercamiento
+      camera = shot(...varyShot([[side, 2.55 + dy, 6.3], [side * 0.6, 2.5 + dy, 5.3], [0, (i === 0 ? 2.55 : 2.3) + dy + top, 0]], prevSig, flat), d);   // plano medio cintura-cabeza con acercamiento (sin repetir el del beat anterior)
     }
     if (first && !b.organ) camera.tracks[0].keyframes[1].easing = 'easeOut';   // G2: la cámara ya se desplaza en el primer frame (easeInOut arranca parado)
     if (hookOn && !b.organ) {   // sin órgano: las poses visibles con el hook (hasta la primera que llega a su final) quedan bajo su borde
@@ -577,7 +600,7 @@ export function compose(script, words, audioBase) {
     const organsNow = entities.filter(x => x.type === 'anatomy'), groupTop = wowC && Math.max(...organsNow.map(e => e.props.position[1] + BOUNDS[e.props.type][1][1] * e.props.scale));
     if (wowC) for (const e of organsNow) {
       const c = [wowC[0], groupTop, wowC[2]], p = e.props.position, s = e.props.scale, [bmn, bmx] = BOUNDS[e.props.type];
-      const a = T(Math.max(0, wowT - e.start)), z = T(Math.min(d, wowT + 0.9) - e.start), b = T(Math.min(d, wowT + 2.2) - e.start), still = v => [{ time: 0, value: v }, ...(a > 0 ? [{ time: a, value: v, easing: 'linear' }] : []), { time: z, value: v, easing: 'easeInOut' }];
+      const a = T(Math.max(0, wowT - e.start)), z = T(Math.max(a + ORGAN_FADE, Math.min(d, wowT + 0.9) - e.start)),   /* órgano que entra al acabar el acercamiento (desplazamiento): crece mientras aparece, sin claves en el mismo instante */ b = T(Math.min(d, wowT + 2.2) - e.start), still = v => [{ time: 0, value: v }, ...(a > 0 ? [{ time: a, value: v, easing: 'linear' }] : []), { time: z, value: v, easing: 'easeInOut' }];
       const peak = p.map((v, k) => c[k] + (v - c[k]) * WOW + (k === 2 ? (bmx[2] - bmn[2]) * s * (WOW - 1) / 2 : 0));
       e.tracks = [{ property: 'position', keyframes: wowPulse(still(p), peak, b) }, { property: 'scale', keyframes: wowPulse(still(s), s * WOW, b) }, ...(e.tracks ?? []).filter(t => t.property === 'opacity')];
     }
@@ -585,6 +608,9 @@ export function compose(script, words, audioBase) {
       accent: ACCENT[i % ACCENT.length], environment: 'studio', camera,
       transition: { type: 'cut', durationInFrames: 1 }, entities };
     keepGestures(scene, long ? 16 / 9 : 9 / 16);   // la mano que señala o saluda nunca queda cortada: aleja la cámara lo mínimo
+    // con el hookText, el plano del órgano o el entero (desplazamiento) cambian de tamaño según la franja: el beat siguiente no varía según el hook
+    // (organ-push-framing: «la escena sin hook no cambia con el hook»). shortcut: ese beat no se compara; usar la firma sin hook si vuelve a repetirse.
+    prevSig = hookOn && (b.organ || moving) ? null : [0, d].map(t => shotSig(...['position', 'lookAt'].map(p => sampleKeys(camKeys(scene.camera, p), t)), facing));
     return scene;
   });
   const loop = !long && script.loop !== false && scenes.length > 1;
