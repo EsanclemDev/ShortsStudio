@@ -29,3 +29,16 @@ test('guiones publicados: coinciden con la medida real de G8a', () => {
     assert.ok(Math.abs(h.estimate - end) <= 1.0, `${slug}: estimado ${h.estimate} vs real ${end}`);
   }
 });
+
+// Recalibración 2026-12-03: 12 locuciones reales (tools/claude-studio/out/*/props.json → subtitles.words): hook = hasta el cierre de la 1.ª pregunta o 2.ª frase (como hookTiming).
+const MEDIDAS = [['Dices que correr 30 minutos no sirve de mucho.', 3.2], ['¿La caminata japonesa de TikTok funciona?', 2.8], ['¿Qué le pasa a tu corazón al subir escaleras?', 2.4],
+  ['Crees que beber poco no pasa nada.', 2.08], ['Medio TikTok hace el reto 25-7-2 del StairMaster, y casi todos acaban sin aire.', 6.08], ['Te da flato al correr.', 1.56],
+  ['¿Te queda el pantalón suelto y la báscula no baja?', 2.76], ['¿Por qué te da hipo de repente?', 1.92], ['¿Por qué te ruge la tripa?', 1.36],
+  ['¿Tres batidos al día para crecer?', 1.84], ['¿Tu brazo se ve enorme tras entrenar?', 2.32], ['Crees que la sentadilla es solo de piernas.', 2.44]];
+test('12 locuciones reales: ningún hook real > 1,5 s pasa; tripa (1,36 s) deja de ser falso positivo', () => {
+  for (const [text, real] of MEDIDAS) {
+    const h = estimateHook(text);
+    assert.strictEqual(h.ok, real <= 1.5, text);
+    assert.ok(h.estimate - real <= 1 && real - h.estimate <= 0.3, `${text}: estimado ${h.estimate} vs real ${real}`);
+  }
+});

@@ -14,3 +14,8 @@ test('acciones de build.mjs ⊂ EntitySchema, y documentadas en engine-capabilit
     assert.ok(guiones.includes(word), `${word} no aparece en GUIONES.md`);
   }
 });
+
+test('breathDrop de anatomy está en el esquema, el tipo y el catálogo de la IA', () => {
+  assert.match(R('src/engine/director/schemas/EntitySchema.ts'), /breathDrop/);
+  assert.match(R('desktop/engine-capabilities.cjs'), /breathDrop/);
+});
