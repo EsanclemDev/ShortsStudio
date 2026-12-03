@@ -53,6 +53,22 @@ test('2D: tampoco se repite (sólo cambia el tamaño: sin giro)', async () => {
   assert.strictEqual(same.length, 0);
 });
 
+test('16:9: las escenas seguidas con órgano no empiezan en el mismo plano (3D y 2D)', async () => {
+  const m = await load(), beats = [
+    { text: 'Caminar rápido cambia tu cuerpo entero.', action: 'point' },
+    { text: 'Tu corazón late más fuerte con cada paso.', action: 'explain', organ: 'heart' },
+    { text: 'Tus pulmones toman más aire al subir el ritmo.', action: 'point', organ: 'lungs' },
+    { text: 'Y tu estómago trabaja mejor después de comer.', action: 'flex', organ: 'stomach' },
+    { text: 'Tu corazón descansa luego más tranquilo.', action: 'surprised', organ: 'heart' },
+    { text: 'Pruébalo mañana mismo.', action: 'point' },
+  ];
+  for (const estilo of ['3d', '2d']) {
+    const s = { slug: 't', title: 't', format: 'long', estilo, beats }, S = m.compose(s, wordsOf(beats), 'audio/t').scenes, sig = (sc, t) => m.shotSig(...pose(sc, t), facing(sc));
+    const same = S.slice(1).flatMap((sc, n) => [S[n].end - S[n].start, 0].filter(t => m.sameShot(sig(S[n], t), sig(sc, 0))).map(t => `${n + 1}→${n + 2} (${t ? 'corte' : 'inicio'})`));
+    assert.deepStrictEqual(same, [], estilo);
+  }
+});
+
 test('3D walk sin órgano: los pies (y la coronilla) quedan dentro del encuadre con margen durante todo el beat', async () => {
   const m = await load(), sc = m.compose(script, wordsOf(script.beats), 'audio/test').scenes[4], d = sc.end - sc.start;
   for (let k = 0; k <= 20; k++) {

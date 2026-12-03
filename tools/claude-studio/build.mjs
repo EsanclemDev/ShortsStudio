@@ -491,8 +491,9 @@ export function compose(script, words, audioBase) {
       if (facing) for (const e of entities) if (e.type === 'anatomy') Object.assign(e.props, { position: rotY(e.props.position), rotation: [0, facing, 0] });   // sobre el torso girado
       const w = words.find(x => x.startMs / 1000 >= start && x.startMs / 1000 < end && ORGAN_WORD[o]?.test(tokens(x.text)[0] ?? ''));
       const wide = [side * 0.22, 2.5 + dy, 5.4], wideLook = [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], fig = wow && entities.find(e => e.type === 'figureCallout'), at = Math.max(!flat && moving && !first ? FULL_HOLD : 0, fig ? fig.start : w ? w.startMs / 1000 - start : d * 0.3), topFrac = Math.max(ctaBand, b.figure ? (flat && !long ? figureBand(L, b.figure.label) : 0.27) : 0.12), top2D = b.figure && !long ? FACE_2D.hairTop : FACE_2D.top;   // 2D con cifra: el pelo queda bajo la caja y su rótulo
-      // variedad: si el plano de partida repite el del beat anterior, abre en 3/4 hacia el otro lado (organPush cierra casi de frente igual)
-      if (!flat && !first && prevSig?.some(q => sameShot(shotSig(wide, wideLook, facing), q))) wide.splice(0, 3, ...orbit(wide, wideLook, (prevSig.at(-1).az > 0 ? -1 : 1) * VARY_AZ));
+      // variedad: si el plano de partida repite el del beat anterior, abre en 3/4 hacia el otro lado (organPush cierra casi de frente igual); en 2D (sin giro) cambia el tamaño.
+      // Los retoques posteriores del plano de partida (16:9, LIFT) son traslaciones y no cambian la firma; hookFit del 2D vertical (aleja) sí: queda sin comparar tras él.
+      if (!first && prevSig) wide.splice(0, 3, ...varyShot([wide, wide, wideLook], prevSig.map(q => ({ ...q, az: q.az + facing })), flat)[0]);
       if (flat && !long && b.figure) { const k = bandLift([[wide, wideLook]], FACE_2D.hairTop, topFrac); wide[1] += k; wideLook[1] += k; }   // también el plano de partida
       if (hookOn) { const k = bandLift([[wide, wideLook]], hookY(), hookBand(script.hook)); wide[1] += k; wideLook[1] += k; }   // plano de partida bajo el hookText
       if (flat && !long && script.organLayout !== 'center') {   // por defecto en 2D vertical (organLayout: 'center' lo desactiva): órgano ≥ 18 % del alto en 27/32 escenas medidas frente a 2/32 en el pecho
