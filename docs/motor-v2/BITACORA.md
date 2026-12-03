@@ -679,3 +679,17 @@
 1. Procesos: el runner ya no deja fichas desalineadas tras recuperar una publicación fuera de él.
 2. 3D: el plano entero al caminar enseña al personaje ~45 % más grande.
 3. Actuación: los cortes con personaje continuo empalman el gesto (corte en acción).
+
+## Iteración 39 — 2026-12-03 (01:09–01:20)
+
+- Sin renders activos; LOCK escrito y borrado. Tres subagentes en paralelo (dos sobre build.mjs en zonas disjuntas).
+- **[G3] El hookText vuelve al cerrar el bucle** (`1fb4c06`): `hookText.loopIn` (opcional en VideoSchema; HookTextOverlay entra con el mismo easeInOut que la salida del CTA y acaba a escala 1,08 como en el frame 0). compose() lo pone sólo con bucle, en los últimos 0,3 s. SSIM frame 0 / último: hipo 3D 0,892 → 0,972; caminata 2D 0,731 → 0,853 (queda el brazo que señala y los subtítulos del frame 0). Frame 0 idéntico. QA 40/40 antes y después. Test `studio-compose-loop-cta.test.cjs`. Capturas en `capturas/64-hook-bucle/`.
+- **[C] Agrupación de subtítulos compartida** (mismo commit): `src/engine/subtitles/subtitleGroups.ts` (`groupSubtitleWords`), usada por SubtitleParser y por `captionLines` en build.mjs (import del .ts con type stripping de Node). Las constantes de ancho siguen en build.mjs (atajo anotado). Test `subtitle-groups.test.cjs` contra la implementación anterior en todos los captions en caché.
+- **[A] Braceo en el corte en acción** (`c116d8d`, CartoonCharacter3D.tsx): `blendRig` mezcla hombro, mano y flexión del codo de las dos poses resueltas y vuelve a resolver el IK (longitudes conservadas); sirve para el braceo de Locomotion. Se quita la condición `realistic`: el cartoon también funde piernas, tronco y cabeza dentro de la ventana; fuera, rig bit a bit idéntico (972 rigs contra HEAD, aspecto por defecto intacto). Tirón de brazos walk/run → talk/explain: realista 0,36/0,46 → 0,11–0,16; cartoon 0,63–1,04 → 0,16–0,18. `action-blend-smoke` pasa de «cartoon sin cambios» a «cartoon se funde» (cambio de comportamiento buscado, no relajación). Caso nuevo en `locomotion-smoke`.
+- Verificación: tsc OK; check-desktop 531/531; tools/check.mjs 61/61; QA objetiva hipo recompuesto con el braceo: sale 0 (40/40), captura 25 frames en 23 s.
+- Riesgos: a mitad del fundido final se ven hook y CTA a ~50 %; walk → point sigue con pico 0,25–0,50 dentro de la ventana (velocidad propia del gesto) y un giro de codo realista a mitad; en cartoon la mezcla actúa también en cambios de acción dentro de una escena; build.mjs avisa `MODULE_TYPELESS_PACKAGE_JSON` al importar el .ts (Node ≥ 22.18).
+
+**Resumen:**
+1. Crecimiento: el bucle vertical cierra casi exacto también con el hook (SSIM 0,97 en 3D).
+2. Actuación: sin tirón de brazos al pasar de caminar/correr a hablar, en realista y en cartoon.
+3. Procesos: una sola fuente para agrupar subtítulos.

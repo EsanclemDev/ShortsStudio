@@ -203,3 +203,13 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [C] Sustituir `captionLines` por una función compartida con SubtitleEngine (hoy es una copia).
   - [G3] hookText/subtítulos del frame 0 frente al último (SSIM 0,93).
   - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
+
+### Estado tras la iteración 39 (2026-12-03 01:20)
+- Hecho: hookText en el cierre del bucle; agrupación de subtítulos compartida; braceo y cuerpo cartoon en la mezcla de acción.
+- Siguientes:
+  - [G3] Bucle 2D (SSIM 0,85): el brazo que señala en el último frame; empalmar la pose de cierre con la del frame 0.
+  - [G3] Mirar el frame intermedio del cruce hook/CTA (ambos a ~50 %).
+  - [A] `locomotion` explícita en planos previos: arrastrar su reloj.
+  - [A] walk → point: ventana de mezcla algo mayor para gestos de gran recorrido de mano (medir con locomotion-smoke).
+  - [C] Silenciar el aviso `MODULE_TYPELESS_PACKAGE_JSON` de build.mjs sin cambiar el `type` del package.json raíz (p. ej. renombrar el módulo compartido a .mts).
+  - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
