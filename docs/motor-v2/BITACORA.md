@@ -693,3 +693,18 @@
 1. Crecimiento: el bucle vertical cierra casi exacto también con el hook (SSIM 0,97 en 3D).
 2. Actuación: sin tirón de brazos al pasar de caminar/correr a hablar, en realista y en cartoon.
 3. Procesos: una sola fuente para agrupar subtítulos.
+
+## Iteración 40 — 2026-12-03 (02:09–02:40)
+
+- Sin renders activos; LOCK escrito y borrado. Tres subagentes en paralelo sobre archivos disjuntos.
+- **[A] Fase de una `locomotion` explícita arrastrada al corte** (`ffebd11`, Continuity.ts + CartoonCharacter3D.tsx): `shotGait` devuelve la `locomotion` del plano previo y `characterClock` la propaga; el plano siguiente parte de la fase final de ese reloj (cadencia, `start`, `slowMotion`). Salto de rodillas/tobillos en el corte (paso normal 0,10–0,12): walk 0,212 → 0,075; run con slowMotion 0,264 → 0,080; jog → run 0,490 → 0,148. Caso nuevo en `locomotion-smoke`.
+- **[G3] Bucle 2D** (`0f642ca`): el personaje `cartoon2d` (Character3D.tsx) acepta `actionFrom/actionBlend` (antes los ignoraba: saltaba entre acciones) y `restPhase`; `loopBack()` permite recuperar walk/run en 2D y pone `restPhase` a cualquier personaje. SSIM frame 0 / último (remotion still, resolución completa), caminata 2D: 0,898 → 0,971; franja del cuerpo 0,833 → 0,950. El CTA sigue pleno 2,1 s señalando. QA 40/40 antes y después. Test nuevo «G3+G4 2d» en `studio-compose-loop-cta.test.cjs` (falla con HEAD); `studio-compose-hook.test.cjs` exigía «el 2D no lleva restPhase» y ahora exige lo mismo que el 3D (cambio buscado). Capturas en `capturas/65-bucle-2d/`. (El 0,853 de la iteración 39 se midió de otra forma; la base comparable es 0,898.)
+- **[C] Render** (sin cambios): vídeo completo de escaleras (1076 frames) ≈ 63 s, de ellos 52 s Remotion y 11 s ffmpeg. `--concurrency` 2/4/6/8 dentro del ruido (12 CPU). `-preset veryfast` ahorraría 4,5 s (−8 % total, SSIM 0,997, perfil High): por debajo del umbral del 15 %, no se toca el encode que usa Instagram.
+- **[C]** build.mjs silencia sólo el aviso `MODULE_TYPELESS_PACKAGE_JSON` al importar el .ts compartido.
+- Verificación: tsc OK (10 s); check-desktop en verde; tools/check.mjs 61/61.
+- Riesgos: todo vídeo 2D con varias acciones funde ahora los cambios en 0,35 s (antes saltaba); la forma de la mano y el objeto cambian a mitad del fundido; `mixPose` interpola campos ausentes desde 0 (atajo anotado) y no tiene smoke propio; jog → run queda en 0,148 (cambio de forma de zancada sin mezcla).
+
+**Resumen:**
+1. Crecimiento: el bucle 2D cierra casi como el 3D (SSIM 0,97).
+2. Motor: sin salto de piernas al cortar desde una locomoción explícita; el 2D ya funde acciones.
+3. Procesos: el render está dominado por Remotion (52 de 63 s); el encode no compensa tocarlo.

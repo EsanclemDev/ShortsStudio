@@ -213,3 +213,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] walk → point: ventana de mezcla algo mayor para gestos de gran recorrido de mano (medir con locomotion-smoke).
   - [C] Silenciar el aviso `MODULE_TYPELESS_PACKAGE_JSON` de build.mjs sin cambiar el `type` del package.json raíz (p. ej. renombrar el módulo compartido a .mts).
   - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
+
+### Estado tras la iteración 40 (2026-12-03 02:40)
+- Hecho: `locomotion` explícita arrastra su fase; bucle 2D con mezcla de acciones y `restPhase`; medida de render; aviso de Node silenciado.
+- Siguientes:
+  - [B] Smoke de `mixPose` 2D (campos ausentes, objeto en mano) y forma de mano interpolada en el fundido (señalar → puño).
+  - [C] Render: el 82 % es Remotion; medir tiempo por frame por escena (3D con órganos vs 2D) para ver qué escena encarece y si bajar muestras/sombras en planos lejanos.
+  - [G3] Subtítulos del frame 0 frente al último (lo que queda del SSIM 2D/3D).
+  - [A] walk → point: ventana de mezcla algo mayor para gestos de gran recorrido de mano.
+  - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
