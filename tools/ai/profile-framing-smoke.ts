@@ -59,5 +59,16 @@ for(const [name,s] of [['dolly 2→0.4 size',dolly],['actor walks in',walker]] a
 // Static ramp: partial between 0.6 and 0.8 sizes, none beyond.
 const mid=lead(scene(1.2,[0,2.45,.7*S],[0,2.42,0]));assert.ok(mid>0&&mid<fullStatic,'partial lead inside the fade band');
 assert.equal(profileLead(scene(1.2,[0,2.45,.8*S],[0,2.42,0])),null);
+// Hard cut inside the camera track (step easing): the looking room cuts with the camera, never leaks across the cut.
+const cut=scene(1.2,[0,2.45,2*S],[0,2.42,0]);cut.camera.tracks=[{property:'position',keyframes:[{time:0,value:[0,2.45,2*S]},{time:1.25,value:[0,2.45,.4*S],easing:'step'}]}];
+{const m=Array.from({length:76},(_,i)=>lead(cut,i/30)),k=Math.round(1.25*30),leak=Math.max(...m.slice(0,k)),short=fullStatic-Math.min(...m.slice(k));
+ console.log(`step cut at frame ${k}: lead before cut max ${leak.toFixed(4)}, shortfall after cut ${short.toFixed(4)}, jump at cut ${(m[k]-m[k-1]).toFixed(4)} (full ${fullStatic.toFixed(4)})`);
+ assert.equal(leak,0,'wide shot before the cut keeps the authored camera');assert.ok(short<1e-9,'closeup after the cut opens on the full lead');}
+// locomotion travel:'forward' moves the actor's root: a runner leaving a static closeup loses the looking room as it leaves.
+const runner=scene(1.2,[0,2.45,1.45],[0,2.42,0],{props:{visualStyle:'cartoon3d',facing:1.2,size:3.4,position:[0,0,0],appearance:realistic,locomotion:{gait:'run',travel:'forward'}}});
+{const {m,step}=walkLead(runner);console.log(`runner travel forward: lead ${m[0].toFixed(3)} → ${m[75].toFixed(3)}, max step/frame ${step.toFixed(4)}`);
+ assert.ok(Math.abs(m[0]-lead(scene(1.2,[0,2.45,1.45],[0,2.42,0])))<.02,'starts on the closeup lead');assert.equal(m[75],0,'runner far from the camera: no lead');
+ for(let i=1;i<m.length;i++)assert.ok(m[i]<=m[i-1]+1e-12,'monotonic while leaving');
+ const inPlace=scene(1.2,[0,2.45,1.45],[0,2.42,0],{props:{...runner.entities[0].props,locomotion:{gait:'run'}}});assert.equal(lead(inPlace,2.4),lead(scene(1.2,[0,2.45,1.45],[0,2.42,0])),'treadmill keeps the lead');}
 const s0=scene(0,[0,2.45,1.45],[0,2.42,0]);assert.equal(profileCamera(s0),s0.camera);
 console.log('profile-framing-smoke OK');
