@@ -389,3 +389,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] Contorno o rim de separación del órgano 2D delantero si en otra producción se pierde la silueta (rosa sobre rosa).
   - [C] `--dry` en run.mjs no escribe `props.meta.json`: decidir si debe y cubrirlo.
   - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.
+
+### Estado tras la iteración 58 (2026-12-03 22:30)
+- Hecho: variedad de planos entre beats y walk legible; aire de mirada con cámara/actor animados; `--dry` cubierto por test.
+- Siguientes:
+  - [B] Medir la variedad de planos en 16:9 (long) y en `climb`; revisar frame a frame los gestos de mano en planos 3/4 (`keepGestures`).
+  - [B] Beat que sigue a un hook con órgano o desplazamiento: comparar con la firma sin hook en vez de saltarlo (`shortcut` en `compose()`).
+  - [A] Aire de mirada: respetar cortes `step` en la pista de cámara y muestrear `locomotion travel:'forward'`.
+  - [A] Contorno del órgano 2D delantero si en otra producción se pierde la silueta.
+  - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.
