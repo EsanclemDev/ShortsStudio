@@ -79,8 +79,9 @@ function enlarge(key, pl, f) {
 
 // Personaje 2D (Character3D, SVG viewBox -120,-50,840,1100): órganos dentro del pecho dibujado, por delante del plano. Mismo cálculo que placeOrgan (src/engine/anatomy/AnatomicalPlacement.ts), ampliado a todos los órganos del torso.
 // estómago bajo la cúpula izquierda del diafragma (dentro de su ancho, sin asomar por encima): capturas/95-visceras-cupula
+// orden de profundidad (z delantero = grosor·escala + .05, todos apoyan atrás en el mismo plano): cúpula > estómago > intestinos; lo fija desktop/flat-organ-order.test.cjs
 const FLAT = { brain: ['head', .5, .40, .80, .65], lungs: ['torso', .5, .40, .62, .30], heart: ['torso', .55, .32, .26, .26], diaphragm: ['torso', .5, .52, .80, .10], stomach: ['torso', .59, .68, .36, .22], kidneys: ['torso', .5, .66, .70, .22], intestines: ['torso', .5, .82, .70, .30] };
-function placeFlat(key) {
+export function placeFlat(key) {
   const [region, u, v, fw, fh] = FLAT[key], r = region === 'head' ? { x: 140, y: 75, w: 320, h: 290 } : { x: 200, y: 340, w: 200, h: 220 };
   const unit = SIZE / 1100, [mn, mx] = BOUNDS[key], dim = mx.map((n, i) => n - mn[i]), c = mx.map((n, i) => (n + mn[i]) / 2);
   const scale = 1.6 * Math.min(r.w * unit * fw / dim[0], r.h * unit * fh / dim[1]);   // 1,6: la región calibrada es menor que la camiseta dibujada   // 2,2: la región calibrada es más pequeña que la camiseta visible

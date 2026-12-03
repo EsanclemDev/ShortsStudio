@@ -1,0 +1,4 @@
+{"nota":"2D placeFlat, escena de estudio, 360x640, 5 renders (cuerpo, cada órgano solo, los tres); % de píxeles de cada órgano solo (umbral 60) que cambian al añadir los otros dos; frame 0 %",
+ "actual_sin_cambios":{"cupula":2.2,"estomago_tapado_por_cupula_esofago":10.6,"intestinos_tapados_por_estomago":22.8},
+ "descartado_colon_delante_estomago":{"cupula":2.3,"estomago":57.7,"intestinos":6.5},
+ "descartado_adelantar_intestinos_por_rinones":{"cupula":2.4,"estomago":24.4,"intestinos":17.6}}
