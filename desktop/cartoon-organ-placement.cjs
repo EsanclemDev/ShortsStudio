@@ -33,4 +33,12 @@ function repair(video){
  }
  return changes;
 }
-module.exports={place,repair,KEYS,BOUNDS};
+// Drop of the dome under the heart apex at full inspiration, in diaphragm-local units (Diaphragm3D activity + "breathing" pose; measured in tools/ai/heart-breath-follow-smoke.ts).
+const DIAPHRAGM_BREATH_DROP=.396;
+/** Heart resting on a breathing diaphragm descends with its central tendon: sets heart breathDrop (heart-local units, same phase). Mutates entities. */
+function followBreath(entities){
+ const d=entities.find(e=>e.type==='anatomy'&&e.props?.type==='diaphragm'&&e.props.animation==='breathing'),h=entities.find(e=>e.type==='anatomy'&&e.props?.type==='heart');
+ if(d&&h)h.props.breathDrop=r4(DIAPHRAGM_BREATH_DROP*(d.props.scale??1)/(h.props.scale??1));
+ return entities;
+}
+module.exports={place,repair,followBreath,KEYS,BOUNDS,DIAPHRAGM_BREATH_DROP};

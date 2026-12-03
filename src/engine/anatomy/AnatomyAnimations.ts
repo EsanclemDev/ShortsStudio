@@ -9,6 +9,9 @@ export type OrganPose = {
   activity: number;
 };
 
+/** Inspiration phase 0→1→0 of the "breathing" animation (4 s cycle at speed 1); organs that ride on the diaphragm share it. */
+export const breathPhase = (t: number) => (Math.sin(t * Math.PI * 0.5 - Math.PI / 2) + 1) / 2;
+
 const clamp = (value: number) =>
   Math.max(0, Math.min(1, value));
 
@@ -65,8 +68,7 @@ export const getOrganPose = (
     }
 
     case "breathing": {
-      const breath =
-        (Math.sin(t * Math.PI * 0.5 - Math.PI / 2) + 1) / 2;
+      const breath = breathPhase(t);
 
       return {
         ...pose,

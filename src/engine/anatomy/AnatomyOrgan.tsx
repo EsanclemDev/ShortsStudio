@@ -11,7 +11,7 @@ import { ANATOMY_REGISTRY } from "./AnatomyRegistry";
 
 import { OrganOpacity } from "./AnatomyMaterial";
 
-import { getOrganPose } from "./AnatomyAnimations";
+import { breathPhase, getOrganPose } from "./AnatomyAnimations";
 
 import { PeripheralNerve3D } from "./models/PeripheralNerve3D";
 
@@ -28,6 +28,7 @@ export const AnatomyOrgan: React.FC<AnatomyConfig> = ({
   color,
   startFrame = 0,
   nerve,
+  breathDrop = 0,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -63,7 +64,8 @@ export const AnatomyOrgan: React.FC<AnatomyConfig> = ({
     <group
       position={[
         position[0],
-        position[1] + pose.offsetY,
+        // shortcut: phase at speed 1 from this organ's own start; assumes the diaphragm shares start and default speed (build.mjs does)
+        position[1] + pose.offsetY - breathDrop * scale * breathPhase(time),
         position[2],
       ]}
       rotation={[

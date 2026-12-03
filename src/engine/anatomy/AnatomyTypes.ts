@@ -44,4 +44,6 @@ export type AnatomyConfig = {
   duration?: number;
   color?: string;
   startFrame?: number;
+  /** Local-unit drop at full inspiration, following breathPhase: an organ resting on a breathing diaphragm (heart) descends with it. */
+  breathDrop?: number;
 };

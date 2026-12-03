@@ -14,7 +14,7 @@ process.emitWarning = (w, o, ...r) => (o?.code ?? r[0]) === 'MODULE_TYPELESS_PAC
 const { groupSubtitleWords } = await import('../../src/engine/subtitles/subtitleGroups.ts').finally(() => { process.emitWarning = emitWarning; });   // misma agrupación que SubtitleEngine
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const { captions } = require(path.join(ROOT, 'desktop/audio.cjs'));
-const { place, BOUNDS } = require(path.join(ROOT, 'desktop/cartoon-organ-placement.cjs'));
+const { place, BOUNDS, followBreath } = require(path.join(ROOT, 'desktop/cartoon-organ-placement.cjs'));
 const { VOICE_MATEO } = require(path.join(ROOT, 'desktop/channels.cjs'));
 const studio = require(path.join(ROOT, 'tools/studio/studio.cjs'));
 const { estimateHook } = require(path.join(ROOT, 'tools/studio/hook-estimate.cjs'));
@@ -461,6 +461,7 @@ export function compose(script, words, audioBase) {
       const organs = [b.organ].flat();
       organs.forEach((o, k) => entities.push({ id: 'organ-' + o, type: 'anatomy', start: first ? 0 : Math.min(0.3, d / 4),
         props: { type: o, animation: (k === organs.length - 1 && b.organAnimation) || ANIM[o] || 'float', ...(flat ? placeFlat(o) : o === 'brain' ? brainFront() : enlarge(o, place(o, [0, 0, 0], SIZE), GROW[o] ?? 1.5)) } }));
+      followBreath(entities);   // el corazón baja con el centro tendinoso si el diafragma respira (escalas de reposo: aside y wowPulse escalan ambos igual)
       // primer plano del órgano sobre el torso; el sujeto queda en la mitad superior, libre de la franja de subtítulos
       // el protagonista es el último órgano; centro y alto en coordenadas de cámara (antes de LIFT/FLAT_DY, que se suman a la cámara después)
       const o = organs.at(-1), pl = entities.at(-1).props, [mn, mx] = BOUNDS[o];
