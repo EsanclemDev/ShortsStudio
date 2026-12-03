@@ -3,7 +3,7 @@ import type {ShotBefore} from '../director/timeline/Continuity';
 /**
  * Frames an entity stays in the CURRENT scene, counted from its appear frame (useEntityAppearFrame): the shot length.
  * A character continuous across scenes shares one Sequence for its whole span, so the Sequence duration is not the shot.
- * `before`: frames and visible gait (walk/run at its last frame, if any) of each EARLIER scene of that continuous span, in order (undefined/empty = the span starts here), so
+ * `before`: frames and visible gait (implicit walk/run or explicit locomotion at its last frame, if any) of each EARLIER scene of that continuous span, in order (undefined/empty = the span starts here), so
  * cyclic acting (the gait phase) is integrated across cuts instead of restarting at every scene.
  * Undefined = not provided (the character falls back to the rest of its Sequence).
  */

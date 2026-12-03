@@ -135,6 +135,20 @@ for(const [A,B] of [['run','walk'],['walk','run']] as const){
  for(let f=1;f<249;f++){const j=jump(legs(f-1),legs(f));if(f>=cut&&f<=cut+win)atCut=Math.max(atCut,j);else step=Math.max(step,j);}
  console.log(`  corte ${A} → ${B}: salto máx (rodillas/tobillos) ${atCut.toFixed(3)} (paso normal máx ${step.toFixed(3)})`);
  assert.ok(atCut<=step,`${A} → ${B}: salto en el corte ${atCut.toFixed(3)} > paso normal ${step.toFixed(3)}`);}
+// Explicit locomotion in an earlier shot carries its own phase (its cadence, start and slow motion) into the next shot's
+// implicit gait, so the legs do not jump at the cut (before: the explicit clock was ignored and the next shot restarted at 0).
+for(const [loco,B] of [[{gait:'walk',cadence:118},'walk'],[{gait:'run',cadence:168,slowMotion:[{start:1,end:1.6,timeScale:.5}]},'run'],[{gait:'jog'},'run']] as const){
+ const v=validateVideo({schemaVersion:1,id:'l',title:'l',fps:FPS,width:1080,height:1920,duration:8.3,scenes:[
+  {id:'a',environment:'studio',start:0,end:3.3,entities:[{id:'p',type:'character',props:{visualStyle:'cartoon3d',action:B,locomotion:{...loco,travel:'inPlace',ground:false},appearance:{realism:'realistic'}}}]},
+  {id:'b',environment:'studio',start:3.3,end:8.3,entities:[{id:'p',type:'character',props:{visualStyle:'cartoon3d',action:B,appearance:{realism:'realistic'}}}]}]}) as unknown as VideoConfig;
+ const legs=(F:number)=>{const s=resolveFrame(v,F),e=continuousEntities(v,s).find(e=>e.id==='p')!,sp=characterSpan(v,s.scene,'p')!;
+  const c=characterClock(F-sp.start,FPS,s.startFrame-sp.start,{},s.durationInFrames,sp.before);
+  return cartoonRig(e.props as Parameters<typeof cartoonRig>[0],c).pose.legs.flatMap(l=>[l.knee,l.ankle]) as V[];};
+ const jump=(x:V[],y:V[])=>Math.max(...x.map((p,k)=>dist(p,y[k])));
+ const cut=99;let step=0;for(let f=1;f<249;f++)if(f!==cut)step=Math.max(step,jump(legs(f-1),legs(f)));
+ const atCut=jump(legs(cut-1),legs(cut));
+ console.log(`  corte locomotion ${loco.gait} → ${B}: salto de pose (rodillas/tobillos) ${atCut.toFixed(3)} (paso normal máx ${step.toFixed(3)})`);
+ assert.ok(atCut<=step*1.5,`locomotion ${loco.gait} → ${B}: salto en el corte ${atCut.toFixed(3)} > 1,5 × paso normal ${step.toFixed(3)}`);}
 // Cut on action: with a hard `cut` the continuous character eases out of the gesture seen at the cut (≤ CUT_ACTION_SECONDS)
 // instead of popping; position/size keep the new framing (no blend), and other transitions (fade…) stay untouched.
 for(const [A,B] of [['talk','explain'],['point','talk'],['think','wave']] as const){
