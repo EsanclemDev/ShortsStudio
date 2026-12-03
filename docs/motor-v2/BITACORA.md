@@ -1072,3 +1072,17 @@
 1. Cámara: el aire de mirada salta con los cortes duros y sigue al personaje cuando avanza corriendo o caminando.
 2. Planos: el beat que sigue al hook ya no repite el plano (vertical 6 → 4 pares repetidos).
 3. Manos: los planos 3/4 no cortan la mano; el único corte, en el acercamiento wow, queda localizado.
+
+## Iteración 60 — 2026-12-04 (00:09–00:40)
+
+- Fuera de franja. Al empezar no había renders del director activos: sólo quedaban procesos huérfanos de chrome-headless de las 05:12 del día 3. LOCK escrito al empezar. Tres subagentes en paralelo con archivos disjuntos.
+- **[B] Variedad de planos de partida en 2D y en 16:9** (`397dfc3`, `build.mjs`, caso nuevo en `studio-shot-variety.test.cjs`). La causa real no eran los retoques de cámara, como anotaba la iteración 59. La comprobación del plano de partida llevaba `!flat`, así que en 2D nunca se hacía. Ahora usa el `varyShot` existente con el ajuste de facing. En 3D prueba un 3/4 alterno; en 2D sólo cambia el tamaño (plano americano o medio corto). Pares de planos casi idénticos en 13 guiones con palabras sintéticas: 16:9 7 → 0, vertical 6 → 4, climb 6 → 4. Medí caminata-japonesa en 16:9 sin voz contra HEAD (`capturas/106-variedad-16-9/`): no corta cabezas y además corrige dos arranques en los que el personaje salía pequeño y con las piernas desvanecidas (escenas 3 y 5), así como el plano final diminuto.
+- **[A] Aire de mirada con el reloj real del rig** (`668bb59`, `ProfileFraming.ts`, `Continuity.ts`, `profile-framing-smoke`). El avance de `locomotion` se calcula ahora con `characterClock` (respeta `startFrame`), y `Continuity` le pasa `video.fps`. Prueba con un corredor con `startFrame` = 2 s: antes perdía el aire de golpe en 1,5–2,4 s (0), ahora mantiene 0,098 hasta que el rig avanza. Con `startFrame` = 0 nada cambia. Riesgo: no replica `appearFrame` ni el estado `carried` de un actor que continúa desde otra escena.
+- **[B] Acercamiento wow con gesto: probado y DESCARTADO.** Se probó acortar el dolly cuando la mano no cabe (`keepGestures` → `shortenApproach`) y luego se revirtió. La causa del `null` es que el plano wow lleva un `lookAt` que viaja hacia el órgano. Pero el modelo de brazos de `spatial.cjs` coloca la mano de `bicepsCurl` en x ≈ ±0,9, con −597 px de corte, cuando en el render real sólo sale entre 25 y 75 px. Con ese modelo, el acercamiento de pump-biceps se quedaba en un 9 % (z final 2,63 → 5,17) y se perdía el momento wow (G7). Primero hay que calibrar la nube de brazos con el render.
+- Verificación: check-desktop en verde (7 s); tools/check.mjs 72/72 (36 s, incluye tsc); QA objetiva de escaleras 36/40 igual que antes (el hook tardío conocido); captura de QA 8 s.
+- Defecto previo visto en la captura (también en HEAD): en 2D, el plano de partida pequeño de algunas escenas con órgano (caminata e2 y e6) desvanece las piernas por debajo de la cintura.
+
+**Resumen:**
+1. Planos: en 2D y en 16:9, las escenas con órgano seguidas ya no empiezan en el mismo plano (16:9: de 7 pares repetidos a 0).
+2. Cámara: el aire de mirada usa el mismo reloj que el rig (`startFrame`, fps).
+3. El acortamiento del acercamiento wow se descarta hasta calibrar el modelo de brazos de `spatial.cjs`.

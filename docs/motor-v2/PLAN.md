@@ -407,3 +407,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] Aire de mirada: reloj de locomoción con `startFrame`/`characterClock` y postura animada.
   - [A] Contorno del órgano 2D delantero si en otra producción se pierde la silueta.
   - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.
+
+### Estado tras la iteración 60 (2026-12-04 00:40)
+- Hecho: variedad de planos de partida en 2D y en 16:9 (7 → 0 pares repetidos en 16:9); aire de mirada con `characterClock` y fps.
+- Siguientes:
+  - [B] En 2D, el plano de partida pequeño desvanece las piernas por debajo de la cintura (caminata 16:9, e2 y e6; ya pasaba en HEAD). Diagnosticar si es niebla, suelo o recorte del personaje plano.
+  - [B] Calibrar la nube de brazos de `spatial.cjs` (`bicepsCurl` y gestos) con el render real. Después, retomar el acortamiento del acercamiento wow cuando `keepGestures` no encuentra plano (diseño probado en la iteración 60 y revertido).
+  - [B] Vertical 2D: comparar después de `hookFit` en la rama `organAside` (ahogo 2→3, caminata 4→5).
+  - [A] Aire de mirada: `appearFrame` y estado `carried` de un actor que continúa desde otra escena.
+  - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.
