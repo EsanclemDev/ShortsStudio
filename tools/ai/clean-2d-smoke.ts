@@ -4,6 +4,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {Character} from '../../src/engine/characters/Character';
 import {squashStretch} from '../../src/engine/characters/SquashStretch';
 import {getCharacterPose,bounce} from '../../src/engine/animations/characterAnimations';
+import {HAND_SHAPES,POINT_THUMB} from '../../src/engine/characters/Hand';
 import {EntitySchema} from '../../src/engine/director/schemas/EntitySchema';
 // Personaje 2D en línea limpia: sin textura de cera ni halo blanco, sombreado en 2 tonos y squash & stretch determinista.
 const sticker=renderToStaticMarkup(React.createElement(Character,{}));
@@ -38,4 +39,16 @@ assert.equal(svg({expression:'surprised',expressionFrom:'neutral',expressionBlen
 // El esquema admite cara explícita en 2D (sólo expression/expressionFrom/expressionBlend; el resto de la actuación sigue exigiendo cartoon3d).
 assert.ok(EntitySchema.safeParse({id:'p',type:'character',props:{visualStyle:'cartoon2d',expression:'confused',expressionFrom:'happy',expressionBlend:.4}}).success,'expression en 2D');
 assert.ok(!EntitySchema.safeParse({id:'p',type:'character',props:{visualStyle:'cartoon2d',facing:1}}).success,'facing sigue exigiendo cartoon3d');
+// Mano point: índice claramente más largo que los nudillos plegados y en el borde del puño (centrado se lee como el dedo corazón); pulgar recogido dentro de la silueta.
+const pts=(d:string)=>[...d.matchAll(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g)].map(m=>[+m[1],+m[2]]);
+const pt=pts(HAND_SHAPES.point),xs=pt.map(p=>p[0]),ys=pt.map(p=>p[1]);
+const [x0,x1,y0,y1]=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
+const tip=pt.find(p=>p[1]===y0)!,knuckles=Math.min(...pt.filter(p=>p[0]>tip[0]+12).map(p=>p[1]));
+assert.ok(knuckles-y0>=(y1-y0)*.4,`índice ${knuckles-y0} px sobre los nudillos (alto ${y1-y0})`);
+assert.ok(tip[0]<x0+(x1-x0)*.4,`índice en el borde, no centrado (x ${tip[0]} en [${x0},${x1}])`);
+assert.ok(pts(POINT_THUMB).every(([x,y])=>x>=x0&&x<=x1&&y>=knuckles&&y<=y1),'pulgar recogido bajo los nudillos');
+const twoHands=svg({rightHand:'point',leftHand:'point'});
+const clips=[...twoHands.matchAll(/<clipPath id="(hand[^"]*)"/g)].map(m=>m[1]);
+assert.ok(clips.length===2&&new Set(clips).size===2,'mano clean con cel y clip único por mano');
+assert.ok(renderToStaticMarkup(React.createElement(Character,{rightHand:'point'})).includes('url(#crayon)'),'point sticker conserva la cera');
 console.log('clean-2d-smoke OK');
