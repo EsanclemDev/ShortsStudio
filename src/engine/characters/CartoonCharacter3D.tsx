@@ -60,8 +60,9 @@ export function postureWeight(inFamily:(p:string)=>boolean,posture:string,postur
  */
 export function cartoonRig(p:RigInput,clock:CharacterClock){
  const rig=rigAt(p,clock);
- // Realistic: legs, trunk, bounce and head also travel from the previous action's rig (e.g. a stride settling into a stance).
- if(!rig.look.realistic||!p.actionFrom||p.actionBlend===undefined||p.actionBlend>=1||p.actionFrom===(p.action??'idle'))return rig;
+ // Action switch (actionFrom/actionBlend): legs, trunk, bounce, head and arms travel from the previous action's rig
+ // (a stride settling into a stance, the gait arm swing easing into a gesture). Outside the blend window the rig is untouched.
+ if(!p.actionFrom||p.actionBlend===undefined||p.actionBlend>=1||p.actionFrom===(p.action??'idle'))return rig;
  const b=blendRig(rigAt({...p,action:p.actionFrom as RigInput['action'],actionFrom:undefined,actionBlend:undefined},clock),rig,p.actionBlend);
  return {...b,kneeCap:capOf(b.pose.legs)};
 }
@@ -134,9 +135,9 @@ function rigAt(p:RigInput,{t,ts,sceneT,shot,before}:CharacterClock){
  const legK=smooth(Math.max(0,...(p.muscles??[]).filter(m=>LEG_MUSCLE_GROUPS.includes(m.group)).map(armWindow)));
  const restOnThigh=(sign:number):V3=>{const l=landmark(pose,'thigh',sign).point;return lerp3(toUpper([l[0]+sign*.04,l[1]+.02,l[2]]),[sign*.62,1.36,.14],legK);};
  const squatArms=(sign:number):V3=>lerp3([sign*.26,1.78,.58],[sign*.30,2.02,.80],legK);
- const target=(sign:number,selected:boolean,act:string=action):V3=>{
-  const ht=p.handTarget?toUpper(p.handTarget):undefined,base=m<1?lerp3(armTarget(act,sign,0,selected,ht),armTarget(act,sign,t,selected,ht),m):armTarget(act,sign,t,selected,ht);
-  const idleArm=act==='idle'||(!selected&&!['explain','laugh','surprised','celebrate','dance','flex','exhausted','bicepsCurl','bicepsCurlFatigue','walk','run','climb'].includes(act));
+ const target=(sign:number,selected:boolean):V3=>{
+  const ht=p.handTarget?toUpper(p.handTarget):undefined,base=m<1?lerp3(armTarget(action,sign,0,selected,ht),armTarget(action,sign,t,selected,ht),m):armTarget(action,sign,t,selected,ht);
+  const idleArm=action==='idle'||(!selected&&!['explain','laugh','surprised','celebrate','dance','flex','exhausted','bicepsCurl','bicepsCurlFatigue','walk','run','climb'].includes(action));
   let out=base;
   if(idleArm){if(squatK>0)out=lerp3(out,squatArms(sign),squatK);if(seatK>0)out=lerp3(out,restOnThigh(sign),seatK);}
   // Startle: both arms fly out and up (Moro-like spread), then return.
@@ -148,10 +149,7 @@ function rigAt(p:RigInput,{t,ts,sceneT,shot,before}:CharacterClock){
   if(selected&&touch){const q=touch.space==='upper'?touch.point:toUpper(touch.point);const rub:V3=[q[0]+Math.sin(t*6)*.03,q[1]+Math.sin(t*5)*.02,q[2]];out=lerp3(out,rub,touchK);}
   return out;
  };
- // Realistic: when the action track switches, each hand travels from the previous action's target to the new one (IK keeps the arm natural).
- const actionK=look.realistic&&p.actionFrom&&p.actionBlend!==undefined?p.actionBlend:1;
- const goal=(sign:number,sel:boolean):V3=>actionK<1?lerp3(target(sign,sel,p.actionFrom!),target(sign,sel),actionK):target(sign,sel);
- const arms=[-1,1].map(sign=>solveArm([sign*.42,1.99,0],goal(sign,sign===selSign),[sign*.7,-.8,.25])) as [ReturnType<typeof solveArm>,ReturnType<typeof solveArm>];
+ const arms=[-1,1].map(sign=>solveArm([sign*.42,1.99,0],target(sign,sign===selSign),[sign*.7,-.8,.25])) as [ReturnType<typeof solveArm>,ReturnType<typeof solveArm>];
  const kneeCap=capOf(pose.legs);
  const legSwing=walk?w*.42:0;
  // Realistic pelvis: forward bends are hip flexion, so it tilts with the whole trunk lean (rigid lathes: no step at the waist);
@@ -176,11 +174,23 @@ function rigAt(p:RigInput,{t,ts,sceneT,shot,before}:CharacterClock){
  if(!loco)return base;
  return {...base,pose:loco.pose,upper:{offset:loco.pose.offset,lean:loco.pose.lean,twist:loco.twist},pelvis:{lean:loco.pose.lean,yaw:loco.pelvisYaw,rise:0},arms:loco.arms,bounce:0,legSwing:0,walk:false,kneeCap:capOf(loco.pose.legs),loco};
 }
-/** Pure blend of the action-driven parts of two rigs (k=0 → a, k=1 → b); arms and hands are blended upstream by IK targets. */
-export function blendRig<R extends {pose:BodyPose,upper:{offset:V3,lean:number,twist:number},pelvis:{lean:number,yaw:number,rise:number},bounce:number,legSwing:number,headRotation:V3}>(a:R,b:R,k:number):R{
+/**
+ * Pure blend of the action-driven parts of two rigs (k=0 → a, k=1 → b). Each arm is re-solved by IK from the blended
+ * shoulder, hand and bend direction (elbow offset), so segment lengths hold and k=0/k=1 reproduce a/b exactly, whatever
+ * produced them (gesture targets or the gait swing with its own elbow pole).
+ */
+type ArmChain=ReturnType<typeof solveArm>;
+export function blendRig<R extends {pose:BodyPose,upper:{offset:V3,lean:number,twist:number},pelvis:{lean:number,yaw:number,rise:number},bounce:number,legSwing:number,headRotation:V3,arms:[ArmChain,ArmChain]}>(a:R,b:R,k:number):R{
  const n=(x:number,y:number)=>x+(y-x)*k;
+ // Each hand takes the straight path but never comes closer to its shoulder than both end poses (the arm does not fold
+ // through the body mid-blend); the bend (elbow offset from the shoulder–hand line) is blended too, so the elbow keeps its side.
+ const rel=(c:ArmChain,q:V3):V3=>[q[0]-c.shoulder[0],q[1]-c.shoulder[1],q[2]-c.shoulder[2]];
+ const bend=(c:ArmChain):V3=>{const d=rel(c,c.hand),e=rel(c,c.elbow),s=(e[0]*d[0]+e[1]*d[1]+e[2]*d[2])/(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1);return [e[0]-d[0]*s,e[1]-d[1]*s,e[2]-d[2]*s];};
+ const arms=b.arms.map((c,i)=>{const o=a.arms[i],sh=lerp3(o.shoulder,c.shoulder,k);
+  const ra=rel(o,o.hand),rb=rel(c,c.hand),la=Math.hypot(...ra),lb=Math.hypot(...rb),u=lerp3(ra,rb,k),lu=Math.hypot(...u)||1,r=Math.max(lu,Math.min(la,lb))/lu;
+  return solveArm(sh,[sh[0]+u[0]*r,sh[1]+u[1]*r,sh[2]+u[2]*r],lerp3(bend(o),bend(c),k));}) as R['arms'];
  const legs=b.pose.legs.map((l,i)=>{const m=a.pose.legs[i];return {...l,hip:lerp3(m.hip,l.hip,k),knee:lerp3(m.knee,l.knee,k),ankle:lerp3(m.ankle,l.ankle,k),toe:lerp3(m.toe,l.toe,k)};}) as BodyPose['legs'];
- return {...b,pose:{...b.pose,offset:lerp3(a.pose.offset,b.pose.offset,k),lean:n(a.pose.lean,b.pose.lean),legs},upper:{offset:lerp3(a.upper.offset,b.upper.offset,k),lean:n(a.upper.lean,b.upper.lean),twist:n(a.upper.twist,b.upper.twist)},pelvis:{lean:n(a.pelvis.lean,b.pelvis.lean),yaw:n(a.pelvis.yaw,b.pelvis.yaw),rise:n(a.pelvis.rise,b.pelvis.rise)},bounce:n(a.bounce,b.bounce),legSwing:n(a.legSwing,b.legSwing),headRotation:lerp3(a.headRotation,b.headRotation,k)};
+ return {...b,pose:{...b.pose,offset:lerp3(a.pose.offset,b.pose.offset,k),lean:n(a.pose.lean,b.pose.lean),legs},upper:{offset:lerp3(a.upper.offset,b.upper.offset,k),lean:n(a.upper.lean,b.upper.lean),twist:n(a.upper.twist,b.upper.twist)},pelvis:{lean:n(a.pelvis.lean,b.pelvis.lean),yaw:n(a.pelvis.yaw,b.pelvis.yaw),rise:n(a.pelvis.rise,b.pelvis.rise)},bounce:n(a.bounce,b.bounce),legSwing:n(a.legSwing,b.legSwing),headRotation:lerp3(a.headRotation,b.headRotation,k),arms};
 }
 /** Treadmill-style ground strip that scrolls backwards at the gait speed, so locked stance feet stay fixed on it. */
 const GaitGround:React.FC<{shift:number,opacity:number}>=({shift,opacity})=>{

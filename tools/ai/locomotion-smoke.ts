@@ -154,4 +154,25 @@ for(const [A,B] of [['talk','explain'],['point','talk'],['think','wave']] as con
  assert.deepEqual(pts(cutV,cut).pos,[1,0,0],'cut: la posición abre ya en el nuevo encuadre');
  {const st=resolveFrame(fadeV,cut+1);assert.equal(continuousEntities(fadeV,st),st.entities,'fade: sin mezcla');}
  assert.equal(continuousEntities(cutV,resolveFrame(cutV,cut+win)).find(e=>e.id==='p')!.props.actionFrom,undefined,'la mezcla termina en la ventana');}
+// Cut on action out of a walk/run (realistic and cartoon): the gait arm swing eases into the gesture instead of popping at the cut
+// (before: the swing was not blended, 0.36–0.46 realistic and 0.63–1.04 cartoon on the first frame). The first frame of the cut
+// stays ≤ 0.2; talk/explain stay ≤ 0.2 over the whole window (point's own travel, ~1 unit in 0.2 s, is faster by nature).
+// Arm chains keep their lengths while blending.
+for(const realistic of [true,false])for(const A of ['walk','run'] as const)for(const B of ['talk','explain','point'] as const){
+ const ch=(action:string)=>({id:'p',type:'character',props:{visualStyle:'cartoon3d',action,...(realistic&&{appearance:{realism:'realistic'}})}});
+ const v=validateVideo({schemaVersion:1,id:'w',title:'w',fps:FPS,width:1080,height:1920,duration:8.3,scenes:[
+  {id:'a',environment:'studio',start:0,end:3.3,entities:[ch(A)]},{id:'b',environment:'studio',start:3.3,end:8.3,transition:{type:'cut'},entities:[ch(B)]}]}) as unknown as VideoConfig;
+ const arms=(F:number)=>{const s=resolveFrame(v,F),e=continuousEntities(v,s).find(e=>e.id==='p')!,sp=characterSpan(v,s.scene,'p')!;
+  return cartoonRig(e.props as Parameters<typeof cartoonRig>[0],characterClock(F-sp.start,FPS,s.startFrame-sp.start,{},s.durationInFrames,sp.before)).arms;};
+ const jump=(x:ReturnType<typeof arms>,y:ReturnType<typeof arms>)=>Math.max(...x.flatMap((a,i)=>[dist(a.elbow,y[i].elbow),dist(a.hand,y[i].hand)]));
+ const cut=99,win=Math.round(CUT_ACTION_SECONDS*FPS)+1;let peak=0;
+ for(let f=cut;f<=cut+win;f++){const r=arms(f);peak=Math.max(peak,jump(arms(f-1),r));
+  r.forEach(a=>assert.ok(Math.abs(dist(a.shoulder,a.elbow)-.46)<LEN_TOL&&Math.abs(dist(a.elbow,a.hand)-.43)<LEN_TOL,`${A} → ${B}: longitudes del brazo f=${f}`));}
+ const first=jump(arms(cut-1),arms(cut)),label=`${realistic?'realista':'cartoon'} ${A} → ${B}`;
+ console.log(`  corte en acción ${label}: salto de brazos primer frame ${first.toFixed(3)}, máx ventana ${peak.toFixed(3)}`);
+ assert.ok(first<=.2,`${label}: tirón de brazos en el corte ${first.toFixed(3)}`);
+ if(B!=='point')assert.ok(peak<=.2,`${label}: salto de brazos en la ventana ${peak.toFixed(3)}`);}
+// Outside the blend window the rig is the plain one; at actionBlend 1 the blend is a no-op.
+{const c={t:1,ts:1,sceneT:1,shot:4};for(const appearance of [undefined,{realism:'realistic' as const}])
+ assert.equal(JSON.stringify(cartoonRig({action:'talk',actionFrom:'walk',actionBlend:1,appearance},c)),JSON.stringify(cartoonRig({action:'talk',appearance},c)));}
 console.log(`locomotion-smoke ok (${specs.length} gait variants)`);
