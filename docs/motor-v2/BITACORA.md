@@ -921,3 +921,18 @@
 1. Procesos: check-desktop baja a ~7,5 s gracias a `fitStaged` sin trabajo repetido (−35 % en su ruta crítica, salida idéntica).
 2. Render: c=6 sólo gana un 8 %; se queda c=4.
 3. Hay otra sesión editando el árbol a la vez (músculos `swell`); sus cambios quedan sin commit para su dueño.
+
+## Iteración 49 — 2026-12-03 (12:09–12:40)
+
+- Fuera de la franja del director; sin renders del director activos. LOCK escrito al empezar. 3 subagentes (sonnet) en paralelo sobre G8 (auditoría `E:/Operaciones/informes/2026-12-03-auditoria-youtube.md`). La otra sesión de músculos (`swell`) sigue con cambios sin commit en el árbol; no entran en mi commit.
+- **[G8a] Hook ≤ 1,5 s en la QA** (`41a4fdc`): `qa.cjs → hookTiming(video)` lee las palabras con tiempos (`subtitles.words` o `public/<subtitles.src>`) y toma el fin de la frase que acaba en `?` entre las dos primeras (si no, la primera). `objective()` lo devuelve en `checks.hookTiming` (no puntúa: la rúbrica 40 no cambia). El CLI sale con 1 si falla. En `run.mjs`, si falla, `visual_qa` queda `failed` y la ficha vuelve a `direction` (como la auditoría), así que no se puede puntuar ni publicar.
+  - Medida sobre los props publicados: escaleras 6,08 s, corazón-escaleras 2,40 s, flato 1,56 s, hipo 1,92 s. **Los 4 fallan.** A partir de ahora el director tendrá que escribir una primera frase-pregunta corta (≤ ~6 palabras).
+- **[G8b] SEO** (`tools/studio/seo.cjs`, test `studio-seo.test.cjs`): `seoCheck(pub)` es pura. Quita los hashtags del título y los pasa a la descripción, y recorta la descripción a 3 hashtags únicos (reescritura con copia `.bak-<ts>`). Exige que el título sea una pregunta en 2ª persona (pronombre tú/te/tu… o verbo -as/-es al inicio de la pregunta). Si no cumple, `seo` no se marca hecho y no se publica.
+  - Medida sobre los 8 `publication.json`: sólo pasa «¿Cuánta proteína necesitas…?». 7 de 8 tienen hashtags de más.
+- **[G8c] Métricas** (`metrics.mjs`, `yt-analytics.ts`): segunda consulta de YouTube Analytics con `dimensions: insightTrafficSourceType`, que devuelve `trafficSources` o `null` si falla. `report()` escribe `E:/Operaciones/informes/AAAA-MM-DD-metricas-shorts.md` cuando entran filas de 24 h o 72 h de YouTube: vistas, % visto, duración, fuente principal con su %, likes y compartidos, más Instagram. Si el archivo del día ya existe, añade una sección. No necesita permiso OAuth nuevo (`yt-analytics.readonly`). No se ha probado contra la API real.
+- Verificación: check-desktop 551/551 (7,9 s); tsc OK; tools/check.mjs 65/65. No hay cambio visual en esta iteración, así que no se repite la captura ni la QA 40/40.
+
+**Resumen:**
+1. G8 hecho: la QA bloquea los hooks tardíos y la fase seo bloquea títulos que no son pregunta en 2ª persona (los hashtags se corrigen solos).
+2. Las métricas a 24/72 h generan un informe con la fuente de tráfico por Short.
+3. Aviso: con las reglas nuevas no pasaría ninguno de los vídeos actuales; el próximo guion del director debe abrir con una pregunta corta.

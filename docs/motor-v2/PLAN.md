@@ -309,3 +309,10 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [G4] Confirmar con captura real el margen derecho de 60 px en la franja alta (`studio/safe-zones.json` por franjas).
   - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
   - Coordinación: la otra sesión que edita el árbol debería respetar `docs/motor-v2/LOCK`.
+
+### Iteración 49 (2026-12-03)
+- Hecho: G8a (hookTiming en QA y runner), G8b (seo.cjs), G8c (informe de métricas 24/72 h con fuente de tráfico).
+- Siguientes:
+  - [G8] Avisar ya en `build.mjs` (hoy `console.warn`) y en GUIONES.md con la misma regla de `hookTiming`, para que el fallo salga antes de gastar voz. Esperar a que la sesión de músculos haga commit de build.mjs/GUIONES.md.
+  - [G8] Test de extremo a extremo de `advance()` con hook tardío: debe volver a `direction`.
+  - [G8c] Comprobar `trafficSources` con datos reales en la próxima ejecución de metrics (sólo lectura).
