@@ -12,7 +12,7 @@ import {RealisticMaterial,surfaceKind} from './RealisticMaterial';
 import {TORSO_BASE,TORSO_PROFILE,torsoPoints,PELVIS_PROFILE,PELVIS_DEPTH,pelvisPoints,deltoidCap,UPPER_ARM_RADII} from './SculptedTorso';
 import {gripFor,handShape} from './RealisticHand';
 import {faceAct,type Mood} from './RealisticFace';
-import {realisticHeadGeometry} from './RealisticHead';
+import {NECK,realisticHeadGeometry,realisticNeckGeometry} from './RealisticHead';
 import {SHOE_PARTS,SOLE_DROP,footShadow,shoeQuaternion,soleBottom,type ShoeTone} from './RealisticShoe';
 import {useEntityAppearFrame} from '../director/timeline/EntityClock';
 import {useSceneShotBefore,useSceneShotFrames} from './SceneShot';
@@ -432,6 +432,8 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  // Realistic hand: palm + jointed fingers and thumb along the forearm (RealisticHand.ts).
  const hand=(elbow:V3,wrist:V3,sign:number,selected:boolean,color:string,alpha=opacity)=>{const h=handShape(elbow,wrist,sign,gripFor(action,selected),actionFrom?gripFor(actionFrom,selected):undefined,actionBlend??1);return <><mesh position={h.palm.center} quaternion={h.palm.quaternion} scale={h.palm.radii} renderOrder={ro(alpha)}><sphereGeometry args={[1,24,16]}/>{mat(color,alpha)}</mesh>{h.bones.map((b,i)=><React.Fragment key={i}>{segment(b.a,b.b,b.r,color,alpha)}</React.Fragment>)}</>;};
  const taper=(a:V3,b:V3,ra:number,rb:number,color:string,alpha=opacity)=>{const delta=new Vector3(...b).sub(new Vector3(...a)),distance=delta.length();const q=new Quaternion().setFromUnitVectors(new Vector3(0,1,0),delta.normalize());return <>{ball(a,[ra,ra,ra],color,alpha,q)}<mesh position={a.map((v,i)=>(v+b[i])/2) as V3} quaternion={q} renderOrder={ro(alpha)}><cylinderGeometry args={[rb,ra,Math.max(.001,distance),TAPER_SEGMENTS,1,true]}/>{mat(color,alpha)}</mesh>{ball(b,[rb,rb,rb],color,alpha,q)}</>;};
+ // Realistic neck: one sculpted lathe from the trapezius to inside the head (RealisticHead.ts), no cylinder/ball rim.
+ const neck=(b:V3,color:string,alpha=opacity)=>{const a=NECK.base,delta=new Vector3(...b).sub(new Vector3(...a)),L=delta.length();return <mesh position={a} quaternion={new Quaternion().setFromUnitVectors(new Vector3(0,1,0),delta.normalize())} geometry={realisticNeckGeometry(L)} renderOrder={ro(alpha)}>{mat(color,alpha)}</mesh>;};
  const mouth= Math.max(mouthOpen,laugh?.85+Math.sin(t*12)*.1:wide?.65:action==='talk'||action==='explain'?.12+Math.abs(Math.sin(t*10))*.35:0);
  const browTilt=(sign:number)=>confused?(sign>0?.30:-.12):sign*(mood==='focused'?-.23:wide?.16:.06);
  const hipCenter:V3=[0,1.11+pose.offset[1],pose.offset[2]];
@@ -497,7 +499,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
    return f.opacity>.01&&<group key={'fs'+i} position={[f.x,-(bounce+legLift)+.01,f.z]} rotation={[0,f.yaw,0]}><ContactShadow position={[0,0,0]} size={.62*f.scale} opacity={.55*f.opacity*opacity}/></group>;})}
   <group position={[PIVOT[0]+upper.offset[0],PIVOT[1]+upper.offset[1],PIVOT[2]+upper.offset[2]]} rotation={[upper.lean,upper.twist,0]}><group position={[-PIVOT[0],-PIVOT[1],-PIVOT[2]]}>
    {/* Realistic: the smaller head sits on a visible neck instead of resting on the trunk. */}
-   {look.neck>0&&(look.realistic?taper([0,2.04,-.05],[0,2.10+look.neck,-.015],.125,.092,skin,skinAlpha('torso')):limb([0,2.06,-.02],[0,2.10+look.neck,-.02],.1,skin,skinAlpha('torso')))}
+   {look.neck>0&&(look.realistic?neck([0,2.10+look.neck,NECK.topZ],skin,skinAlpha('torso')):limb([0,2.06,-.02],[0,2.10+look.neck,-.02],.1,skin,skinAlpha('torso')))}
    <group position={[0,headCenterY(look.head)+look.neck,0]} rotation={face?headRotation.map((r,i)=>r+face.head[i]) as V3:headRotation} scale={look.head}>
     {look.realistic?<mesh geometry={realisticHeadGeometry()} renderOrder={ro(headAlpha)}>{mat(skin,headAlpha)}</mesh>:ballH([0,0,0],[.57,.63,.49],skin)}
     {/* Hair cap recedes up and back with age (entradas); a thin fringe ring keeps the silhouette. */}
