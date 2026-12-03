@@ -43,7 +43,8 @@ function hookTiming(video) {
 function objective({ video, vcDir, platforms, aspect }) {
   const L = layout(aspect ?? (video.width < video.height ? '9:16' : '16:9'), platforms);
   const report = require(path.resolve(vcDir, 'visual-report.json'));
-  const px = fe.scan(vcDir, report.frames), pxIssues = px.available ? fe.assess(px.rows) : [{ code: 'PIXEL_UNAVAILABLE' }];
+  // visual-check ya escaneó estos frames; informes antiguos sin filas se reescanean.
+  const px = report.pixelEvidence?.available && Array.isArray(report.pixelEvidence.rows) ? report.pixelEvidence : fe.scan(vcDir, report.frames), pxIssues = px.available ? fe.assess(px.rows) : [{ code: 'PIXEL_UNAVAILABLE' }];
   const black = pxIssues.filter(i => /^PIXEL_/.test(i.code ?? ''));
   const zones = safeZoneFailures(video, L), fr = framing(video);
   const fs = video.subtitles?.fontSize ?? 78, legible = fs >= 56 && video.subtitles?.emphasis === 'box';

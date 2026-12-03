@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
-const {measure,assess,scan,W,H}=require('./frame-evidence.cjs');
+const {measure,assess,scan,scanAsync,W,H}=require('./frame-evidence.cjs');
 
 // The visual region is the top 84 % of the downscaled frame (subtitle band excluded).
 const CROP=Math.floor(H*.84)*W;
@@ -153,4 +153,22 @@ test('scan: FFmpeg error makes evidence unavailable and keeps rows measured befo
 test('scan: short FFmpeg buffer makes evidence unavailable',()=>{
   const r=scan('/tmp/vq',[frame(0,0,'frames/0-0.png')],()=>({status:0,stdout:Buffer.alloc(W*H-10)}));
   assert.equal(r.available,false);assert.match(r.error,/Captura gris incompleta/);assert.deepEqual(r.issues,[]);
+});
+
+test('scanAsync: same result as scan, rows in input order despite out-of-order completion, bounded concurrency',async()=>{
+  const lum={'0-0':0,'0-1':120,'0-2':120,'1-0':30,'1-1':140,'1-2':140};
+  const frames=Object.keys(lum).map(k=>frame(Number(k[0]),Number(k[2]),`frames/${k}.png`));
+  const sync=scan('/tmp/vq',frames,fakeExecute(input=>({status:0,stdout:gray(lum[path.basename(input,'.png')])})));
+  let live=0,peak=0;
+  const exec=async(cmd,args)=>{live++;peak=Math.max(peak,live);const k=path.basename(args[args.indexOf('-i')+1],'.png');await new Promise(r=>setTimeout(r,k.endsWith('0')?15:1));live--;return {status:0,stdout:gray(lum[k])};};
+  assert.deepEqual(await scanAsync('/tmp/vq',frames,3,exec),sync);
+  assert.equal(peak,3);
+});
+
+test('scanAsync: invalid path skips FFmpeg; FFmpeg error makes evidence unavailable',async()=>{
+  let calls=0;const ok=async()=>{calls++;return {status:0,stdout:gray(100)};};
+  const bad=await scanAsync('/tmp/vq',[frame(0,0,'frames/0-0.png'),frame(0,1,'../x.png')],4,ok);
+  assert.equal(bad.available,false);assert.match(bad.error,/ruta inválida/);assert.equal(calls,0);
+  const err=await scanAsync('/tmp/vq',[frame(0,0,'frames/0-0.png')],4,async()=>({status:1,stderr:'boom'}));
+  assert.equal(err.available,false);assert.match(err.error,/^FFmpeg: boom/);assert.deepEqual(err.issues,[]);
 });
