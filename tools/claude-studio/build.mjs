@@ -494,10 +494,11 @@ export function compose(script, words, audioBase) {
           const a = T(aside.t0 - e.start), z = T(aside.t1 - e.start), p0 = e.props.position, sc = e.props.scale;   // tiempos de pista relativos a la entidad
           const kf = (from, to) => first ? [{ time: 0, value: to }] : [{ time: 0, value: from }, ...(a > 0 ? [{ time: a, value: from, easing: 'linear' }] : []), { time: z, value: to, easing: 'easeInOut' }];
           e.tracks = [{ property: 'position', keyframes: kf(p0, aside.move(lift(p0)).map((v, k) => k === 1 ? v + FLAT_DY : v)) }, { property: 'scale', keyframes: kf(late ? sc * 0.1 : sc, sc * aside.k) }];
+          if (!first && e.start > 0) { const op = e.props.opacity ?? 1; e.props.opacity = 0; e.tracks.push({ property: 'opacity', keyframes: [{ time: 0, value: 0 }, { time: T(ORGAN_FADE), value: op, easing: 'easeOut' }] }); }   // órgano que aparece a mitad de escena: mismo fundido que en 3D
           if (wow) {   // G7: pulso ×WOW alrededor del centro de la columna, desde el acercamiento hasta ~2,2 s después de su inicio
             const lc = aside.move(c0), to = e.tracks[0].keyframes.at(-1).value, b = T(Math.min(d, aside.t0 + 2.2) - e.start);
             e.tracks = [{ property: 'position', keyframes: wowPulse(e.tracks[0].keyframes, to.map((v, k) => (k === 1 ? lc[k] + FLAT_DY : lc[k]) + (v - (k === 1 ? lc[k] + FLAT_DY : lc[k])) * WOW), b) },
-              { property: 'scale', keyframes: wowPulse(e.tracks[1].keyframes, sc * aside.k * WOW, b) }];
+              { property: 'scale', keyframes: wowPulse(e.tracks[1].keyframes, sc * aside.k * WOW, b) }, ...e.tracks.filter(t => t.property === 'opacity')];
           }
         }
       } else {
