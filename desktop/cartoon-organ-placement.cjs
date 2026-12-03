@@ -2,7 +2,7 @@
 // Mirror of src/engine/anatomy/AnatomicalPlacement.ts (placeTorsoOrganCartoon3D / placeBrainCartoon3D): keep both tables in sync.
 const BOUNDS={brain:[[-1.2,0,-1.2],[1.2,2.1,1.2]],heart:[[-.9,-.1,-.7],[.95,2.2,.7]],lungs:[[-1.3,-.1,-.6],[1.3,2.4,.6]],stomach:[[-1.4,0,-.65],[1.2,2.45,.65]],kidneys:[[-1.2,0,-.4],[1.2,2.05,.4]],intestines:[[-1.1,-.2,-.3],[1.1,2.25,.3]],diaphragm:[[-1.3,0,-.8],[1.3,.75,.8]]};
 // Rig-local (group scale size/3.4) centre x/y and max width/height inside the torso ellipsoids (chest y 1.80 r .42, waist y 1.47 r .40, half-width .49, front z .27). +x = the character's left when facing the camera.
-const TORSO={lungs:[0,1.84,.78,.6],heart:[.08,1.78,.28,.3],stomach:[.13,1.52,.34,.28],kidneys:[0,1.42,.6,.3],intestines:[0,1.24,.6,.4],diaphragm:[0,1.47,.7,.14]};
+const TORSO={lungs:[0,1.84,.78,.6],heart:[.08,1.65,.28,.3],stomach:[.2,1.36,.34,.28],kidneys:[0,1.30,.6,.3],intestines:[0,1.11,.6,.34],diaphragm:[0,1.47,.7,.14]};
 const KEYS=[...Object.keys(TORSO),'brain'];
 function place(key,p,size,facing=0){
  const k=size/3.4,[mn,mx]=BOUNDS[key],dim=mx.map((n,i)=>n-mn[i]),c=mx.map((n,i)=>(n+mn[i])/2);

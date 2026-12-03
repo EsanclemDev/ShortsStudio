@@ -41,10 +41,11 @@ export function placeBrainCartoon3D(p:Vec,size:number){
 }
 /** Torso organs on the cartoon3d rig. Rig-local centre x/y and max width/height inside the torso ellipsoids
  * (chest y 1.80 r .42, waist y 1.47 r .40, half-width .49, shirt front z .27); +x is the character's left when facing camera.
- * Mirrored in desktop/cartoon-organ-placement.cjs: keep both tables in sync. */
+ * Mirrored in desktop/cartoon-organ-placement.cjs: keep both tables in sync.
+ * Stacking (tools/ai/torso-organ-stack-smoke.ts): heart rests on the diaphragm's central tendon; stomach, kidneys and intestines sit under the dome, stomach left of and below the heart. */
 export type TorsoOrganKey='heart'|'lungs'|'stomach'|'kidneys'|'intestines'|'diaphragm';
 const torsoBounds:Record<TorsoOrganKey,[Vec,Vec]>={heart:[profiles.heart.min,profiles.heart.max],lungs:[profiles.lungs.min,profiles.lungs.max],stomach:[profiles.stomach.min,profiles.stomach.max],kidneys:[[-1.2,0,-.4],[1.2,2.05,.4]],intestines:[[-1.1,-.2,-.3],[1.1,2.25,.3]],diaphragm:[[-1.3,0,-.8],[1.3,.75,.8]]};
-const torsoSlots:Record<TorsoOrganKey,[number,number,number,number]>={lungs:[0,1.84,.78,.6],heart:[.08,1.78,.28,.3],stomach:[.13,1.52,.34,.28],kidneys:[0,1.42,.6,.3],intestines:[0,1.24,.6,.4],diaphragm:[0,1.47,.7,.14]};
+const torsoSlots:Record<TorsoOrganKey,[number,number,number,number]>={lungs:[0,1.84,.78,.6],heart:[.08,1.65,.28,.3],stomach:[.2,1.36,.34,.28],kidneys:[0,1.30,.6,.3],intestines:[0,1.11,.6,.34],diaphragm:[0,1.47,.7,.14]};
 export function placeTorsoOrganCartoon3D(key:TorsoOrganKey,p:Vec,size:number){
  const k=size/3.4,[mn,mx]=torsoBounds[key],[x,y,w,h]=torsoSlots[key];
  const dimensions=mx.map((n,i)=>n-mn[i]),center=mx.map((n,i)=>(n+mn[i])/2);

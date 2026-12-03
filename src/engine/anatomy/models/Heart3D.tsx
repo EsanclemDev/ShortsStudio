@@ -4,6 +4,9 @@ import * as THREE from "three";
 import type { OrganModelProps } from "../AnatomyTypes";
 import { AnatomyMaterial } from "../AnatomyMaterial";
 
+/** Main ventricle ellipsoid: its lowest point is the apex that rests on the diaphragm (torso-organ-stack-smoke). */
+export const HEART_VENTRICLE = { position: [0.12, 0.83, 0], rotationZ: 0.3, scale: [0.7, 0.85, 0.58] } as const;
+
 export const Heart3D: React.FC<OrganModelProps> = ({
   color = "#b92d43",
   activity = 0,
@@ -34,9 +37,9 @@ export const Heart3D: React.FC<OrganModelProps> = ({
     <group>
       {/* Main ventricular body */}
       <mesh
-        position={[0.12, 0.83, 0]}
-        rotation={[0, 0, 0.3]}
-        scale={[0.7, 0.85, 0.58]}
+        position={[...HEART_VENTRICLE.position]}
+        rotation={[0, 0, HEART_VENTRICLE.rotationZ]}
+        scale={[...HEART_VENTRICLE.scale]}
         castShadow
       >
         <sphereGeometry args={[1, 40, 32]} />
