@@ -1,0 +1,85 @@
+{
+  "title": "Qué le pasa a tu corazón al subir escaleras",
+  "source": "C:\\Users\\Enrique\\AppData\\Local\\Temp\\claude\\eec456878cb623f5\\f31a6220-9f36-4157-9953-3df454f389e1\\scratchpad\\climb-props.json",
+  "fps": 30,
+  "scale": 0.3333333333333333,
+  "frames": [
+    {
+      "scene": "scene-1",
+      "frame": 0,
+      "time": 0,
+      "file": "frames/001-1.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-1",
+      "frame": 3,
+      "time": 0.1,
+      "file": "frames/001-2.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-1",
+      "frame": 7,
+      "time": 0.23333333333333334,
+      "file": "frames/001-3.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-1",
+      "frame": 10,
+      "time": 0.3333333333333333,
+      "file": "frames/001-4.png",
+      "status": "ok"
+    },
+    {
+      "scene": "scene-1",
+      "frame": 14,
+      "time": 0.4666666666666667,
+      "file": "frames/001-5.png",
+      "status": "ok"
+    }
+  ],
+  "pixelEvidence": {
+    "available": true,
+    "rows": [
+      {
+        "scene": "scene-1",
+        "time": 0,
+        "mean": 101.65889303482587,
+        "p90": 161,
+        "blackFraction": 0.005052860696517413
+      },
+      {
+        "scene": "scene-1",
+        "time": 0.1,
+        "mean": 101.83613184079601,
+        "p90": 162,
+        "blackFraction": 0.0038090796019900498
+      },
+      {
+        "scene": "scene-1",
+        "time": 0.23333333333333334,
+        "mean": 102.01780161691542,
+        "p90": 161,
+        "blackFraction": 0.0042754975124378106
+      },
+      {
+        "scene": "scene-1",
+        "time": 0.3333333333333333,
+        "mean": 102.35509950248756,
+        "p90": 161,
+        "blackFraction": 0.004353233830845771
+      },
+      {
+        "scene": "scene-1",
+        "time": 0.4666666666666667,
+        "mean": 102.37624378109453,
+        "p90": 161,
+        "blackFraction": 0.005130597014925373
+      }
+    ],
+    "issues": []
+  },
+  "contactSheet": "contact-sheet.png"
+}

@@ -38,7 +38,7 @@ console.log('climb smoke OK');
 
 // Realistic stairs as rendered (legs scaled by K, steps from stairTreads): the stance sole rests ON its tread from the
 // first frame (start, middle and end of the cycle), the staircase is anchored to the resting ankle (it does not slide
-// with the animated legs) and the swinging shoe barely grazes a step.
+// with the animated legs) and the swinging shoe never cuts into a step.
 {
  const P=1.1,K=REALISTIC_LEG_SCALE;let worstOverlap=0;
  for(let k=0;k<=220;k++){const t=k*P/220,rig=stairStep(stand,t,P),{pose,legLift}=realisticLegs(rig,K,1,0,.1),n=Math.floor(2*t/P);
@@ -47,12 +47,15 @@ console.log('climb smoke OK');
   pose.legs.forEach((l,i)=>{
    assert.deepEqual(l.toe.map((v,c)=>+(v-l.ankle[c]).toFixed(9)),stand.legs[i].toe.map((v,c)=>+(v-stand.legs[i].ankle[c]).toFixed(9)),'flat foot keeps its resting pitch');
    const sole=l.toe[1]+soleBottom(l.ankle,l.toe)+legLift,back=l.toe[2]-.275,front=l.toe[2]+.285;
-   if((n+i)%2===0){const under=steps.filter(s=>Math.abs(s.z-l.ankle[2])<=s.depth/2).map(s=>s.top);
-    assert.ok(Math.abs(sole-Math.max(0,...under))<.01,`t=${t.toFixed(3)}: stance sole ${sole.toFixed(3)} rests on its tread`);
+   const own=steps.filter(s=>Math.abs(s.z-l.ankle[2])<=s.depth/2),stance=(n+i)%2===0,under=own.map(s=>s.top);
+   if(stance){assert.ok(Math.abs(sole-Math.max(0,...under))<.01,`t=${t.toFixed(3)}: stance sole ${sole.toFixed(3)} rests on its tread`);
     if(k===0||k===55||k===110)assert.ok(under.length===1&&under[0]>.05,`t=${t.toFixed(3)}: stance foot over a raised step, not the floor`);}
-   for(const s of steps)worstOverlap=Math.max(worstOverlap,Math.min(s.top-sole,front-(s.z-s.depth/2),s.z+s.depth/2-back));
+   // first frame: BOTH feet stand on raised treads (the trailing foot is not left on the floor)
+   if(k===0)assert.ok(under.length===1&&under[0]>.05&&Math.abs(sole-under[0])<.01,`t=0: foot ${i} sole ${sole.toFixed(3)} on a raised tread (${under})`);
+   // shoe box vs step box; the stance foot's own tread is its contact (checked above), everything else must stay clear
+   for(const s of steps)if(!(stance&&own.includes(s)))worstOverlap=Math.max(worstOverlap,Math.min(s.top-sole,front-(s.z-s.depth/2),s.z+s.depth/2-back));
   });
  }
- assert.ok(worstOverlap<.08,`shoe-step overlap ${worstOverlap.toFixed(3)} (bounding box) stays small`);
+ assert.ok(worstOverlap<=0,`shoe-step overlap ${worstOverlap.toFixed(4)} (bounding box): the lifting foot clears the nosing`);
  console.log('stair foot contact smoke OK');
 }

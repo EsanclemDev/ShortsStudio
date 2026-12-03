@@ -258,18 +258,21 @@ export function stretchHands(posture:Posture,pose:BodyPose):[{point:V3,space:'up
 }
 
 /** Stair geometry of stairStep in rig units: rise, tread and how far behind the ankle's rest position a foot leaves its step
- *  (the leg is straight at rest, so the foot path sits mostly ahead of the hip). */
-export const STAIR={rise:.2,tread:.32,back:.25};
+ *  (the leg is straight at rest, so the foot path sits mostly ahead of the hip). `base`: rises between the floor and the
+ *  lowest tread a foot stands on, so the trailing foot pushes off a step (never the bare floor), also on the first frame.
+ *  `carry`: during the lift the swing foot first moves back slightly faster than its step, so the toe clears the riser ahead. */
+export const STAIR={rise:.2,tread:.32,back:.25,base:1,carry:1.1};
 /** Climbing a staircase that scrolls down and back under the body (stays in place, like a stair machine).
  *  The stance foot rides its step from one rise up to the floor while that leg extends; the swing foot arcs onto the
  *  next step. Knees by planar 2-bone IK, so hip and knee really flex. `stairs` tells the renderer where to draw the steps. */
 export function stairStep(p:BodyPose,t:number,period=1.1):BodyPose{
- const c=2*t/period,n=Math.floor(c),u=c-n,{rise:R,tread:T,back:B}=STAIR;
+ const c=2*t/period,n=Math.floor(c),u=c-n,{rise:R,tread:T,back:B,carry:A}=STAIR;
  const e=(x:number)=>{const k=Math.min(1,Math.max(0,x));return k*k*(3-2*k);};
- // swing: the foot first rises (hip/knee flexion, toe clearance over the approaching riser), then travels forward
+ // swing: the foot first rises while drifting back a little faster than the scrolling steps (toe clear of the approaching
+ // riser), then travels forward; (1+A)·e−A·u still lands exactly at the next stance start (continuous at u=0 and u=1)
  const legs=p.legs.map((leg,i)=>{
   const G=leg.ankle[1],z0=leg.ankle[2],stance=(n+i)%2===0;
-  const ankle:V3=stance?[leg.ankle[0],G+R*(1-u),z0+T*(1-u-B)]:[leg.ankle[0],G+R*e(u/.4)+.12*Math.sin(Math.PI*u),z0+T*(e((u-.2)/.8)-B)];
+  const ankle:V3=stance?[leg.ankle[0],G+R*(1-u),z0+T*(1-u-B)]:[leg.ankle[0],G+R*e(u/.4)+.12*Math.sin(Math.PI*u),z0+T*((1+A)*e((u-.2)/.8)-A*u-B)];
   const dy=ankle[1]-leg.hip[1],dz=ankle[2]-leg.hip[2],L=Math.min(THIGH+SHIN-1e-3,Math.hypot(dy,dz));
   const a=(THIGH*THIGH-SHIN*SHIN+L*L)/(2*L),h=Math.sqrt(Math.max(0,THIGH*THIGH-a*a)),uy=dy/L,uz=dz/L;
   // knee bends forward (+z): perpendicular of the hip→ankle direction in the sagittal plane
@@ -284,7 +287,7 @@ export function stairStep(p:BodyPose,t:number,period=1.1):BodyPose{
  *  tread centre z and depth. Step j=1 carries the stance foot: the shoe toe ends at its riser and the heel overhangs the nosing. */
 export const TREAD_AHEAD=.16;
 export function stairTreads(s:{z:number,u:number},hipZ:number,K:number):{j:number,top:number,z:number,depth:number}[]{
- return [-2,-1,0,1,2,3,4,5,6].map(j=>({j,top:K*STAIR.rise*(j-s.u),z:hipZ+K*(s.z+STAIR.tread*(j-s.u-STAIR.back)-hipZ)+TREAD_AHEAD,depth:K*STAIR.tread})).filter(q=>q.top>.005);
+ return [-2,-1,0,1,2,3,4,5,6].map(j=>({j,top:K*STAIR.rise*(j+STAIR.base-s.u),z:hipZ+K*(s.z+STAIR.tread*(j-s.u-STAIR.back)-hipZ)+TREAD_AHEAD,depth:K*STAIR.tread})).filter(q=>q.top>.005);
 }
 /** Climbing in place: alternating step-ups (hip ~70° and knee bent, shin vertical) with a forward lean.
  *  Stairs are not drawn; the motion alone reads as climbing. Pure function of time (deterministic). */

@@ -24,6 +24,8 @@ const CHANNEL = studio.channel('el-cuerpo-en-claro');
 const FPS = 30, SIZE = 3.4, MODEL = 'eleven_v4';
 // Personaje realista: piernas ×REALISTIC_LEG_SCALE (src/engine/characters/Appearance.ts) → el cuerpo de pie sube (1.45−1)·(HIP_Y−ANKLE_Y); órganos y cámara suben lo mismo.
 export const REALISTIC_LEG_SCALE = 1.45, LIFT = ((REALISTIC_LEG_SCALE - 1) * (1.08 - 0.33) - 0.121) * SIZE / 3.4;   // 0.121: SOLE_DROP (RealisticShoe.ts), la suela apoya en el suelo
+// climb realista: el personaje pisa siempre un peldaño, así que todo el cuerpo sube STAIR.rise·STAIR.base (BodyPosture.ts) por las piernas ×REALISTIC_LEG_SCALE
+export const CLIMB_RISE = REALISTIC_LEG_SCALE * 0.2 * 1 * SIZE / 3.4;
 const FLAT_DY = -0.4;   // el muñeco 2D tiene el pecho más bajo que el realista: la cámara baja
 const ORGAN_DY = 0.15, ORGAN_DX = 0.04;   // el pecho del torso realista queda más alto que el del cartoon para el que se calibró place()
 const ACTION = { talk: 'talk', explain: 'explain', point: 'point', think: 'explain', surprised: 'surprised', wave: 'wave', breathe: 'talk', nod: 'explain', shrug: 'surprised', thumbsUp: 'thumbsUp', flex: 'flex', bicepsCurl: 'bicepsCurl', exhausted: 'exhausted', celebrate: 'celebrate', drink: 'drink', run: 'run', walk: 'walk', climb: 'climb' };
@@ -433,9 +435,9 @@ export function compose(script, words, audioBase) {
     }
     let camera, wowC = null, wowT = null;   // G7: centro del protagonista (x, z del pulso) e inicio del acercamiento
     // agachado/sentado la cabeza baja ~0,9; con cifra en pantalla se deja hueco arriba bajando al sujeto en el encuadre
-    const dy = ({ squat: -0.9, kneel: -0.8, sit: -0.9, hinge: -0.5, lie: -1.6 }[b.posture] ?? 0) * (b.reps ? 0.5 : 1), top = b.figure || (i === 0 && b.posture) ? 0.35 : 0;
+    const rise = !flat && action === 'climb' ? CLIMB_RISE : 0, dy = ({ squat: -0.9, kneel: -0.8, sit: -0.9, hinge: -0.5, lie: -1.6 }[b.posture] ?? 0) * (b.reps ? 0.5 : 1) + rise, top = b.figure || (i === 0 && b.posture) ? 0.35 : 0;
     // con el hookText en pantalla, la coronilla (en 2D, la frente o, con cifra, el pelo) y las manos alzadas quedan bajo su borde real (posturas: la cabeza baja dy)
-    const hookOn = !long && !!script.hook && hookEnd > start, hookY = () => flat ? (b.figure ? FACE_2D.hairTop : FACE_2D.top) : [[0, HEAD_TOP + (b.reps ? 0 : dy), 0], ...handPoints(presenter).map(p => [p[0], p[1] - LIFT, p[2]])];
+    const hookOn = !long && !!script.hook && hookEnd > start, hookY = () => flat ? (b.figure ? FACE_2D.hairTop : FACE_2D.top) : [[0, HEAD_TOP + (b.reps ? 0 : dy), 0], ...handPoints(presenter).map(p => [p[0], p[1] - LIFT + rise, p[2]])];
     const side = [0, 0.9, -0.9][i % 3] * (flat ? 0.3 : 1);   // el 2D es un plano: de lado se deforma   // alterna ángulo entre escenas para que no se repita el plano
     if (b.organ && b.posture && b.posture !== 'stand') {
       // shortcut: place() coloca órganos para el personaje de pie; en otras posturas flotarían. Mejorar anclando al torso del rig.

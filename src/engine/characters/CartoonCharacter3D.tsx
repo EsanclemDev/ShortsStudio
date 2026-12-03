@@ -4,7 +4,7 @@ import {useCurrentFrame,useVideoConfig} from 'remotion';
 import {Quaternion,Vector3} from 'three';
 import type {entityProps} from '../director/schemas/EntitySchema';
 import {armTarget,solveArm,type V3} from './ArticulatedPose';
-import {PIVOT,SEAT_TOP,LIE_HEIGHT,BENCH_TOP,STRETCH_POSTURES,CALF_WALL_Z,stretchHands,type Posture,type BodyPose,headCenterY,landmark,lerp3,localToUpper,upperToLocal,resolvePosture,climbStep,stairStep,stairTreads,seatPose,touchPlan,defaultPostureDuration,applyStartle,startleEnvelope} from './BodyPosture';
+import {PIVOT,SEAT_TOP,LIE_HEIGHT,BENCH_TOP,STRETCH_POSTURES,CALF_WALL_Z,stretchHands,type Posture,type BodyPose,headCenterY,landmark,lerp3,localToUpper,upperToLocal,resolvePosture,climbStep,stairStep,stairTreads,STAIR,seatPose,touchPlan,defaultPostureDuration,applyStartle,startleEnvelope} from './BodyPosture';
 import {cycleTime,gaitParams,locomotionState,shotCadence,type LocomotionState,type LocomotionSpec} from './Locomotion';
 import {liftFrame,BAR_HALF,PLATE_X,PLATE_RADIUS,BENCH,type LiftFrame} from './LiftExercise';
 import {bodyLook,shadeColor as shade,REALISTIC_LEG_SCALE,type BodyLook} from './Appearance';
@@ -273,8 +273,9 @@ const soleY=(l:{ankle:V3,toe:V3})=>l.toe[1]+soleBottom(l.ankle,l.toe);
 export function realisticLegs(rig:BodyPose,K:number,groundK:number,supportK:number,kneeR:number,backGap=0,surface?:number):{pose:BodyPose,legLift:number}{
  if(K===1)return {pose:rig,legLift:0};
  const scaled=rig.legs.map(l=>{const knee=lerp3(l.hip,l.knee,K),ankle:V3=[knee[0]+(l.ankle[0]-l.knee[0])*K,knee[1]+(l.ankle[1]-l.knee[1])*K,knee[2]+(l.ankle[2]-l.knee[2])*K];return {...l,knee,ankle,toe:vadd(ankle,vsub(l.toe,l.ankle))};}) as BodyPose['legs'];
- // On stairs both feet leave the floor in turn: lift from the floor-level ankle so the body does not bob with the steps.
- if(rig.stairs)return {pose:{...rig,legs:scaled},legLift:(K-1)*(rig.legs[0].hip[1]-rig.stairs.ground)-SOLE_DROP*groundK};
+ // On stairs both feet leave the floor in turn: lift from the floor-level ankle so the body does not bob with the steps,
+ // plus STAIR.base rises (the lowest foot stands on a step, as stairTreads draws it).
+ if(rig.stairs)return {pose:{...rig,legs:scaled},legLift:(K-1)*(rig.legs[0].hip[1]-rig.stairs.ground)+K*STAIR.rise*STAIR.base-SOLE_DROP*groundK};
  const air=Math.max(0,Math.min(...rig.legs.map(l=>l.toe[1]))-RIG_TOE_FLOOR),soleLift=air-Math.min(...scaled.map(soleY));
  // Knee support weight per leg: rig knee on the floor (0 from 0.3 above it, so the body settles smoothly) under a descending thigh (not a seated, extended leg).
  const kneeW=rig.legs.map(l=>smooth(1-(l.knee[1]-RIG_KNEE_FLOOR)/.3)*smooth(((l.hip[1]-l.knee[1])/Math.hypot(...vsub(l.knee,l.hip))-.5)/.3)),w=Math.max(...kneeW);
