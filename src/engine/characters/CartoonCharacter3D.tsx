@@ -181,15 +181,37 @@ function rigAt(p:RigInput,{t,ts,sceneT,shot,before}:CharacterClock){
  * produced them (gesture targets or the gait swing with its own elbow pole).
  */
 type ArmChain=ReturnType<typeof solveArm>;
+/**
+ * Arm timing inside the blend window: the incoming k is smoothstep(x) of the window's time x (PropertyResolver and
+ * Continuity), whose peak speed is 1.5× the average. The arms re-time it to a trapezoidal speed profile with the same peak
+ * acceleration (6) and the lowest peak speed it allows (3−√3 ≈ 1.27): a long hand travel (walk → point) moves ~15 % slower
+ * at its fastest, still starts and ends at rest and still lands at k=1 when the window closes. Pure; armK(0)=0, armK(1)=1.
+ */
+const ARM_V=3-Math.sqrt(3),ARM_R=ARM_V/6;
+export function armK(k:number){
+ if(k<=0||k>=1)return k<=0?0:1;
+ const x=.5-Math.sin(Math.asin(Math.max(-1,Math.min(1,1-2*k)))/3);
+ return x<=ARM_R?ARM_V*x*x/(2*ARM_R):x>=1-ARM_R?1-ARM_V*(1-x)*(1-x)/(2*ARM_R):ARM_V*(x-ARM_R/2);
+}
 export function blendRig<R extends {pose:BodyPose,upper:{offset:V3,lean:number,twist:number},pelvis:{lean:number,yaw:number,rise:number},bounce:number,legSwing:number,headRotation:V3,arms:[ArmChain,ArmChain]}>(a:R,b:R,k:number):R{
- const n=(x:number,y:number)=>x+(y-x)*k;
+ const n=(x:number,y:number)=>x+(y-x)*k,ka=armK(k);
  // Each hand takes the straight path but never comes closer to its shoulder than both end poses (the arm does not fold
  // through the body mid-blend); the bend (elbow offset from the shoulder–hand line) is blended too, so the elbow keeps its side.
  const rel=(c:ArmChain,q:V3):V3=>[q[0]-c.shoulder[0],q[1]-c.shoulder[1],q[2]-c.shoulder[2]];
  const bend=(c:ArmChain):V3=>{const d=rel(c,c.hand),e=rel(c,c.elbow),s=(e[0]*d[0]+e[1]*d[1]+e[2]*d[2])/(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]||1);return [e[0]-d[0]*s,e[1]-d[1]*s,e[2]-d[2]*s];};
- const arms=b.arms.map((c,i)=>{const o=a.arms[i],sh=lerp3(o.shoulder,c.shoulder,k);
-  const ra=rel(o,o.hand),rb=rel(c,c.hand),la=Math.hypot(...ra),lb=Math.hypot(...rb),u=lerp3(ra,rb,k),lu=Math.hypot(...u)||1,r=Math.max(lu,Math.min(la,lb))/lu;
-  return solveArm(sh,[sh[0]+u[0]*r,sh[1]+u[1]*r,sh[2]+u[2]*r],lerp3(bend(o),bend(c),k));}) as R['arms'];
+ // The origin bend travels with the arm line (minimal rotation from its shoulder–hand direction to the blended one) and
+ // turns around that line, by ka, the twist that lands it on the destination bend (a fixed-frame bend turns nearly parallel
+ // to a far-swept arm and the elbow flipped). Of the two ways round, the one whose halfway elbow sits down and outward wins
+ // (weighed against the short way), so the choice holds while the gait arm keeps moving and the twist nears 180°.
+ const unit=(v:V3):V3=>{const l=Math.hypot(...v)||1;return [v[0]/l,v[1]/l,v[2]/l];};
+ const dot=(p:V3,q:V3)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2],cross=(p:V3,q:V3):V3=>[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];
+ const carry=(v:V3,f:V3,t:V3):V3=>{const c=dot(f,t);if(c<-.999)return v;const x=cross(f,t),w=cross(x,v),s=dot(x,v)/(1+c);return [v[0]*c+w[0]+x[0]*s,v[1]*c+w[1]+x[1]*s,v[2]*c+w[2]+x[2]*s];};
+ const turn=(v:V3,x:V3,g:number):V3=>{const w=cross(x,v),cs=Math.cos(g),sn=Math.sin(g);return [v[0]*cs+w[0]*sn,v[1]*cs+w[1]*sn,v[2]*cs+w[2]*sn];};
+ const arms=b.arms.map((c,i)=>{const o=a.arms[i],sh=lerp3(o.shoulder,c.shoulder,ka);
+  const ra=rel(o,o.hand),rb=rel(c,c.hand),la=Math.hypot(...ra),lb=Math.hypot(...rb),u=lerp3(ra,rb,ka),lu=Math.hypot(...u)||1,r=Math.max(lu,Math.min(la,lb))/lu;
+  const d=unit(u),da=unit(ra),db=unit(rb),nb=unit(bend(c)),t=unit(carry(bend(o),da,db)),na=unit(carry(bend(o),da,d));
+  let phi=Math.atan2(dot(cross(t,nb),db),dot(t,nb));const m=turn(t,db,phi/2);if(.5*Math.cos(phi/2)+Math.sign(sh[0])*m[0]-m[1]<0)phi-=2*Math.PI*Math.sign(phi);
+  return solveArm(sh,[sh[0]+u[0]*r,sh[1]+u[1]*r,sh[2]+u[2]*r],turn(na,d,phi*ka));}) as R['arms'];
  const legs=b.pose.legs.map((l,i)=>{const m=a.pose.legs[i];return {...l,hip:lerp3(m.hip,l.hip,k),knee:lerp3(m.knee,l.knee,k),ankle:lerp3(m.ankle,l.ankle,k),toe:lerp3(m.toe,l.toe,k)};}) as BodyPose['legs'];
  return {...b,pose:{...b.pose,offset:lerp3(a.pose.offset,b.pose.offset,k),lean:n(a.pose.lean,b.pose.lean),legs},upper:{offset:lerp3(a.upper.offset,b.upper.offset,k),lean:n(a.upper.lean,b.upper.lean),twist:n(a.upper.twist,b.upper.twist)},pelvis:{lean:n(a.pelvis.lean,b.pelvis.lean),yaw:n(a.pelvis.yaw,b.pelvis.yaw),rise:n(a.pelvis.rise,b.pelvis.rise)},bounce:n(a.bounce,b.bounce),legSwing:n(a.legSwing,b.legSwing),headRotation:lerp3(a.headRotation,b.headRotation,k),arms};
 }

@@ -3,7 +3,7 @@ import {Vector3} from 'three';
 import {ACTION_BLEND_SECONDS,actionBlend,resolveProps} from '../../src/engine/director/timeline/PropertyResolver';
 import {entityProps} from '../../src/engine/director/schemas/EntitySchema';
 import {handShape} from '../../src/engine/characters/RealisticHand';
-import {cartoonRig} from '../../src/engine/characters/CartoonCharacter3D';
+import {armK,cartoonRig} from '../../src/engine/characters/CartoonCharacter3D';
 import {faceAct,type Mood} from '../../src/engine/characters/RealisticFace';
 import type {EntityConfig} from '../../src/engine/director/VideoTypes';
 
@@ -65,4 +65,19 @@ assert.ok(entityProps.character.safeParse({visualStyle:'cartoon2d',expressionFro
  assert.deepEqual(cartoonRig({...(base as object),restPhase:0} as never,clk(21.1)),rFree,'restPhase 0 = animación de siempre');
  const fz=faceAct({mood:'surprised',t:0}),fr=faceAct({mood:'surprised',t:21.1,rest:1});assert.ok([...fr.head,...fr.gaze,fr.open].every((x,i)=>Math.abs(x-[...fz.head,...fz.gaze,fz.open][i])<1e-12),'cara en su fase de t=0');
  assert.ok(entityProps.character.safeParse({visualStyle:'cartoon3d',restPhase:1}).success&&!entityProps.character.safeParse({visualStyle:'cartoon3d',restPhase:2}).success);}
+// Gesto de gran recorrido (pista de acción en step, ventana ACTION_BLEND_SECONDS): los brazos re-temporizan el fundido
+// (armK: velocidad trapezoidal, pico ≈ 1,27 × la media en vez de 1,5) y el codo gira alrededor de la línea del brazo por
+// un único camino, sin cruzarla. Antes (HEAD): mano 0,15–0,19 por frame y codo hasta 0,45 (idle → point) o 0,21 (run → point).
+{assert.equal(armK(0),0);assert.ok(Math.abs(armK(1)-1)<1e-12&&Math.abs(armK(.5)-.5)<1e-12,'armK: 0 → 0, ½ → ½, 1 → 1');
+ let pk=0,pv=0;for(let x=0;x<=1.0001;x+=1/120){const k=armK(x*x*(3-2*x));assert.ok(k>=pk-1e-12&&k<=1+1e-12,'armK monótona');pv=Math.max(pv,(k-pk)*120);pk=k;}
+ assert.ok(pv<1.3,`armK: pico de velocidad ${pv.toFixed(3)} ≥ 1,3 × la media`);
+ type V=[number,number,number];const dist=(a:V,b:V)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),sw=2,fps=30;
+ for(const realistic of [true,false])for(const [A,B] of [['walk','point'],['run','point'],['walk','explain'],['talk','point'],['idle','point']] as const){
+  const e={id:'p',type:'character',props:{visualStyle:'cartoon3d',action:A,...(realistic&&{appearance:{realism:'realistic'}})},tracks:[{property:'action',keyframes:[{time:0,value:A},{time:sw,value:B,easing:'step'}]}]} as unknown as EntityConfig;
+  const arms=(f:number)=>{const t=f/fps;return cartoonRig(resolveProps(e,t) as Parameters<typeof cartoonRig>[0],{t,ts:t,sceneT:t}).arms;};
+  let hand=0,elbow=0;for(let f=sw*fps;f<=(sw+ACTION_BLEND_SECONDS)*fps+1;f++){const a=arms(f-1),b=arms(f);
+   b.forEach((c,i)=>{hand=Math.max(hand,dist(a[i].hand,c.hand));elbow=Math.max(elbow,dist(a[i].elbow,c.elbow));
+    assert.ok(Math.abs(dist(c.shoulder,c.elbow)-.46)<1e-6&&Math.abs(dist(c.elbow,c.hand)-.43)<1e-6,'longitudes del brazo en el fundido');});}
+  const label=`${realistic?'realista':'cartoon'} ${A} → ${B}`;console.log(`  fundido ${label}: salto máx mano ${hand.toFixed(3)}, codo ${elbow.toFixed(3)}`);
+  assert.ok(hand<=.17,`${label}: tirón de mano ${hand.toFixed(3)}`);assert.ok(elbow<=.16,`${label}: giro de codo ${elbow.toFixed(3)}`);}}
 console.log('action-blend-smoke OK');

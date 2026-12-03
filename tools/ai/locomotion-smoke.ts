@@ -179,11 +179,15 @@ for(const realistic of [true,false])for(const A of ['walk','run'] as const)for(c
  const arms=(F:number)=>{const s=resolveFrame(v,F),e=continuousEntities(v,s).find(e=>e.id==='p')!,sp=characterSpan(v,s.scene,'p')!;
   return cartoonRig(e.props as Parameters<typeof cartoonRig>[0],characterClock(F-sp.start,FPS,s.startFrame-sp.start,{},s.durationInFrames,sp.before)).arms;};
  const jump=(x:ReturnType<typeof arms>,y:ReturnType<typeof arms>)=>Math.max(...x.flatMap((a,i)=>[dist(a.elbow,y[i].elbow),dist(a.hand,y[i].hand)]));
- const cut=99,win=Math.round(CUT_ACTION_SECONDS*FPS)+1;let peak=0;
- for(let f=cut;f<=cut+win;f++){const r=arms(f);peak=Math.max(peak,jump(arms(f-1),r));
+ const cut=99,win=Math.round(CUT_ACTION_SECONDS*FPS)+1;let peak=0,hand=0,elbow=0;
+ for(let f=cut;f<=cut+win;f++){const r=arms(f),p=arms(f-1);peak=Math.max(peak,jump(p,r));
+  r.forEach((a,i)=>{hand=Math.max(hand,dist(a.hand,p[i].hand));elbow=Math.max(elbow,dist(a.elbow,p[i].elbow));});
   r.forEach(a=>assert.ok(Math.abs(dist(a.shoulder,a.elbow)-.46)<LEN_TOL&&Math.abs(dist(a.elbow,a.hand)-.43)<LEN_TOL,`${A} → ${B}: longitudes del brazo f=${f}`));}
  const first=jump(arms(cut-1),arms(cut)),label=`${realistic?'realista':'cartoon'} ${A} → ${B}`;
- console.log(`  corte en acción ${label}: salto de brazos primer frame ${first.toFixed(3)}, máx ventana ${peak.toFixed(3)}`);
+ console.log(`  corte en acción ${label}: salto de brazos primer frame ${first.toFixed(3)}, máx ventana ${peak.toFixed(3)} (mano ${hand.toFixed(3)}, codo ${elbow.toFixed(3)})`);
+ // Long hand travel (→ point, ~1,2 units in 0,2 s): re-timed arms and a one-way elbow twist keep the hand ≤ 0,28 and the elbow
+ // ≤ 0,26 per frame (before: hand 0,29–0,32 and a realistic elbow flip of 0,50 mid-window).
+ assert.ok(hand<=.28,`${label}: tirón de mano en la ventana ${hand.toFixed(3)}`);assert.ok(elbow<=.26,`${label}: giro de codo en la ventana ${elbow.toFixed(3)}`);
  assert.ok(first<=.2,`${label}: tirón de brazos en el corte ${first.toFixed(3)}`);
  if(B!=='point')assert.ok(peak<=.2,`${label}: salto de brazos en la ventana ${peak.toFixed(3)}`);}
 // Outside the blend window the rig is the plain one; at actionBlend 1 the blend is a no-op.
