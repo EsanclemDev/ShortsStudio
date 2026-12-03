@@ -231,3 +231,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [B] Mano `point` del estilo clean (Hand.tsx) legible en planos cerrados; morph de forma de mano en vez de capas cruzadas.
   - [C] Perfilar el coste fijo por frame (2/3 del render): descartar `key={JSON.stringify(config)}` en VideoRenderer.tsx:38.
   - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
+
+### Estado tras la iteración 42 (2026-12-03 04:45)
+- Hecho: mano `point` 2D legible con cel; ventana del corte proporcional al recorrido; textura 2D clean 1632×2136.
+- Siguientes:
+  - [C] Mínimo de distancia/tamaño del billboard 2D (o textura según el plano más cerrado de la escena) para no bajar de 1,25× con planos más cerrados.
+  - [B] Mano izquierda 2D: luz del cel espejada por `scale(side)`; dirección del índice siguiendo al brazo (hoy siempre hacia arriba).
+  - [B] Morph de forma de mano en el fundido 2D (hoy capas cruzadas).
+  - [C] Perfilar el coste fijo por frame (2/3 del render): descartar `key={JSON.stringify(config)}` en VideoRenderer.tsx:38.
+  - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.

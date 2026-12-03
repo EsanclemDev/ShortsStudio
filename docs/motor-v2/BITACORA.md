@@ -722,3 +722,17 @@
 1. 2D: los cambios de acción ya no hacen saltar la mano ni el objeto.
 2. 3D: sin vuelta brusca de codo al señalar desde la marcha.
 3. Procesos: el render no tiene escena culpable; el 2D es más caro por la textura del personaje.
+
+## Iteración 42 — 2026-12-03 (04:09–04:45)
+
+- Sin renders activos; LOCK escrito y borrado. Tres subagentes en paralelo sobre archivos disjuntos (Hand.tsx, Continuity/blendRig, Character3D.tsx).
+- **[B/G4] Mano `point` 2D legible** (`d07813f`, Hand.tsx): la forma antigua (un dedo vertical centrado sobre un bloque, sin nudillos ni pulgar) se leía como el gesto del dedo corazón. Ahora el índice va en el borde del puño, sobresale 60 px sobre tres nudillos escalonados, con pliegues y pulgar recogido; las manos `clean` llevan el cel en 2 tonos del resto del personaje (clipPath con `useId`). En `sticker` (por defecto) sólo cambia `point`. Smoke `clean-2d-smoke` ampliado (falla con HEAD). Capturas en `capturas/70-mano-point-2d/` (también reducida a 60×75 px: se lee).
+- **[A] Ventana del corte en acción proporcional** (`048f1ad`, Continuity.ts + blendRig): `cutSeconds` resuelve los dos rigs en el frame del corte y usa `clamp(recorrido/3, 0,2, 0,35)` s (nunca más de media escena; sólo `cartoon3d`). El sentido de giro del codo se decide sobre una referencia fija para que la ventana larga no lo invierta. Mano por frame: walk→point 0,258/0,270 → 0,173/0,165; run→point 0,222/0,277 → 0,164/0,169; idle→point 0,253 → 0,152; talk→explain y think→wave siguen en 0,2 s, idénticos. 2560 rigs fuera de la mezcla idénticos a HEAD. `locomotion-smoke` endurecido (mano ≤ 0,18, antes 0,28; codo ≤ 0,2) y caso de proporcionalidad.
+- **[C] Textura 2D clean 2016×2640 → 1632×2136** (`dd41289`, Character3D.tsx): 1,26× el alto en pantalla del plano más cerrado (antes 1,56×, sobraba). −17/−22 % ms/frame en las escenas 2D clean (proporción medida con la máquina cargada; alternando variantes, 3–6 repeticiones). SSIM 0,9995 / PSNR 47 dB en el plano más cerrado. Cartoon por defecto (1008×1320) intacto. Capturas en `capturas/68-textura-2d/`.
+- Verificación: tsc OK (11 s); check-desktop en verde; tools/check.mjs 62/62. QA objetiva con escaleras recompuesto en scratch (`compose()` + captions en caché, sin voz): 2D 40/40 (captura 10 s), 3D 40/40. Las props publicadas de escaleras 2D dan 34/40 por `subjectFraming`, igual que antes (props antiguas).
+- Riesgos: la mano señala siempre hacia arriba en pantalla (la dirección la da el brazo); la luz del cel de la mano izquierda queda espejada; los pares medios (walk→talk cartoon, talk→point) pasan de 0,2 a 0,22–0,24 s; Continuity resuelve 2 rigs más por personaje en los 0,35 s tras un corte; con un plano 2D más cerrado que el de escaleras, la textura de 1632 quedaría por debajo de 1,25×.
+
+**Resumen:**
+1. Crecimiento (G4): el gesto de señalar del cierre 2D ya no se puede leer como un gesto obsceno.
+2. 3D: los gestos largos tras un corte ya no saltan (mano ≤ 0,17 por frame).
+3. Procesos: el 2D clean renderiza ~20 % más rápido sin pérdida visible.
