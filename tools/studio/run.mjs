@@ -7,6 +7,7 @@
 //   node tools/studio/run.mjs score <jobId> visual --judged '{"actionVisible":14,"organClear":14,"narrationMatch":14,"dynamismAesthetics":13}' [--evaluator …]
 //   node tools/studio/run.mjs publish <jobId> (--at <ISO con zona> | --now) (--dry-run | --confirm)
 //   node tools/studio/run.mjs reconcile (<jobId> | --all) [--dry]   (sólo lee ledgers; no publica ni reintenta; --dry no escribe)
+//   node tools/studio/run.mjs mark-published <jobId> --platform youtube|instagram|tiktok --url <https://…> [--id <id>]   (publicación hecha a mano; sólo añade a manual-publications.json)
 //   node tools/studio/run.mjs status | index
 import fs from 'node:fs';
 import path from 'node:path';
@@ -91,9 +92,13 @@ export async function advance(job, { dry, by, run = sh }) {
     if (st === 'direction') {
       // huella de entradas: si cambian guion/código de composición/voz se rehacen las props (fichas sin huella: sólo se guarda). Sin voz en caché build.mjs gastaría voz: no se relanza.
       const inputs = keyOf(fileHash(P.script), fileHash(path.join(ROOT, 'tools/claude-studio/build.mjs')), fileHash(path.join(P.audio, 'voice.mp3'))), prev = job.stages.direction?.inputs;
-      const changed = prev && prev !== inputs, stale = changed && voiceCached(job).cached;
+      // huella SHA-256 del guion usado para las props actuales, guardada junto a ellas (props.meta.json); sin meta (props heredadas) sólo se guarda.
+      const metaF = path.join(P.out, 'props.meta.json'), usedScript = (() => { try { return readJson(metaF).scriptHash; } catch { return null; } })(), scriptNow = fileHash(P.script);
+      const scriptChanged = !!usedScript && usedScript !== scriptNow && fs.existsSync(path.join(P.out, 'props.json'));
+      const changed = (prev && prev !== inputs) || scriptChanged, stale = changed && voiceCached(job).cached;
       if (changed && !stale) return stop(job, 'La voz no corresponde al guion actual (no está en caché): regenera la voz con autorización antes de dirigir');   // no se guarda la huella nueva
       if (job.stages.voice?.status !== 'done' || !fs.existsSync(path.join(P.out, 'props.json')) || stale) run(process.execPath, ['tools/claude-studio/build.mjs', job.script], { dry });
+      if (!dry && scriptNow && fs.existsSync(path.join(P.out, 'props.json'))) fs.writeFileSync(metaF, JSON.stringify({ scriptHash: scriptNow }));
       J.stage(job, 'direction', { status: 'done', inputs, output: path.join(job.outDir, 'props.json'), fingerprint: fileHash(path.join(P.out, 'props.json')) });
       J.transition(job, 'visual_qa', { by });
       const vcKey = keyOf('vc', fileHash(path.join(P.out, 'props.json')), fileHash(path.join(ROOT, 'tools/ai/visual-check.mjs')), codeFp());
@@ -197,7 +202,7 @@ export function publish(job, o, run = sh) {
     tiktok: () => { if (!has('tiktok-publication.json')) run('npx', ['tsx', 'tools/social/tiktok/cli.ts', 'publish', out, '--confirm'], { dry }); },
   };
   const errors = {};
-  for (const p of plats) { try { steps[p]?.(); } catch (e) { errors[p] = String(e.message).slice(0, 500); } }
+  for (const p of plats) { if (job.publications?.[p]?.manual) continue; try { steps[p]?.(); } catch (e) { errors[p] = String(e.message).slice(0, 500); } }
   if (dry) return stop(job, '[dry-run] publicación');
   const failed = Object.keys(errors);
   J.stage(job, 'publish', { status: failed.length ? 'partial' : 'done', errors, pending: failed, when: o.at ? { at: o.at } : { now: true } });
@@ -216,6 +221,8 @@ export function reconcile(job) {
   if (ig) pubs.instagram = { id: ig.mediaId, state: ig.state === 'published' || ig.mediaId ? 'published' : ig.state };   // como cli.mjs: mediaId = publicado
   else if (igq) pubs.instagram = { state: 'queued', at: igq.at };
   if (tt) pubs.tiktok = { state: tt.status?.status === 'PUBLISH_COMPLETE' ? 'published' : 'inbox' };
+  const man = rd('manual-publications.json') ?? {};   // publicaciones hechas a mano: sólo cubren plataformas que el ledger no da por publicadas
+  for (const [p, m] of Object.entries(man)) if (pubs[p]?.state !== 'published') pubs[p] = { id: m.id, url: m.url, state: 'published', manual: true };
   job.publications = pubs;
   const plats = studio.channel(job.channel).formats[job.format].platforms;
   const done = plats.every(p => ['published', 'inbox'].includes(pubs[p]?.state));
@@ -224,6 +231,22 @@ export function reconcile(job) {
   const pend = job.stages.publish?.pending;   // intento parcial ya resuelto fuera del runner
   if (job.stages.publish?.status === 'partial' && pend?.length && pend.every(p => ['published', 'inbox'].includes(pubs[p]?.state))) J.stage(job, 'publish', { status: 'done', errors: {}, pending: [], reconciled: true });
   return job;
+}
+
+// Registra una publicación hecha fuera del runner. Nunca borra ni modifica ledgers: sólo añade a manual-publications.json (que reconcile lee).
+const HOSTS = { youtube: /(^|\.)(youtube\.com|youtu\.be)$/, instagram: /(^|\.)instagram\.com$/, tiktok: /(^|\.)tiktok\.com$/ };
+export function markPublished(job, { platform, url, id }) {
+  const plats = studio.channel(job.channel).formats[job.format].platforms;
+  if (!plats.includes(platform)) throw Error(`Plataforma inválida: ${platform} (válidas: ${plats.join(', ')})`);
+  let u; try { u = new URL(url); } catch { throw Error('URL inválida'); }
+  if (u.protocol !== 'https:' || !HOSTS[platform].test(u.hostname)) throw Error(`La URL no es https de ${platform}`);
+  reconcile(job);
+  if (job.publications[platform]?.state === 'published') throw Error(`${platform} ya figura publicada (${job.publications[platform].manual ? 'manual' : 'ledger'}): no se sobrescribe`);
+  const f = path.join(paths(job).out, 'manual-publications.json');
+  let man = {}; try { man = readJson(f); } catch {}
+  fs.writeFileSync(f, JSON.stringify({ ...man, [platform]: { url: u.href, id: id ?? null, at: new Date().toISOString() } }, null, 1));
+  reconcile(job); J.save(job);
+  console.log(`[${job.jobId}] ${job.state} | ${fmtPubs(job.publications)}`); return job;
 }
 
 // Siguiente paso exacto de una ficha (sin ejecutar nada): plataformas pendientes y comando de reintento (sólo reintenta lo que falta; el ledger manda).
@@ -291,6 +314,7 @@ export async function main(argv = process.argv.slice(2)) {
   if (cmd === 'advance') return advance(job, { dry: DRY, by });
   if (cmd === 'score') return score(job, kind, o);
   if (cmd === 'publish') return publish(job, { ...o, by });
+  if (cmd === 'mark-published') return markPublished(job, { platform: o.platform, url: o.url, id: o.id });
   if (cmd === 'reconcile') { const dry = !!(o.dry || o['dry-run']), r = reconcileReport(job, { dry }); console.log(`[${r.jobId}] ${dry ? '(dry) ' : ''}${r.changed ? `${r.from} → ${r.to}` : 'sin cambios (' + r.from + ')'} | ${fmtPubs(r.publications)}`); return r; }
   throw Error('Comando desconocido: ' + cmd);
 }
