@@ -736,3 +736,17 @@
 1. Crecimiento (G4): el gesto de señalar del cierre 2D ya no se puede leer como un gesto obsceno.
 2. 3D: los gestos largos tras un corte ya no saltan (mano ≤ 0,17 por frame).
 3. Procesos: el 2D clean renderiza ~20 % más rápido sin pérdida visible.
+
+## Iteración 43 — 2026-12-03 (05:09–05:40)
+
+- Sin renders activos; LOCK escrito y borrado. Cuatro subagentes (tres en paralelo y un cuarto de medida al quedar hueco) sobre archivos disjuntos.
+- **[C] Textura 2D clean según el plano más cerrado** (`1512c3e`): `cleanTextureSize(size, minCameraDistance)` en Character3D.tsx elige entre 3 escalones fijos (1344×1760, 1632×2136, 2016×2640) el menor con alto ≥ 1,25× el alto en pantalla (FOV 40°). compose() rellena `minCameraDistance` por escena (mínimo sobre los keyframes de posición de la cámara, tras `loopBack`) sólo en 2D; nuevo campo opcional en el esquema del personaje. Escaleras 2D recompuesto: escenas 1–2 bajan a 1344, 4–5 suben a 2016 (antes quedaban a 0,85× del alto en pantalla). Tiempo de captura igual (9,3–9,6 s), SSIM ≥ 0,9997 por frame, QA 40/40. Test `studio-compose-texture.test.cjs`, smoke `clean-texture-smoke`. Capturas en `capturas/72-textura-2d-plano/`.
+- **[B/G4] Mano `point` 2D que sigue al antebrazo** (`936735e`, Character.tsx + Hand.tsx): `pointWrist` gira la mano hacia el antebrazo con la muñeca limitada a 60° (con el brazo alto sigue apuntando arriba; con el antebrazo hacia cámara, vertical). La luz del cel se calcula deshaciendo giro y espejo: ambas manos iluminadas desde arriba-izquierda (antes la izquierda, desde la derecha). Ángulo índice-antebrazo en el CTA 103° → 60°. QA escaleras 2D 40/40; el dedo no sale del encuadre. `clean-2d-smoke` ampliado (falla con HEAD). Capturas en `capturas/71-mano-2d-luz-direccion/`.
+- **[C] Coste fijo por frame** (sin cambios de código; `medidas/coste-fijo-frame.md`): el JS de línea de tiempo/continuidad/subtítulos es 0,1 ms/frame (0,25 %); `key={JSON.stringify(config)}` sólo corre al montar. El coste fijo es la captura de Chrome (`Page.captureScreenshot`, ~59 ms fijos a c=1); escena vacía cuesta lo mismo. Ningún flag de la CLI ahorra ≥ 15 % sin cambiar la imagen (png +54 %, vulkan +12 %, 2 procesos × c3 −11 %). El 2D escala peor con la concurrencia (captura 222–232 ms a c=4 frente a 93 en 3D): la textura del personaje se sube en cada frame porque el SVG cambia siempre (respiración, boca).
+- Verificación: tsc OK; check-desktop en verde; tools/check.mjs 63/63.
+- Riesgos: `minCameraDistance` sólo mira keyframes (no puntos intermedios de la interpolación; atajo anotado) y supone 1080×1920; el CTA 2D señala ahora en diagonal arriba-derecha (cambio visible en todos los cierres 2D); en el fundido de `point` a otro gesto las dos capas tienen giros distintos; un subagente dejó posiblemente un `chrome-headless-shell` huérfano (no se pudo cerrar con taskkill: revisar en la sesión principal).
+
+**Resumen:**
+1. 2D: la textura del personaje se ajusta al plano (nítida de cerca, ligera de lejos).
+2. Crecimiento (G4): el dedo del cierre 2D señala siguiendo el brazo, con luz coherente.
+3. Procesos: el render está limitado por la captura de Chrome, no por el motor; sin flag que lo arregle.

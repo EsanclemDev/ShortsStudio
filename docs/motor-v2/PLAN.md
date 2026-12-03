@@ -240,3 +240,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [B] Morph de forma de mano en el fundido 2D (hoy capas cruzadas).
   - [C] Perfilar el coste fijo por frame (2/3 del render): descartar `key={JSON.stringify(config)}` en VideoRenderer.tsx:38.
   - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
+
+### Estado tras la iteración 43 (2026-12-03 05:40)
+- Hecho: textura 2D por plano (`minCameraDistance`); mano `point` 2D que sigue al antebrazo con luz coherente; perfil del coste fijo (es la captura de Chrome).
+- Siguientes:
+  - [C] 2D a c=4: separar la textura en capas (cuerpo casi estático + cabeza/boca/manos en otra textura pequeña) o cuantizar la respiración para que el SVG se repita entre frames y no se suba la textura; medir captura ms/frame.
+  - [C] Probar en WSL/Linux la captura sin JPEG de Remotion 4.0.546 (en Windows el FFmpeg incluido no la soporta).
+  - [B] Morph de forma de mano en el fundido 2D (hoy capas cruzadas, ahora además con giros distintos en `point`).
+  - [G4] Orientar el `point` del CTA 2D hacia la caja de texto (hoy arriba-derecha; la caja está arriba-centro).
+  - [C] Ejecutar `reconcile caminata-japonesa` (sin --dry) en la sesión principal tras revisarlo.
