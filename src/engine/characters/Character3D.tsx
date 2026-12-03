@@ -196,15 +196,17 @@ export const Character3D: React.FC<Character3DProps> = ({
           />
         );
         if (!trunkLean) return <g>{body}</g>;
-        // Tronco inclinado hacia cámara: piernas intactas bajo la línea de cadera; encima, el mismo muñeco escorzado en vertical
-        // alrededor de esa línea (la cabeza baja). Solapa 2 px para que no se vea costura.
-        const { sy, split } = upperBodyLean(trunkLean), y = split + (characterProps.hipDrop ?? 0);
+        // Tronco inclinado hacia cámara: piernas intactas bajo la línea de cadera; el tronco escorzado en vertical alrededor de esa línea;
+        // hombros, cuello y cabeza, sólo bajados lo que se acorta el tronco (sin escorzar: no se encogen). Solapa 2 px sin costura.
+        const { sy, split, neck } = upperBodyLean(trunkLean), y = split + (characterProps.hipDrop ?? 0), n = neck + (characterProps.hipDrop ?? 0);
         return (
           <g>
-            <clipPath id="legs"><rect x={-200} y={y} width={1000} height={1200} /></clipPath>
-            <clipPath id="torso"><rect x={-200} y={-400} width={1000} height={y + 402} /></clipPath>
-            <g clipPath="url(#legs)">{body}</g>
-            <g transform={`translate(300 ${y}) scale(1 ${sy}) translate(-300 ${-y})`}><g clipPath="url(#torso)">{body}</g></g>
+            <clipPath id="lean-legs"><rect x={-200} y={y} width={1000} height={1200} /></clipPath>
+            <clipPath id="lean-torso"><rect x={-200} y={n - 2} width={1000} height={y - n + 4} /></clipPath>
+            <clipPath id="lean-head"><rect x={-200} y={-400} width={1000} height={n + 402} /></clipPath>
+            <g clipPath="url(#lean-legs)">{body}</g>
+            <g transform={`translate(300 ${y}) scale(1 ${sy}) translate(-300 ${-y})`}><g clipPath="url(#lean-torso)">{body}</g></g>
+            <g transform={`translate(0 ${(y - n) * (1 - sy)})`}><g clipPath="url(#lean-head)">{body}</g></g>
           </g>
         );
       })()}

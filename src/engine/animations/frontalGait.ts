@@ -7,7 +7,7 @@
 type Keys = [number, number][];
 // arm/elbow: amplitud del hombro y flexión media del codo; elbowGain: cuánto se dobla el codo por grado de braceo (adelante más, atrás menos);
 // adduct: grados de aducción frontal por grado de braceo adelante (la mano cruza hacia la línea media); lean: inclinación sagital del tronco;
-// raise: px que sube de forma sostenida toda la cintura escapular (tensión al correr; 0 al caminar);
+// raise: px que sube de forma sostenida toda la cintura escapular (< 0 la baja: al correr los hombros van bajos y relajados; 0 al caminar);
 // shrug: px que sube el hombro del brazo adelantado; twist: px de desplazamiento lateral de la cintura escapular por su contra-rotación.
 export type Gait = { period: number; stance: number; hip: Keys; knee: Keys; arm: number; elbow: number; elbowGain: number; adduct: number; lean: number; flight: number; shrug: number; twist: number; raise: number };
 
@@ -18,7 +18,7 @@ export const WALK: Gait = {
 };
 export const RUN: Gait = {
   // period 2/3 s: 180 pasos/min y un número entero de frames por ciclo a 30 y 60 fps (bucle exacto en vídeo).
-  period: 2 / 3, stance: 0.35, arm: 40, elbow: 90, elbowGain: 0.7, adduct: 0.35, lean: 14, flight: 14, shrug: 10, twist: 10, raise: 3,
+  period: 2 / 3, stance: 0.35, arm: 40, elbow: 90, elbowGain: 0.7, adduct: 0.35, lean: 14, flight: 14, shrug: 4, twist: 7, raise: -3,
   hip: [[0, 25], [0.35, -15], [0.5, -2], [0.8, 45], [1, 25]],
   // Rodilla sin clave en el contacto: llega en flexión mínima (0,93) y aterriza ya flexionándose con la tibia vertical (~26°, igual que la
   // cadera), así la carga baja la cadera desde el contacto hasta el apoyo medio (con clave en 0 la rodilla se paraba y la cadera repuntaba 2,5 px).
@@ -93,7 +93,8 @@ export function frontalGait(g: Gait, time: number) {
   };
 }
 
-/** Vista frontal de la inclinación del tronco (grados): el tronco hacia cámara se escorza en vertical (sy) y la cabeza baja.
- *  Exagerado (el coseno real de 14° sólo acorta un 3 %) para que 10–15° se lean de frente. `split` es la línea de cadera del SVG que no
- *  se mueve. Sin ensanchar (sx): el contorno del pantalón haría escalón en la línea de corte. */
-export const upperBodyLean = (lean: number) => ({ sy: 1 - 0.0065 * lean, split: 600 });
+/** Vista frontal de la inclinación del tronco (grados): el tronco (de la cadera `split` a la línea de hombros `neck`, y del SVG) hacia
+ *  cámara se escorza en vertical (sy) y lo de encima (hombros, cuello y cabeza) sólo baja, sin escorzarse: el corredor mantiene la
+ *  cabeza erguida mirando al frente, así que la distancia hombro–oreja no se acorta (escorzarla encogía los hombros). Exagerado (el
+ *  coseno real de 14° sólo acorta un 3 %) para que 10–15° se lean de frente. Sin ensanchar (sx): el pantalón haría escalón en el corte. */
+export const upperBodyLean = (lean: number) => ({ sy: 1 - 0.01 * lean, split: 600, neck: 390 });

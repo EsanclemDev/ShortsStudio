@@ -83,14 +83,34 @@ for (const [action, g] of [['walk', WALK], ['run', RUN]] as const) {
 // Amplitud visible del braceo (diferencia de altura de muñecas): antes 21 px al caminar y 85 al correr.
 assert.ok(swingDy.walk > 60, `caminar: braceo ${swingDy.walk.toFixed(1)} px`);
 assert.ok(swingDy.run > swingDy.walk + 15, `correr: braceo ${swingDy.run.toFixed(1)} px > caminar`);
-// Tensión al correr: cintura escapular más alta en promedio que al caminar (+2..6 px) y codo más cerca de 90° (rango más estrecho en torno a 90).
-assert.ok(meanLift.run - meanLift.walk > 2 && meanLift.run - meanLift.walk < 6, `correr: hombros +${(meanLift.run - meanLift.walk).toFixed(2)} px sobre caminar`);
+// Al correr los hombros bajan y quedan relajados (no se encogen): cintura escapular más baja en promedio que al caminar; codo en torno a 90°.
+assert.ok(meanLift.run < meanLift.walk - 1, `correr: hombros ${(meanLift.run - meanLift.walk).toFixed(2)} px respecto a caminar (encogidos)`);
+// Distancia hombro–oreja en el dibujo final (con el escorzo del tronco de Character3D), 8 frames por ciclo: correr no acorta el cuello
+// respecto a caminar/reposo. Antes: reposo 155,3, caminar 154,7, correr 137,1 px (mín. 131,1). Oreja = extremo lateral de la cabeza
+// (elipse rx 160 en (300,220), gira headTilt sobre (300,340)); hombro = esquina superior de la manga (300 ± 150 + shift, 375 − lift).
+// shortcut: geometría copiada de Character.tsx; si cambian cabeza o camiseta, actualizar.
+const neck = (action: 'idle' | 'walk' | 'run', period: number) => {
+  let sum = 0, min = Infinity;
+  for (let i = 0; i < 8; i++) {
+    const p = getCharacterPose(action, (i / 8) * period), L = upperBodyLean(p.trunkLean ?? 0), a = rad(p.headTilt ?? 0);
+    // Escorzo por tramos (contenido del SVG, + abajo): bajo `split` intacto, entre `neck` y `split` escalado sy, sobre `neck` sólo trasladado.
+    const lean = (y: number) => y >= L.split ? y : y >= L.neck ? L.split + (y - L.split) * L.sy : y + (L.split - L.neck) * (1 - L.sy);
+    for (const s of [-1, 1]) {
+      const ex = 300 + s * 160 * Math.cos(a) + 120 * Math.sin(a), ey = 340 + s * 160 * Math.sin(a) - 120 * Math.cos(a);
+      const d = Math.hypot(300 + s * 150 + (p.shoulderShift ?? 0) - ex, lean(375 - ((s < 0 ? p.leftShoulderLift : p.rightShoulderLift) ?? 0)) - lean(ey));
+      sum += d / 16; min = Math.min(min, d);
+    }
+  }
+  return {mean: sum, min};
+};
+const nIdle = neck('idle', 1), nWalk = neck('walk', WALK.period), nRun = neck('run', RUN.period);
+assert.ok(nRun.mean >= Math.min(nIdle.mean, nWalk.mean) - 2 && nRun.min >= nWalk.min - 4, `correr: hombros encogidos (hombro–oreja ${nRun.mean.toFixed(1)}/mín ${nRun.min.toFixed(1)} px; caminar ${nWalk.mean.toFixed(1)}/${nWalk.min.toFixed(1)}, reposo ${nIdle.mean.toFixed(1)})`);
 const dev90 = (a: number[]) => a.reduce((m, e) => m + Math.abs(e - 90), 0) / a.length;
 assert.ok(dev90(elbows.run) < dev90(elbows.walk) && Math.abs(elbows.run.reduce((m, e) => m + e, 0) / 200 - 90) < 1, 'correr: codo en torno a 90°');
 assert.equal(WALK.raise, 0);
-// Inclinación del tronco al correr vista de frente: la cabeza (y≈75) baja > 25 px; caminar sin inclinación.
+// Inclinación del tronco al correr vista de frente: el tronco se escorza y la cabeza (rígida sobre los hombros) baja > 25 px; caminar sin inclinación.
 const lean = upperBodyLean(getCharacterPose('run', 0.1).trunkLean ?? 0);
-assert.ok((lean.split - 75) * (1 - lean.sy) > 25, `correr: cabeza baja ${(lean.split - 75) * (1 - lean.sy)}`);
+assert.ok((lean.split - lean.neck) * (1 - lean.sy) > 25, `correr: cabeza baja ${(lean.split - lean.neck) * (1 - lean.sy)}`);
 assert.equal(getCharacterPose('walk', 0.1).trunkLean ?? 0, 0);
 assert.equal(getCharacterPose('idle', 0.1).trunkLean, undefined);
 // Bote al caminar: la cadera está más alta en el apoyo medio que en el doble apoyo.
