@@ -29,6 +29,16 @@ function framing(video) {
   return { fraction: scenes.length ? 1 - bad.length / scenes.length : 0, bad: bad.map(s => s.scene) };
 }
 
+/** Fin de la pregunta del hook: end de la palabra que cierra la primera frase (la 1.ª o 2.ª si ésta es la que acaba en '?'); falla si pasa de 1,5 s. Palabras: subtitles.words o public/<subtitles.src> (startMs/endMs). */
+function hookTiming(video) {
+  let words = video.subtitles?.words;
+  if (!words && video.subtitles?.src) { try { words = JSON.parse(require('node:fs').readFileSync(path.resolve(__dirname, '../../public', video.subtitles.src), 'utf8')); } catch { /* sin fichero: se informa abajo */ } }
+  if (!words?.length) return video.hookText?.text ? { ok: false, end: null, detail: 'sin tiempos de palabras' } : { ok: true, end: null, detail: 'sin locución' };
+  const ends = words.filter(w => /[.?!…]["»)]*$/.test(w.text)).slice(0, 2), w = ends.find(x => /\?/.test(x.text)) ?? ends[0] ?? words.at(-1);
+  const end = w.endMs / 1000;
+  return { ok: end <= 1.5, end, detail: end <= 1.5 ? `el hook acaba en ${end.toFixed(2)} s` : `la pregunta del hook acaba en ${end.toFixed(2)} s (> 1,5 s)` };
+}
+
 /** @returns {{score:number, max:40, criteria:Record<string,{points:number,max:number,detail:any}>}} */
 function objective({ video, vcDir, platforms, aspect }) {
   const L = layout(aspect ?? (video.width < video.height ? '9:16' : '16:9'), platforms);
@@ -43,10 +53,10 @@ function objective({ video, vcDir, platforms, aspect }) {
     subjectFraming: { points: Math.round(10 * fr.fraction), max: 10, detail: fr.bad },
     legibility: { points: legible ? 10 : fs >= 48 ? 5 : 0, max: 10, detail: { fontSize: fs, emphasis: video.subtitles?.emphasis } },
   };
-  return { score: Object.values(criteria).reduce((a, c) => a + c.points, 0), max: 40, criteria, layout: L.covered };
+  return { score: Object.values(criteria).reduce((a, c) => a + c.points, 0), max: 40, criteria, checks: { hookTiming: hookTiming(video) }, layout: L.covered };
 }
 
-module.exports = { objective, safeZoneFailures, framing };
+module.exports = { objective, hookTiming, safeZoneFailures, framing };
 
 // CLI: node tools/studio/qa.cjs objective <props.json> <visual-check-dir> [plataformas,csv]
 if (require.main === module) {
@@ -55,5 +65,5 @@ if (require.main === module) {
   const props = JSON.parse(require('node:fs').readFileSync(propsFile, 'utf8'));
   const r = objective({ video: props.video ?? props, vcDir, platforms: (plats ?? 'youtube,instagram,tiktok').split(',') });
   console.log(JSON.stringify(r, null, 2));
-  process.exit(r.score === r.max ? 0 : 1);
+  process.exit(r.score === r.max && r.checks.hookTiming.ok ? 0 : 1);
 }

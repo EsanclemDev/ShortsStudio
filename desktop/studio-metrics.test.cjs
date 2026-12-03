@@ -17,3 +17,18 @@ test('igRow sin insights deja null; con insights los mapea', async () => {
   const f = igRow(it, { remote: { id: 'm', like_count: 3 }, insights: { reach: 10, views: 20, ig_reels_avg_watch_time: 1500 } }, Date.now(), '24h');
   assert.deepEqual([f.likes, f.reach, f.plays, f.avgWatchMs], [3, 10, 20, 1500]);
 });
+test('ytRow guarda trafficSources (null si falta)', async () => {
+  const { ytRow } = await load();
+  assert.deepEqual(ytRow(it, {}, { trafficSources: { SHORTS: 8, YT_SEARCH: 2 } }, Date.now(), '24h').trafficSources, { SHORTS: 8, YT_SEARCH: 2 });
+  assert.equal(ytRow(it, {}, null, Date.now(), '24h').trafficSources, null);
+});
+test('report: fuente principal con %, null como —, ignora otras ventanas', async () => {
+  const { report, ytRow, igRow } = await load(), now = Date.parse('2026-12-03T10:05:00Z');
+  const rows = [ytRow({ ...it, slug: 'a' }, { viewCount: '10' }, { trafficSources: { SHORTS: 8, YT_SEARCH: 2 }, averageViewPercentage: 90 }, now, '24h'), ytRow({ ...it, slug: 'b' }, {}, null, now, '72h'), ytRow({ ...it, slug: 'c' }, {}, null, now, '7d'), igRow({ ...it, slug: 'a' }, { remote: { id: 'm' }, insights: { views: 5 } }, now, '24h')];
+  const md = report(rows, { now }), l = md.split('\n');
+  assert.match(md, /2026-12-03 10:05/);
+  assert.match(l.find(x => x.startsWith('| a | 24h')), /\| 10 \| 90 \| — \| SHORTS 80% \|/);
+  assert.match(l.find(x => x.startsWith('| b | 72h')), /\| — \| — \| — \| — \| — \| — \|/);
+  assert.ok(!md.includes('| c |'));
+  assert.match(md, /### Instagram[\s\S]*\| a \| 24h \| 5 \| — \|/);
+});

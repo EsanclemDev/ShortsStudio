@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const studio = require('./studio.cjs'), J = require('./job.cjs'), { objective } = require('./qa.cjs');
+const { seoCheck } = require('./seo.cjs');
 const { VOICE_MATEO } = require('../../desktop/channels.cjs');
 const ROOT = studio.ROOT;
 const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
@@ -102,6 +103,7 @@ export async function advance(job, { dry, by, run = sh }) {
       vcName = cap.data.vcName; const vc = path.join(P.out, vcName); if (cap.hit) console.log('capturas en caché:', vcName);
       const obj = objective({ video: readJson(path.join(P.out, 'props.json')).video, vcDir: vc, platforms: fmt.platforms, aspect: fmt.aspect });
       fs.mkdirSync(path.join(P.out, 'qa'), { recursive: true }); fs.writeFileSync(path.join(P.out, 'qa', 'visual-objective.json'), JSON.stringify(obj, null, 1));
+      if (!obj.checks.hookTiming.ok) { J.stage(job, 'visual_qa', { status: 'failed', objective: obj.score, hookTiming: obj.checks.hookTiming }); J.transition(job, 'direction', { by, note: 'hook tardío' }); return stop(job, 'Hook tardío: ' + obj.checks.hookTiming.detail + '. Acorta la primera frase del guion (pregunta antes de 1,5 s) y regenera la voz con autorización'); }
       J.stage(job, 'visual_qa', { status: 'pending_judgement', objective: obj.score, propsFingerprint: fileHash(path.join(P.out, 'props.json')), evidence: [path.join(job.outDir, vcName, 'contact-sheet.png'), path.join(job.outDir, 'qa', 'visual-objective.json')] });
       return stop(job, `QA objetiva ${obj.score}/40. Mira vc/contact-sheet.png y puntúa: score <id> visual --judged '{…}'`);
     }
@@ -125,8 +127,10 @@ export async function advance(job, { dry, by, run = sh }) {
     if (st === 'seo') {
       const pub = path.join(P.out, 'publication.json');
       if (!fs.existsSync(pub)) return stop(job, 'Escribe publication.json (título, descripción, tags) y vuelve a avanzar');
-      const y = readJson(pub).youtube; if (!y?.title || !y?.description) return stop(job, 'publication.json sin título o descripción');
-      J.stage(job, 'seo', { status: 'done', title: y.title, fingerprint: fileHash(pub) });
+      const chk = seoCheck(readJson(pub)), y = chk.pub.youtube;
+      if (chk.rewritten.length && !dry) { fs.copyFileSync(pub, pub + '.bak-' + Date.now()); fs.writeFileSync(pub, JSON.stringify(chk.pub, null, 1) + '\n'); }
+      if (!chk.ok) return stop(job, 'SEO: ' + chk.errors.join('; ') + '. Reescribe el título en publication.json y vuelve a avanzar');
+      J.stage(job, 'seo', { status: 'done', title: y.title, rewritten: chk.rewritten, fingerprint: fileHash(pub) });
       return stop(job, 'Listo para publicar: publish <id> --at <ISO> | --now --confirm');
     }
     if (st === 'scheduled' || st === 'published') { reconcile(job); return stop(job, 'Estado: ' + job.state); }

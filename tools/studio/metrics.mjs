@@ -20,9 +20,19 @@ function cli(cmd, args) {
 const num = v => (v == null || v === '' || !Number.isFinite(+v) ? null : +v); // ausente → null, nunca 0
 const base = (it, now, platform, w) => ({ date: new Date(now).toISOString().slice(0, 10), at: new Date(now).toISOString(), slug: it.slug, jobId: it.jobId, platform, window: w });
 // s = salida de stats.ts, a = salida de yt-analytics.ts (o null).
-export const ytRow = (it, s, a, now, w) => ({ ...base(it, now, 'youtube', w), videoId: s.id ?? it.publications?.youtube?.id, views: num(s.viewCount), likes: num(s.likeCount), comments: num(s.commentCount), avgViewPct: num(a?.averageViewPercentage), avgViewSec: num(a?.averageViewDuration), shares: num(a?.shares), subsGained: num(a?.subscribersGained), source: 'youtube-api' });
+export const ytRow = (it, s, a, now, w) => ({ ...base(it, now, 'youtube', w), videoId: s.id ?? it.publications?.youtube?.id, views: num(s.viewCount), likes: num(s.likeCount), comments: num(s.commentCount), avgViewPct: num(a?.averageViewPercentage), avgViewSec: num(a?.averageViewDuration), shares: num(a?.shares), trafficSources: a?.trafficSources ?? null, subsGained: num(a?.subscribersGained), source: 'youtube-api' });
 // s = salida de `cli.mjs stats` ({remote, insights}).
 export const igRow = (it, s, now, w) => { const i = s.insights ?? {}; return { ...base(it, now, 'instagram', w), mediaId: s.remote?.id, likes: num(s.remote?.like_count), comments: num(s.remote?.comments_count), reach: num(i.reach), plays: num(i.views), views: num(i.views), shares: num(i.shares), saved: num(i.saved), avgWatchMs: num(i.ig_reels_avg_watch_time), source: 'instagram-api' }; };
+const D = v => (v == null ? '—' : v);
+const topSource = r => { const e = Object.entries(r.trafficSources ?? {}), t = e.reduce((n, [, v]) => n + v, 0), m = e.sort((x, y) => y[1] - x[1])[0]; return m && t ? `${m[0]} ${Math.round(100 * m[1] / t)}%` : '—'; };
+// Markdown de las filas de ventana 24h/72h (YouTube + Instagram).
+export function report(rows, { now = Date.now() } = {}) {
+  const sel = rows.filter(r => ['24h', '72h'].includes(r.window)), yt = sel.filter(r => r.platform === 'youtube'), ig = sel.filter(r => r.platform === 'instagram');
+  let md = `## Métricas ${new Date(now).toISOString().slice(0, 16).replace('T', ' ')} UTC\n\n### YouTube\n\n| Short | Ventana | Vistas | % visto medio | Duración media (s) | Fuente principal | Likes | Compartidos |\n|---|---|---|---|---|---|---|---|\n`;
+  md += yt.map(r => `| ${r.slug} | ${r.window} | ${D(r.views)} | ${D(r.avgViewPct)} | ${D(r.avgViewSec)} | ${topSource(r)} | ${D(r.likes)} | ${D(r.shares)} |`).join('\n') + '\n';
+  if (ig.length) md += `\n### Instagram\n\n| Short | Ventana | Plays | Alcance | Compartidos | Guardados | Visto medio (ms) |\n|---|---|---|---|---|---|---|\n` + ig.map(r => `| ${r.slug} | ${r.window} | ${D(r.plays)} | ${D(r.reach)} | ${D(r.shares)} | ${D(r.saved)} | ${D(r.avgWatchMs)} |`).join('\n') + '\n';
+  return md;
+}
 const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 
 export function collect({ dry = false, now = Date.now() } = {}) {
@@ -46,8 +56,13 @@ export function collect({ dry = false, now = Date.now() } = {}) {
       if (w && !seen.has(`${it.slug}|instagram|${w}`)) rows.push(igRow(it, s, now, w));
     }
   }
-  if (dry) { console.log(rows); return rows; }
+  if (dry) { console.log(rows); if (rows.some(r => r.platform === 'youtube' && ['24h', '72h'].includes(r.window))) console.log(report(rows, { now })); return rows; }
   if (rows.length) fs.appendFileSync(LEDGER, rows.map(r => JSON.stringify(r)).join('\n') + '\n');
+  if (rows.some(r => r.platform === 'youtube' && ['24h', '72h'].includes(r.window))) {
+    const f = path.join(studio.OPS_DIR, 'informes', `${new Date(now).toISOString().slice(0, 10)}-metricas-shorts.md`), md = report(rows, { now });
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, fs.existsSync(f) ? fs.readFileSync(f, 'utf8') + '\n' + md : `# Métricas de Shorts\n\n${md}`);
+  }
   for (const r of rows) if (r.jobId) { const j = J.load(r.jobId); (j.metrics[r.platform] ??= {})[r.window] = r; if (r.window === '7d' && j.state === 'published') J.transition(j, 'measured', { by: 'metrics' }); J.save(j); }
   console.log(`métricas: ${rows.length} instantáneas nuevas`); return rows;
 }
