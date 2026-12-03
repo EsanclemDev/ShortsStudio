@@ -5,7 +5,7 @@ import {cartoonRig,characterClock} from '../../src/engine/characters/CartoonChar
 import {entityProps} from '../../src/engine/director/schemas/EntitySchema';
 import {resolveFrame} from '../../src/engine/director/timeline/TimelineEngine';
 import {validateVideo} from '../../src/engine/director/VideoValidator';
-import {CUT_ACTION_SECONDS,characterSpan,continuousEntities} from '../../src/engine/director/timeline/Continuity';
+import {CUT_ACTION_MAX_SECONDS,CUT_ACTION_SECONDS,characterSpan,continuousEntities} from '../../src/engine/director/timeline/Continuity';
 import type {VideoConfig} from '../../src/engine/director/VideoTypes';
 type V=[number,number,number];
 const dist=(a:V,b:V)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
@@ -179,17 +179,32 @@ for(const realistic of [true,false])for(const A of ['walk','run'] as const)for(c
  const arms=(F:number)=>{const s=resolveFrame(v,F),e=continuousEntities(v,s).find(e=>e.id==='p')!,sp=characterSpan(v,s.scene,'p')!;
   return cartoonRig(e.props as Parameters<typeof cartoonRig>[0],characterClock(F-sp.start,FPS,s.startFrame-sp.start,{},s.durationInFrames,sp.before)).arms;};
  const jump=(x:ReturnType<typeof arms>,y:ReturnType<typeof arms>)=>Math.max(...x.flatMap((a,i)=>[dist(a.elbow,y[i].elbow),dist(a.hand,y[i].hand)]));
- const cut=99,win=Math.round(CUT_ACTION_SECONDS*FPS)+1;let peak=0,hand=0,elbow=0;
+ // The window grows with the hand travel (Continuity.cutSeconds): measure until the blend ends.
+ const blending=(F:number)=>!!continuousEntities(v,resolveFrame(v,F)).find(e=>e.id==='p')!.props.actionFrom;
+ const cut=99;let win=0;while(blending(cut+win))win++;let peak=0,hand=0,elbow=0;
  for(let f=cut;f<=cut+win;f++){const r=arms(f),p=arms(f-1);peak=Math.max(peak,jump(p,r));
   r.forEach((a,i)=>{hand=Math.max(hand,dist(a.hand,p[i].hand));elbow=Math.max(elbow,dist(a.elbow,p[i].elbow));});
   r.forEach(a=>assert.ok(Math.abs(dist(a.shoulder,a.elbow)-.46)<LEN_TOL&&Math.abs(dist(a.elbow,a.hand)-.43)<LEN_TOL,`${A} → ${B}: longitudes del brazo f=${f}`));}
  const first=jump(arms(cut-1),arms(cut)),label=`${realistic?'realista':'cartoon'} ${A} → ${B}`;
- console.log(`  corte en acción ${label}: salto de brazos primer frame ${first.toFixed(3)}, máx ventana ${peak.toFixed(3)} (mano ${hand.toFixed(3)}, codo ${elbow.toFixed(3)})`);
- // Long hand travel (→ point, ~1,2 units in 0,2 s): re-timed arms and a one-way elbow twist keep the hand ≤ 0,28 and the elbow
- // ≤ 0,26 per frame (before: hand 0,29–0,32 and a realistic elbow flip of 0,50 mid-window).
- assert.ok(hand<=.28,`${label}: tirón de mano en la ventana ${hand.toFixed(3)}`);assert.ok(elbow<=.26,`${label}: giro de codo en la ventana ${elbow.toFixed(3)}`);
+ console.log(`  corte en acción ${label}: ventana ${(win/FPS).toFixed(3)} s, salto de brazos primer frame ${first.toFixed(3)}, máx ventana ${peak.toFixed(3)} (mano ${hand.toFixed(3)}, codo ${elbow.toFixed(3)})`);
+ // Long hand travel (→ point, 0,8–1,06 units): the window grows to 0,27–0,35 s, so the hand stays ≤ 0,18 per frame (with a
+ // fixed 0,2 s window: 0,22–0,28) and the elbow ≤ 0,2 (its way round is chosen near the cut, it no longer flips late).
+ assert.ok(hand<=.18,`${label}: tirón de mano en la ventana ${hand.toFixed(3)}`);assert.ok(elbow<=.2,`${label}: giro de codo en la ventana ${elbow.toFixed(3)}`);
+ assert.ok(win<=Math.ceil(CUT_ACTION_MAX_SECONDS*FPS),`${label}: ventana ${win} frames > máximo`);
+ if(B==='point')assert.ok(win>Math.ceil(CUT_ACTION_SECONDS*FPS),`${label}: el gesto largo no alarga la ventana (${win} frames)`);
  assert.ok(first<=.2,`${label}: tirón de brazos en el corte ${first.toFixed(3)}`);
  if(B!=='point')assert.ok(peak<=.2,`${label}: salto de brazos en la ventana ${peak.toFixed(3)}`);}
+// Proportional cut window: short gestures (hand travel ≤ 0,6) keep exactly CUT_ACTION_SECONDS, a long one grows (≤ the max) and
+// never passes half the scene.
+{const ch=(action:string)=>({id:'p',type:'character',props:{visualStyle:'cartoon3d',action,appearance:{realism:'realistic'}}});
+ const make=(A:string,B:string,end:number)=>validateVideo({schemaVersion:1,id:'s',title:'s',fps:FPS,width:1080,height:1920,duration:end,scenes:[
+  {id:'a',environment:'studio',start:0,end:3.3,entities:[ch(A)]},{id:'b',environment:'studio',start:3.3,end,transition:{type:'cut'},entities:[ch(B)]}]}) as unknown as VideoConfig;
+ const frames=(v:VideoConfig)=>{let n=0;while(continuousEntities(v,resolveFrame(v,99+n)).find(e=>e.id==='p')!.props.actionFrom)n++;return n;};
+ for(const [A,B] of [['talk','explain'],['think','wave'],['walk','talk']] as const)assert.equal(frames(make(A,B,8.3)),Math.ceil(CUT_ACTION_SECONDS*FPS),`${A} → ${B}: un gesto corto mantiene ${CUT_ACTION_SECONDS} s`);
+ const long=frames(make('idle','point',8.3)),half=frames(make('idle','point',3.6));
+ console.log(`  ventana proporcional: corto ${Math.ceil(CUT_ACTION_SECONDS*FPS)} frames, idle → point ${long} frames, escena de 0,3 s ${half} frames`);
+ assert.ok(long>Math.ceil(CUT_ACTION_SECONDS*FPS)&&long<=Math.ceil(CUT_ACTION_MAX_SECONDS*FPS),`idle → point: ventana ${long} frames`);
+ assert.ok(half<=Math.ceil(.15*FPS),`idle → point en escena de 0,3 s: ventana ${half} frames > media escena`);}
 // Outside the blend window the rig is the plain one; at actionBlend 1 the blend is a no-op.
 {const c={t:1,ts:1,sceneT:1,shot:4};for(const appearance of [undefined,{realism:'realistic' as const}])
  assert.equal(JSON.stringify(cartoonRig({action:'talk',actionFrom:'walk',actionBlend:1,appearance},c)),JSON.stringify(cartoonRig({action:'talk',appearance},c)));}

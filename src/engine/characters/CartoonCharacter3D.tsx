@@ -63,7 +63,11 @@ export function cartoonRig(p:RigInput,clock:CharacterClock){
  // Action switch (actionFrom/actionBlend): legs, trunk, bounce, head and arms travel from the previous action's rig
  // (a stride settling into a stance, the gait arm swing easing into a gesture). Outside the blend window the rig is untouched.
  if(!p.actionFrom||p.actionBlend===undefined||p.actionBlend>=1||p.actionFrom===(p.action??'idle'))return rig;
- const b=blendRig(rigAt({...p,action:p.actionFrom as RigInput['action'],actionFrom:undefined,actionBlend:undefined},clock),rig,p.actionBlend);
+ const from={...p,action:p.actionFrom as RigInput['action'],actionFrom:undefined,actionBlend:undefined},back=BLEND_REF_SECONDS*blendX(p.actionBlend);
+ // The elbow's way round is chosen on the origin seen near the switch (clock rewound with the window), not on the origin of
+ // this frame: over a long window (0.35 s) the gait arm keeps swinging and the choice flipped near its end (elbow 0.50).
+ const ref=rigAt(from,{...clock,t:Math.max(0,clock.t-back),ts:Math.max(0,clock.ts-back),sceneT:Math.max(0,clock.sceneT-back)}).arms;
+ const b=blendRig(rigAt(from,clock),rig,p.actionBlend,ref);
  return {...b,kneeCap:capOf(b.pose.legs)};
 }
 // Knee cap grows continuously with flexion (hip–ankle distance 0.79 → 0.75; a straight leg measures 0.80), invisible on a straight leg.
@@ -188,12 +192,17 @@ type ArmChain=ReturnType<typeof solveArm>;
  * at its fastest, still starts and ends at rest and still lands at k=1 when the window closes. Pure; armK(0)=0, armK(1)=1.
  */
 const ARM_V=3-Math.sqrt(3),ARM_R=ARM_V/6;
+// Window time x of a blend weight k=smoothstep(x) (inverse smoothstep).
+const blendX=(k:number)=>k<=0?0:k>=1?1:.5-Math.sin(Math.asin(Math.max(-1,Math.min(1,1-2*k)))/3);
+// Longest blend window (Continuity's cut on action max and PropertyResolver's ACTION_BLEND_SECONDS): rewinding the origin by
+// this × x keeps the way-round reference within 0.15 s of the switch for every window (0.2–0.35 s).
+const BLEND_REF_SECONDS=.35;
 export function armK(k:number){
  if(k<=0||k>=1)return k<=0?0:1;
- const x=.5-Math.sin(Math.asin(Math.max(-1,Math.min(1,1-2*k)))/3);
+ const x=blendX(k);
  return x<=ARM_R?ARM_V*x*x/(2*ARM_R):x>=1-ARM_R?1-ARM_V*(1-x)*(1-x)/(2*ARM_R):ARM_V*(x-ARM_R/2);
 }
-export function blendRig<R extends {pose:BodyPose,upper:{offset:V3,lean:number,twist:number},pelvis:{lean:number,yaw:number,rise:number},bounce:number,legSwing:number,headRotation:V3,arms:[ArmChain,ArmChain]}>(a:R,b:R,k:number):R{
+export function blendRig<R extends {pose:BodyPose,upper:{offset:V3,lean:number,twist:number},pelvis:{lean:number,yaw:number,rise:number},bounce:number,legSwing:number,headRotation:V3,arms:[ArmChain,ArmChain]}>(a:R,b:R,k:number,ref:[ArmChain,ArmChain]=a.arms):R{
  const n=(x:number,y:number)=>x+(y-x)*k,ka=armK(k);
  // Each hand takes the straight path but never comes closer to its shoulder than both end poses (the arm does not fold
  // through the body mid-blend); the bend (elbow offset from the shoulder–hand line) is blended too, so the elbow keeps its side.
@@ -210,7 +219,9 @@ export function blendRig<R extends {pose:BodyPose,upper:{offset:V3,lean:number,t
  const arms=b.arms.map((c,i)=>{const o=a.arms[i],sh=lerp3(o.shoulder,c.shoulder,ka);
   const ra=rel(o,o.hand),rb=rel(c,c.hand),la=Math.hypot(...ra),lb=Math.hypot(...rb),u=lerp3(ra,rb,ka),lu=Math.hypot(...u)||1,r=Math.max(lu,Math.min(la,lb))/lu;
   const d=unit(u),da=unit(ra),db=unit(rb),nb=unit(bend(c)),t=unit(carry(bend(o),da,db)),na=unit(carry(bend(o),da,d));
-  let phi=Math.atan2(dot(cross(t,nb),db),dot(t,nb));const m=turn(t,db,phi/2);if(.5*Math.cos(phi/2)+Math.sign(sh[0])*m[0]-m[1]<0)phi-=2*Math.PI*Math.sign(phi);
+  const way=(t:V3)=>{let f=Math.atan2(dot(cross(t,nb),db),dot(t,nb));const m=turn(t,db,f/2);if(.5*Math.cos(f/2)+Math.sign(sh[0])*m[0]-m[1]<0)f-=2*Math.PI*Math.sign(f);return f;};
+  // The way round is decided on `ref` (by default this frame's origin): this frame's twist takes the turn nearest to it.
+  const g=ref[i],w=way(unit(carry(bend(g),unit(rel(g,g.hand)),db))),raw=way(t),phi=raw+2*Math.PI*Math.round((w-raw)/(2*Math.PI));
   return solveArm(sh,[sh[0]+u[0]*r,sh[1]+u[1]*r,sh[2]+u[2]*r],turn(na,d,phi*ka));}) as R['arms'];
  const legs=b.pose.legs.map((l,i)=>{const m=a.pose.legs[i];return {...l,hip:lerp3(m.hip,l.hip,k),knee:lerp3(m.knee,l.knee,k),ankle:lerp3(m.ankle,l.ankle,k),toe:lerp3(m.toe,l.toe,k)};}) as BodyPose['legs'];
  return {...b,pose:{...b.pose,offset:lerp3(a.pose.offset,b.pose.offset,k),lean:n(a.pose.lean,b.pose.lean),legs},upper:{offset:lerp3(a.upper.offset,b.upper.offset,k),lean:n(a.upper.lean,b.upper.lean),twist:n(a.upper.twist,b.upper.twist)},pelvis:{lean:n(a.pelvis.lean,b.pelvis.lean),yaw:n(a.pelvis.yaw,b.pelvis.yaw),rise:n(a.pelvis.rise,b.pelvis.rise)},bounce:n(a.bounce,b.bounce),legSwing:n(a.legSwing,b.legSwing),headRotation:lerp3(a.headRotation,b.headRotation,k),arms};

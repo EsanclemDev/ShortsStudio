@@ -1,6 +1,7 @@
 import type {VideoConfig} from '../VideoTypes';
 import {toFrame,resolveFrame,entityEndFrame} from './TimelineEngine';
 import {sampleTrack} from './KeyframeEngine';
+import {cartoonRig,characterClock} from '../../characters/CartoonCharacter3D';
 type Scene=VideoConfig['scenes'][number];
 type Vec=[number,number,number];
 import type {LocomotionSpec} from '../../characters/Locomotion';
@@ -47,23 +48,41 @@ export function continuousCamera(video:VideoConfig,scene:Scene,localFrame:number
 // the continuous character's acting eases out of the gesture seen at the cut. 0.2 s measured: shorter windows jump
 // 0.25–0.34 per frame between gestures (normal step 0.02–0.12), longer ones read as slow motion after a cut.
 export const CUT_ACTION_SECONDS=.2;
+// Long hand travel (walk/run/idle → point, 0.8–1.06 units) at 0.2 s still jumps 0.22–0.28 per frame: the window grows with the
+// travel at CUT_HAND_SPEED units/s (travel ≤ 0.6, talk → explain or think → wave, keeps 0.2 s), up to CUT_ACTION_MAX_SECONDS.
+export const CUT_ACTION_MAX_SECONDS=.35,CUT_HAND_SPEED=3;
+// Window of one continuous character's cut on action, estimated here (not in the rig) from the two rigs the blend will mix
+// (same props, outgoing vs incoming action) at the cut frame, so it stays fixed for the whole blend; only cartoon3d has a rig.
+type Span=NonNullable<ReturnType<typeof characterSpan>>;
+function cutSeconds(video:VideoConfig,state:ReturnType<typeof resolveFrame>,props:Record<string,unknown>,from:string,sp:Span){
+ if(props.visualStyle!=='cartoon3d')return CUT_ACTION_SECONDS;
+ const q={...props,actionFrom:undefined,actionBlend:undefined} as Parameters<typeof cartoonRig>[0],at=state.startFrame-sp.start;
+ const clock=characterClock(at,video.fps,at,props as {startFrame?:number,animationSpeed?:number,animationOffset?:number},state.durationInFrames,sp.before);
+ const a=cartoonRig({...q,action:from as typeof q.action},clock).arms,b=cartoonRig(q,clock).arms;
+ const travel=Math.max(...a.map((c,i)=>Math.hypot(c.hand[0]-b[i].hand[0],c.hand[1]-b[i].hand[1],c.hand[2]-b[i].hand[2])));
+ return Math.min(CUT_ACTION_MAX_SECONDS,Math.max(CUT_ACTION_SECONDS,travel/CUT_HAND_SPEED));
+}
 export function continuousEntities(video:VideoConfig,state:ReturnType<typeof resolveFrame>){
  const previous=video.scenes[video.scenes.indexOf(state.scene)-1],type=state.scene.transition?.type??'none',cut=type==='cut';
  if(!previous||state.startFrame===0||type!=='none'&&!cut)return state.entities;
- const span=Math.min(cut?CUT_ACTION_SECONDS:.35,(state.scene.end-state.scene.start)/2);
- if(span<=0||state.localFrame/video.fps>=span)return state.entities;
- const x=state.localFrame/video.fps/span,u=x*x*(3-2*x);
+ const half=(state.scene.end-state.scene.start)/2,t=state.localFrame/video.fps;
+ if(Math.min(cut?CUT_ACTION_MAX_SECONDS:.35,half)<=t)return state.entities;
  const before=resolveFrame(video,state.startFrame-1).entities;
  return state.entities.map(e=>{
-  if(e.type!=='character'||!characterSpan(video,state.scene,e.id)||toFrame(e.start??0,video.fps)!==0)return e;
+  const sp=e.type==='character'&&characterSpan(video,state.scene,e.id);
+  if(!sp||toFrame(e.start??0,video.fps)!==0)return e;
   const p=before.find(b=>b.id===e.id&&b.type==='character');if(!p)return e;
+  const from=p.props.action??'idle',switching=typeof from==='string'&&!e.props.actionFrom&&from!==(e.props.action??'idle');
+  if(cut&&!switching)return e;
+  const span=Math.min(cut?cutSeconds(video,state,e.props,from as string,sp):.35,half);
+  if(span<=0||t>=span)return e;
+  const x=t/span,u=x*x*(3-2*x);
   const props={...e.props};
   if(!cut){const a=p.props.position,b=props.position;
   if(Array.isArray(a)&&Array.isArray(b)&&a.length===3&&b.length===3&&a.every(v=>typeof v==='number'&&Number.isFinite(v))&&b.every(v=>typeof v==='number'&&Number.isFinite(v)))props.position=a.map((v,i)=>v+(b[i]-v)*u);
   if(typeof p.props.size==='number'&&typeof props.size==='number')props.size=p.props.size+(props.size-p.props.size)*u;}
   // The action seen at the cut blends into the new one (run → walk keeps the gait phase and eases the stride) instead of popping.
-  const from=p.props.action??'idle';
-  if(!props.actionFrom&&typeof from==='string'&&from!==(props.action??'idle'))Object.assign(props,{actionFrom:from,actionBlend:u});
+  if(switching)Object.assign(props,{actionFrom:from,actionBlend:u});
   return {...e,props};
  });
 }
