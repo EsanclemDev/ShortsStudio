@@ -1,0 +1,505 @@
+{
+  "title": "Liquidos frente al muneco 2D",
+  "source": "docs\\motor-v2\\capturas\\115-liquidos-2d\\props.json",
+  "fps": 30,
+  "scale": 0.3333333333333333,
+  "frames": [
+    {
+      "scene": "vacia",
+      "frame": 0,
+      "time": 0,
+      "file": "frames/001-1.png",
+      "status": "ok"
+    },
+    {
+      "scene": "vacia",
+      "frame": 7,
+      "time": 0.23333333333333334,
+      "file": "frames/001-2.png",
+      "status": "ok"
+    },
+    {
+      "scene": "vacia",
+      "frame": 14,
+      "time": 0.4666666666666667,
+      "file": "frames/001-3.png",
+      "status": "ok"
+    },
+    {
+      "scene": "vacia",
+      "frame": 21,
+      "time": 0.7,
+      "file": "frames/001-4.png",
+      "status": "ok"
+    },
+    {
+      "scene": "vacia",
+      "frame": 29,
+      "time": 0.9666666666666667,
+      "file": "frames/001-5.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-solo",
+      "frame": 30,
+      "time": 1,
+      "file": "frames/002-1.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-solo",
+      "frame": 37,
+      "time": 1.2333333333333334,
+      "file": "frames/002-2.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-solo",
+      "frame": 44,
+      "time": 1.4666666666666666,
+      "file": "frames/002-3.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-solo",
+      "frame": 51,
+      "time": 1.7,
+      "file": "frames/002-4.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-solo",
+      "frame": 59,
+      "time": 1.9666666666666666,
+      "file": "frames/002-5.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-detras",
+      "frame": 60,
+      "time": 2,
+      "file": "frames/003-1.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-detras",
+      "frame": 67,
+      "time": 2.2333333333333334,
+      "file": "frames/003-2.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-detras",
+      "frame": 74,
+      "time": 2.466666666666667,
+      "file": "frames/003-3.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-detras",
+      "frame": 81,
+      "time": 2.7,
+      "file": "frames/003-4.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-detras",
+      "frame": 89,
+      "time": 2.966666666666667,
+      "file": "frames/003-5.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-delante",
+      "frame": 90,
+      "time": 3,
+      "file": "frames/004-1.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-delante",
+      "frame": 97,
+      "time": 3.2333333333333334,
+      "file": "frames/004-2.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-delante",
+      "frame": 104,
+      "time": 3.466666666666667,
+      "file": "frames/004-3.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-delante",
+      "frame": 111,
+      "time": 3.7,
+      "file": "frames/004-4.png",
+      "status": "ok"
+    },
+    {
+      "scene": "2d-delante",
+      "frame": 119,
+      "time": 3.966666666666667,
+      "file": "frames/004-5.png",
+      "status": "ok"
+    },
+    {
+      "scene": "3d-ambos",
+      "frame": 120,
+      "time": 4,
+      "file": "frames/005-1.png",
+      "status": "ok"
+    },
+    {
+      "scene": "3d-ambos",
+      "frame": 127,
+      "time": 4.233333333333333,
+      "file": "frames/005-2.png",
+      "status": "ok"
+    },
+    {
+      "scene": "3d-ambos",
+      "frame": 134,
+      "time": 4.466666666666667,
+      "file": "frames/005-3.png",
+      "status": "ok"
+    },
+    {
+      "scene": "3d-ambos",
+      "frame": 141,
+      "time": 4.7,
+      "file": "frames/005-4.png",
+      "status": "ok"
+    },
+    {
+      "scene": "3d-ambos",
+      "frame": 149,
+      "time": 4.966666666666667,
+      "file": "frames/005-5.png",
+      "status": "ok"
+    },
+    {
+      "scene": "sin-personaje",
+      "frame": 150,
+      "time": 5,
+      "file": "frames/006-1.png",
+      "status": "ok"
+    },
+    {
+      "scene": "sin-personaje",
+      "frame": 157,
+      "time": 5.233333333333333,
+      "file": "frames/006-2.png",
+      "status": "ok"
+    },
+    {
+      "scene": "sin-personaje",
+      "frame": 164,
+      "time": 5.466666666666667,
+      "file": "frames/006-3.png",
+      "status": "ok"
+    },
+    {
+      "scene": "sin-personaje",
+      "frame": 171,
+      "time": 5.7,
+      "file": "frames/006-4.png",
+      "status": "ok"
+    },
+    {
+      "scene": "sin-personaje",
+      "frame": 179,
+      "time": 5.966666666666667,
+      "file": "frames/006-5.png",
+      "status": "ok"
+    },
+    {
+      "scene": "3d-solo",
+      "frame": 180,
+      "time": 6,
+      "file": "frames/007-1.png",
+      "status": "ok"
+    },
+    {
+      "scene": "3d-solo",
+      "frame": 187,
+      "time": 6.233333333333333,
+      "file": "frames/007-2.png",
+      "status": "ok"
+    },
+    {
+      "scene": "3d-solo",
+      "frame": 194,
+      "time": 6.466666666666667,
+      "file": "frames/007-3.png",
+      "status": "ok"
+    },
+    {
+      "scene": "3d-solo",
+      "frame": 201,
+      "time": 6.7,
+      "file": "frames/007-4.png",
+      "status": "ok"
+    },
+    {
+      "scene": "3d-solo",
+      "frame": 209,
+      "time": 6.966666666666667,
+      "file": "frames/007-5.png",
+      "status": "ok"
+    }
+  ],
+  "pixelEvidence": {
+    "available": true,
+    "rows": [
+      {
+        "scene": "vacia",
+        "time": 0,
+        "mean": 30.418143656716417,
+        "p90": 48,
+        "blackFraction": 0.17101990049751245
+      },
+      {
+        "scene": "vacia",
+        "time": 0.23333333333333334,
+        "mean": 30.418143656716417,
+        "p90": 48,
+        "blackFraction": 0.17101990049751245
+      },
+      {
+        "scene": "vacia",
+        "time": 0.4666666666666667,
+        "mean": 30.418143656716417,
+        "p90": 48,
+        "blackFraction": 0.17101990049751245
+      },
+      {
+        "scene": "vacia",
+        "time": 0.7,
+        "mean": 30.418143656716417,
+        "p90": 48,
+        "blackFraction": 0.17101990049751245
+      },
+      {
+        "scene": "vacia",
+        "time": 0.9666666666666667,
+        "mean": 30.418143656716417,
+        "p90": 48,
+        "blackFraction": 0.17101990049751245
+      },
+      {
+        "scene": "2d-solo",
+        "time": 1,
+        "mean": 45.13627176616915,
+        "p90": 101,
+        "blackFraction": 0.17747201492537312
+      },
+      {
+        "scene": "2d-solo",
+        "time": 1.2333333333333334,
+        "mean": 45.31926305970149,
+        "p90": 101,
+        "blackFraction": 0.17723880597014927
+      },
+      {
+        "scene": "2d-solo",
+        "time": 1.4666666666666666,
+        "mean": 45.39046952736319,
+        "p90": 101,
+        "blackFraction": 0.17762748756218905
+      },
+      {
+        "scene": "2d-solo",
+        "time": 1.7,
+        "mean": 45.3574315920398,
+        "p90": 101,
+        "blackFraction": 0.17762748756218905
+      },
+      {
+        "scene": "2d-solo",
+        "time": 1.9666666666666666,
+        "mean": 45.194651741293534,
+        "p90": 101,
+        "blackFraction": 0.17762748756218905
+      },
+      {
+        "scene": "2d-detras",
+        "time": 2,
+        "mean": 48.1875,
+        "p90": 108,
+        "blackFraction": 0.17731654228855723
+      },
+      {
+        "scene": "2d-detras",
+        "time": 2.2333333333333334,
+        "mean": 48.03264925373134,
+        "p90": 106,
+        "blackFraction": 0.17786069651741293
+      },
+      {
+        "scene": "2d-detras",
+        "time": 2.466666666666667,
+        "mean": 48.151119402985074,
+        "p90": 108,
+        "blackFraction": 0.17809390547263682
+      },
+      {
+        "scene": "2d-detras",
+        "time": 2.7,
+        "mean": 47.93058146766169,
+        "p90": 107,
+        "blackFraction": 0.17840485074626866
+      },
+      {
+        "scene": "2d-detras",
+        "time": 2.966666666666667,
+        "mean": 48.06778606965174,
+        "p90": 107,
+        "blackFraction": 0.1783271144278607
+      },
+      {
+        "scene": "2d-delante",
+        "time": 3,
+        "mean": 55.209343905472636,
+        "p90": 121,
+        "blackFraction": 0.17583955223880596
+      },
+      {
+        "scene": "2d-delante",
+        "time": 3.2333333333333334,
+        "mean": 55.404462064676615,
+        "p90": 122,
+        "blackFraction": 0.17552860696517414
+      },
+      {
+        "scene": "2d-delante",
+        "time": 3.466666666666667,
+        "mean": 55.49564676616915,
+        "p90": 123,
+        "blackFraction": 0.17513992537313433
+      },
+      {
+        "scene": "2d-delante",
+        "time": 3.7,
+        "mean": 55.50551927860697,
+        "p90": 123,
+        "blackFraction": 0.17506218905472637
+      },
+      {
+        "scene": "2d-delante",
+        "time": 3.966666666666667,
+        "mean": 55.43594527363184,
+        "p90": 122,
+        "blackFraction": 0.17513992537313433
+      },
+      {
+        "scene": "3d-ambos",
+        "time": 4,
+        "mean": 62.913324004975124,
+        "p90": 137,
+        "blackFraction": 0.1783271144278607
+      },
+      {
+        "scene": "3d-ambos",
+        "time": 4.233333333333333,
+        "mean": 62.97115982587065,
+        "p90": 137,
+        "blackFraction": 0.17840485074626866
+      },
+      {
+        "scene": "3d-ambos",
+        "time": 4.466666666666667,
+        "mean": 62.97893345771144,
+        "p90": 137,
+        "blackFraction": 0.1787157960199005
+      },
+      {
+        "scene": "3d-ambos",
+        "time": 4.7,
+        "mean": 63.0322605721393,
+        "p90": 137,
+        "blackFraction": 0.1779384328358209
+      },
+      {
+        "scene": "3d-ambos",
+        "time": 4.966666666666667,
+        "mean": 63.04819651741293,
+        "p90": 137,
+        "blackFraction": 0.1779384328358209
+      },
+      {
+        "scene": "sin-personaje",
+        "time": 5,
+        "mean": 48.42716106965174,
+        "p90": 115,
+        "blackFraction": 0.17101990049751245
+      },
+      {
+        "scene": "sin-personaje",
+        "time": 5.233333333333333,
+        "mean": 48.49914490049751,
+        "p90": 115,
+        "blackFraction": 0.17101990049751245
+      },
+      {
+        "scene": "sin-personaje",
+        "time": 5.466666666666667,
+        "mean": 48.42739427860697,
+        "p90": 115,
+        "blackFraction": 0.17101990049751245
+      },
+      {
+        "scene": "sin-personaje",
+        "time": 5.7,
+        "mean": 48.427782960199,
+        "p90": 115,
+        "blackFraction": 0.17101990049751245
+      },
+      {
+        "scene": "sin-personaje",
+        "time": 5.966666666666667,
+        "mean": 48.509794776119406,
+        "p90": 115,
+        "blackFraction": 0.17101990049751245
+      },
+      {
+        "scene": "3d-solo",
+        "time": 6,
+        "mean": 52.17156405472637,
+        "p90": 132,
+        "blackFraction": 0.18244713930348258
+      },
+      {
+        "scene": "3d-solo",
+        "time": 6.233333333333333,
+        "mean": 52.21004353233831,
+        "p90": 132,
+        "blackFraction": 0.18314676616915423
+      },
+      {
+        "scene": "3d-solo",
+        "time": 6.466666666666667,
+        "mean": 52.22224813432836,
+        "p90": 133,
+        "blackFraction": 0.18229166666666666
+      },
+      {
+        "scene": "3d-solo",
+        "time": 6.7,
+        "mean": 52.21400808457712,
+        "p90": 133,
+        "blackFraction": 0.18236940298507462
+      },
+      {
+        "scene": "3d-solo",
+        "time": 6.966666666666667,
+        "mean": 52.24245957711443,
+        "p90": 133,
+        "blackFraction": 0.18229166666666666
+      }
+    ],
+    "issues": []
+  },
+  "contactSheet": "contact-sheet.png"
+}

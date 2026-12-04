@@ -5,6 +5,8 @@ import {
   useVideoConfig,
 } from "remotion";
 
+import { anchorLiquidSort } from "./LiquidSort";
+
 type Props = {
   position?: [number, number, number];
   color?: string;
@@ -48,7 +50,7 @@ export const LiquidRipple: React.FC<Props> = ({
             key={i}
             rotation={[-Math.PI / 2, 0, 0]}
             scale={[scale, scale, scale]}
-            renderOrder={4}
+            ref={anchorLiquidSort}
           >
             <ringGeometry args={[0.94, 1, 48]} />
 

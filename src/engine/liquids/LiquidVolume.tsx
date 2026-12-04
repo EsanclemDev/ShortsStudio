@@ -16,6 +16,7 @@ import {
 import type { LiquidConfig } from "./LiquidTypes";
 import { LiquidMaterial } from "./LiquidMaterial";
 import { getLiquidLevel } from "./LiquidAnimations";
+import { anchorLiquidSort } from "./LiquidSort";
 
 export const LiquidVolume: React.FC<LiquidConfig> = ({
   type = "water",
@@ -54,6 +55,12 @@ export const LiquidVolume: React.FC<LiquidConfig> = ({
     [radius],
   );
 
+  // Cuerpo de altura 1 con la base en y = 0: la malla queda en el origen (ancla de orden) y sólo escala en y.
+  const bodyGeometry = useMemo(
+    () => new THREE.CylinderGeometry(radius, radius, 1, 48, 1, true).translate(0, 0.5, 0),
+    [radius],
+  );
+
   const originalPositions = useMemo(
     () =>
       Float32Array.from(
@@ -83,7 +90,8 @@ export const LiquidVolume: React.FC<LiquidConfig> = ({
         edgeFade *
         currentLevel;
 
-      positions.setZ(i, wave);
+      // la altura va en la geometría (z local = y del mundo tras girar −90°) para dejar la malla en el origen
+      positions.setZ(i, liquidHeight + wave);
     }
 
     positions.needsUpdate = true;
@@ -98,36 +106,25 @@ export const LiquidVolume: React.FC<LiquidConfig> = ({
     speed,
     radius,
     currentLevel,
+    liquidHeight,
     invalidate,
   ]);
 
   useEffect(() => {
-    return () => geometry.dispose();
-  }, [geometry]);
+    return () => {
+      geometry.dispose();
+      bodyGeometry.dispose();
+    };
+  }, [geometry, bodyGeometry]);
 
-  if (frame < startFrame || liquidHeight <= 0.001) {
-    return null;
-  }
+  // Se oculta en vez de desmontar: al montarse de nuevo cambiarían los id y, con ellos, el orden dentro de un contenedor.
+  const hidden = frame < startFrame || liquidHeight <= 0.001;
 
   return (
-    <group position={position}>
-      {/* Liquid body */}
-      <mesh
-        position={[0, liquidHeight / 2, 0]}
-        scale={[1, liquidHeight, 1]}
-      >
-        <cylinderGeometry
-          args={[radius, radius, 1, 48, 1, true]}
-        />
-
-        <LiquidMaterial
-          type={type}
-          color={color}
-        />
-      </mesh>
-
+    <group position={position} visible={!hidden}>
       {/* Bottom */}
       <mesh
+        ref={anchorLiquidSort}
         rotation={[Math.PI / 2, 0, 0]}
       >
         <circleGeometry args={[radius, 48]} />
@@ -138,12 +135,23 @@ export const LiquidVolume: React.FC<LiquidConfig> = ({
         />
       </mesh>
 
-      {/* Animated surface */}
+      {/* Liquid body */}
       <mesh
+        ref={anchorLiquidSort}
+        geometry={bodyGeometry}
+        scale={[1, Math.max(liquidHeight, 0.001), 1]}
+      >
+        <LiquidMaterial
+          type={type}
+          color={color}
+        />
+      </mesh>
+
+      {/* Animated surface (después del cuerpo por orden de montaje) */}
+      <mesh
+        ref={anchorLiquidSort}
         geometry={geometry}
-        position={[0, liquidHeight, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
-        renderOrder={1}
       >
         <LiquidMaterial
           type={type}
