@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {profileCamera,profileLead,FACE_FRONT} from '../../src/engine/camera/ProfileFraming';
-import {cameraAt,continuousCamera,characterSpan} from '../../src/engine/director/timeline/Continuity';
+import {cameraAt,continuousCamera,characterSpan,continuousEntities} from '../../src/engine/director/timeline/Continuity';
+import {resolveFrame} from '../../src/engine/director/timeline/TimelineEngine';
 import {cartoonRig,characterClock} from '../../src/engine/characters/CartoonCharacter3D';
 import {bodyLook,type AppearanceInput} from '../../src/engine/characters/Appearance';
 /** Profile face closeups get looking room: the face (front of the head, where nose and mouth are) moves from the frame edge toward the centre. */
@@ -95,5 +96,26 @@ const runner=scene(1.2,[0,2.45,1.45],[0,2.42,0],{props:{visualStyle:'cartoon3d',
  // No span (single scene, no continuity): identical to the scene-only call.
  for(let i=0;i<75;i++){assert.equal(profileLead(runner,i/30,30,()=>undefined)?.join(),profileLead(runner,i/30)?.join());}
 }
+// Effective posture (postureCycle wins over posture, as the rig's effectivePosture): the root travels only while it is stand.
+{const still=lead(scene(1.2,[0,2.45,1.45],[0,2.42,0])),run={gait:'run',travel:'forward'};
+ for(const [name,extra] of [['cycle stand↔squat',{postureCycle:{from:'stand',to:'squat',period:2}}],['cycle squat↔stand, posture squat',{posture:'squat',postureCycle:{from:'squat',to:'stand',period:2}}]] as [string,any][]){
+  const s=scene(1.2,[0,2.45,1.45],[0,2.42,0],{props:{...runner.entities[0].props,locomotion:run,...extra}}),p=s.entities[0].props;
+  const rig=(i:number)=>cartoonRig(p,characterClock(i,30,0,p,75)).loco?.travel??0,m=Array.from({length:75},(_,i)=>lead(s,i/30));
+  console.log(`${name} + travel forward: rig travel f74 ${rig(74).toFixed(3)}, lead f0 ${m[0].toFixed(4)} f45 ${m[45].toFixed(4)} f74 ${m[74].toFixed(4)}`);
+  if(rig(74)===0)for(let i=0;i<75;i++)assert.ok(Math.abs(m[i]-still)<1e-9,`${name}: rig stays at its root (squat end), the lead holds at frame ${i}`);
+  else assert.equal(m[74],0,`${name}: rig walks off (effective posture stand), no lead`);
+ }}
+// Soft entry (transition none) of a continuous actor: the rig eases position/size from the previous shot (continuousEntities);
+// the looking room reads that same eased root, so it does not truck the camera while the actor is still far from it.
+{const v:any={fps:30,width:1080,height:1920,scenes:[scene(1.2,[0,2.45,1.45],[0,2.42,0]),scene(1.2,[0,2.45,1.45],[0,2.42,0])]},[a,b]=v.scenes,still=lead(scene(1.2,[0,2.45,1.45],[0,2.42,0]));
+ a.id='a';a.end=2;a.entities[0].props={...a.entities[0].props,position:[0,0,-6]};b.id='b';b.start=2;b.end=4.5;
+ const rigZ=(i:number)=>(continuousEntities(v,resolveFrame(v,60+i))[0].props.position as V)[2],off=(c:{lookAt:V})=>Math.hypot(c.lookAt[0]-(b.camera.lookAt as V)[0],c.lookAt[2]-(b.camera.lookAt as V)[2]);
+ const m=Array.from({length:75},(_,i)=>off(cameraAt(b,i/30,30,v)!)),cam=Array.from({length:75},(_,i)=>off(continuousCamera(v,b,i) as {lookAt:V}));
+ console.log(`soft entry from z=-6: rig z f0 ${rigZ(0).toFixed(2)} f5 ${rigZ(5).toFixed(2)} f11 ${rigZ(11).toFixed(2)}; lead f0 ${m[0].toFixed(4)} f5 ${m[5].toFixed(4)} f10 ${m[10].toFixed(4)} f20 ${m[20].toFixed(4)}; camera f0 ${cam[0].toFixed(4)} f7 ${cam[7].toFixed(4)} f14 ${cam[14].toFixed(4)} (full ${still.toFixed(4)})`);
+ assert.equal(rigZ(0),-6,'rig opens on the previous position');assert.ok(m[0]<.05*still,`no looking room while the actor is 6 u away (${m[0].toFixed(4)})`);
+ assert.ok(cam[0]<.05*still,'continuousCamera opens without the lead');for(let i=20;i<75;i++)assert.ok(Math.abs(m[i]-still)<1e-9,`lead settles by frame ${i}`);
+ for(let i=1;i<75;i++){assert.ok(m[i]>=m[i-1]-1e-12&&cam[i]>=cam[i-1]-1e-12,'monotonic while the actor arrives');assert.ok(cam[i]-cam[i-1]<still/6,`camera step ${(cam[i]-cam[i-1]).toFixed(4)} u/frame`);}
+ // Same place and size across the soft cut: no entry, camera identical to the scene's own.
+ a.entities[0].props.position=[0,0,0];for(let i=0;i<75;i++)assert.equal(JSON.stringify(cameraAt(b,i/30,30,v)),JSON.stringify(cameraAt(b,i/30)));}
 const s0=scene(0,[0,2.45,1.45],[0,2.42,0]);assert.equal(profileCamera(s0),s0.camera);
 console.log('profile-framing-smoke OK');

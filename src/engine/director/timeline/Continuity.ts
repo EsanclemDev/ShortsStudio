@@ -24,8 +24,26 @@ export function characterSpan(video:VideoConfig,scene:Scene,id:string){
  for(let j=i+1;j<scenes.length;j++){const n=interval(scenes[j]);if(!n||n.start!==end)break;end=n.end;}
  return {start,end,before};
 }
-// The looking room follows each actor with the rig's own clock (appear frame and earlier shots of its continuous span).
-const spanOf=(video:VideoConfig|undefined,scene:Scene)=>video&&((id:string)=>characterSpan(video,scene,id));
+// Soft entry (transition none) of a continuous character: position and size travel from the previous shot's (`a`) to this
+// shot's (`b`) by `u`. Single rule for the rig (continuousEntities) and the camera's looking room (spanOf → profileLead).
+export function entryMix(a:Record<string,unknown>,b:Record<string,unknown>,u:number){
+ const ok=(v:unknown):v is Vec=>Array.isArray(v)&&v.length===3&&v.every(x=>typeof x==='number'&&Number.isFinite(x)),out:{position?:Vec;size?:number}={};
+ if(ok(a.position)&&ok(b.position)){const q=b.position;out.position=a.position.map((v,i)=>v+(q[i]-v)*u) as Vec;}
+ if(typeof a.size==='number'&&typeof b.size==='number')out.size=a.size+(b.size-a.size)*u;
+ return out;
+}
+const ENTRY_SECONDS=.35;
+// The looking room follows each actor with the rig's own clock (appear frame and earlier shots of its continuous span) and,
+// at a soft entry, the same eased position and size the rig gets from continuousEntities (`entry`, scene-local seconds).
+const spanOf=(video:VideoConfig|undefined,scene:Scene)=>video&&((id:string)=>{
+ const sp=characterSpan(video,scene,id),i=video.scenes.indexOf(scene),start=toFrame(scene.start,video.fps),e=scene.entities.find(e=>e.id===id&&e.type==='character');
+ if(!sp||!e||i<1||start===0||(scene.transition?.type??'none')!=='none'||toFrame(e.start??0,video.fps)!==0)return sp;
+ const from=resolveFrame(video,start-1).entities.find(b=>b.id===id&&b.type==='character')?.props,cur=resolveFrame(video,start).entities.find(b=>b.id===id&&b.type==='character')?.props;
+ // Nothing to ease (same place and size, no position track): no entry, so the camera stays numerically unchanged.
+ if(!from||!cur||!e.tracks?.some(t=>/^(props\.)?position$/.test(t.property))&&JSON.stringify(entryMix(from,cur,0))===JSON.stringify(entryMix(cur,cur,0)))return sp;
+ const span=Math.min(ENTRY_SECONDS,(scene.end-scene.start)/2);
+ return {...sp,entry:(t:number,b:{position?:Vec;size?:number})=>{if(span<=0||t>=span)return {};const x=t/span;return entryMix(from,b,x*x*(3-2*x));}};
+});
 export function cameraAt(scene:Scene,time:number,fps=30,video?:VideoConfig){const c=profileCamera(scene,time,fps,spanOf(video,scene));if(!c||!(c.position||c.lookAt||c.tracks?.length))return undefined;
  const get=(property:string,fallback:Vec):Vec=>{const t=c.tracks?.find(t=>t.property===property);return t?sampleTrack(t,time) as Vec:fallback;};
  return {position:get('position',c.position??[0,2.8,8]),lookAt:get('lookAt',c.lookAt??[0,1.7,0])};
@@ -69,7 +87,7 @@ export function continuousEntities(video:VideoConfig,state:ReturnType<typeof res
  const previous=video.scenes[video.scenes.indexOf(state.scene)-1],type=state.scene.transition?.type??'none',cut=type==='cut';
  if(!previous||state.startFrame===0||type!=='none'&&!cut)return state.entities;
  const half=(state.scene.end-state.scene.start)/2,t=state.localFrame/video.fps;
- if(Math.min(cut?CUT_ACTION_MAX_SECONDS:.35,half)<=t)return state.entities;
+ if(Math.min(cut?CUT_ACTION_MAX_SECONDS:ENTRY_SECONDS,half)<=t)return state.entities;
  const before=resolveFrame(video,state.startFrame-1).entities;
  return state.entities.map(e=>{
   const sp=e.type==='character'&&characterSpan(video,state.scene,e.id);
@@ -77,13 +95,11 @@ export function continuousEntities(video:VideoConfig,state:ReturnType<typeof res
   const p=before.find(b=>b.id===e.id&&b.type==='character');if(!p)return e;
   const from=p.props.action??'idle',switching=typeof from==='string'&&!e.props.actionFrom&&from!==(e.props.action??'idle');
   if(cut&&!switching)return e;
-  const span=Math.min(cut?cutSeconds(video,state,e.props,from as string,sp):.35,half);
+  const span=Math.min(cut?cutSeconds(video,state,e.props,from as string,sp):ENTRY_SECONDS,half);
   if(span<=0||t>=span)return e;
   const x=t/span,u=x*x*(3-2*x);
   const props={...e.props};
-  if(!cut){const a=p.props.position,b=props.position;
-  if(Array.isArray(a)&&Array.isArray(b)&&a.length===3&&b.length===3&&a.every(v=>typeof v==='number'&&Number.isFinite(v))&&b.every(v=>typeof v==='number'&&Number.isFinite(v)))props.position=a.map((v,i)=>v+(b[i]-v)*u);
-  if(typeof p.props.size==='number'&&typeof props.size==='number')props.size=p.props.size+(props.size-p.props.size)*u;}
+  if(!cut)Object.assign(props,entryMix(p.props,props,u));
   // The action seen at the cut blends into the new one (run → walk keeps the gait phase and eases the stride) instead of popping.
   if(switching)Object.assign(props,{actionFrom:from,actionBlend:u});
   return {...e,props};
