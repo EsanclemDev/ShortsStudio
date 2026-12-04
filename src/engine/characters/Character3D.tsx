@@ -56,6 +56,8 @@ export const mixPose = (a: CharacterPose, b: CharacterPose, k: number): Characte
   fade("leftHand", "leftHandFrom", "gestureBlend", "fist");
   fade("rightHand", "rightHandFrom", "gestureBlend", "fist");
   fade("heldObject", "heldObjectFrom", "gestureBlend", "none");
+  // El objeto de mano lo decide la acción de destino: no se arrastra media transición hacia una acción que no lo usa.
+  out.dumbbells = !!B.dumbbells;
   return out as CharacterPose;
 };
 /** Pose 2D con empalme de acción: fuera del fundido (sin from o blend >= 1) es exactamente getCharacterPose(action, t). */

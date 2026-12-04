@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {Character,pointWrist,POINT_TARGET} from '../../src/engine/characters/Character';
-import {withHandProp} from '../../src/engine/characters/Character3D';
+import {withHandProp,blendedPose} from '../../src/engine/characters/Character3D';
 import {squashStretch} from '../../src/engine/characters/SquashStretch';
 import {getCharacterPose,bounce} from '../../src/engine/animations/characterAnimations';
 import {HAND_SHAPES,POINT_THUMB,morphShape} from '../../src/engine/characters/Hand';
@@ -101,6 +101,12 @@ assert.ok(getCharacterPose('bicepsCurl',1.2).dumbbells,'bicepsCurl con mancuerna
   assert.ok(withHandProp(idle,'dumbbells').dumbbells,'dumbbells fuerza en idle');
   const svgOf=(p:object)=>renderToStaticMarkup(React.createElement(Character,p));
   assert.ok(svgOf(withHandProp(idle,'dumbbells')).length>svgOf(idle).length,'Character dibuja las mancuernas forzadas');
+  // Fundidos: el objeto de mano lo fija la acción de destino en todo el empalme (inicio, mitad y final).
+  for(const k of [0,.3,.5,.99]){
+    for(const to of ['exhausted','flex','celebrate','walk','run','talk'] as const)assert.ok(!blendedPose(to,'bicepsCurl',k,1.2).dumbbells,`bicepsCurl→${to} k=${k} sin mancuernas`);
+    assert.ok(blendedPose('bicepsCurl','exhausted',k,1.2).dumbbells,`exhausted→bicepsCurl k=${k} con mancuernas`);
+    assert.ok(!withHandProp(blendedPose('bicepsCurl','idle',k,1.2),'none').dumbbells&&withHandProp(blendedPose('exhausted','bicepsCurl',k,1.2),'dumbbells').dumbbells,`handProp manda en el fundido k=${k}`);
+  }
 }
 const hp=(v:unknown)=>EntitySchema.safeParse({id:'p',type:'character',props:{visualStyle:'cartoon2d',handProp:v}}).success;
 assert.ok(hp('dumbbells')&&hp('none')&&!hp('barbell'),'esquema handProp');
