@@ -208,7 +208,8 @@ export function publish(job, o, run = sh) {
   const failed = Object.keys(errors);
   J.stage(job, 'publish', { status: failed.length ? 'partial' : 'done', errors, pending: failed, when: o.at ? { at: o.at } : { now: true } });
   if (job.state === 'seo') J.transition(job, 'scheduled', { by: o.by ?? 'claude', note: (o.at ? 'programado ' + o.at : 'publicado ya') + (failed.length ? ' (parcial, fallan: ' + failed.join(',') + ')' : '') });
-  reconcile(job); stop(job, failed.length ? 'Publicación parcial; reintenta: ' + failed.join(', ') + '\n  → ' + nextAction(job).command : 'Publicación lanzada');
+  reconcile(job); const na = nextAction(job);
+  stop(job, failed.length ? 'Publicación parcial; reintenta: ' + failed.join(', ') + '\n  → ' + na.command + (na.warning ? '\n  ⚠ ' + na.warning : '') : 'Publicación lanzada');
   if (failed.length) throw Error('Publicación parcial, fallan: ' + failed.map(p => `${p} (${errors[p].slice(0, 120)})`).join('; '));
   return job;
 }
@@ -256,7 +257,10 @@ export function nextAction(job) {
   if (job.state === 'seo' && job.stages.seo?.status === 'done') return { pending: [], command: `node tools/studio/run.mjs publish ${job.jobId} (--at <ISO> | --now) --confirm` };
   if (job.state !== 'scheduled') return { pending: [], command: null };
   const pending = studio.channel(job.channel).formats[job.format].platforms.filter(p => !DONE.includes(job.publications?.[p]?.state)), w = job.stages.publish?.when;
-  return { pending, command: pending.length ? `node tools/studio/run.mjs publish ${job.jobId} ${w?.at ? '--at ' + w.at : '--now'} --confirm` : null };
+  // Instagram con contenedor atascado (ProcessingFailedError): el reintento hace resume/retry; si el usuario ya lo publicó a mano, hay que registrarlo antes o se duplicaría.
+  let ig = null; if (pending.includes('instagram')) { try { ig = readJson(path.join(paths(job).out, 'instagram-publication.json')); } catch {} }
+  const warning = ig?.containerId ? `Instagram falló con el contenedor ${ig.containerId} (estado ${ig.state}). Si ya está publicado a mano NO reintentes: node tools/studio/run.mjs mark-published ${job.jobId} --platform instagram --url <https://www.instagram.com/reel/…>` : null;
+  return { pending, command: pending.length ? `node tools/studio/run.mjs publish ${job.jobId} ${w?.at ? '--at ' + w.at : '--now'} --confirm` : null, warning };
 }
 
 // Resumen de lo que reconcile cambia (o cambiaría con dry: trabaja sobre una copia y no escribe nada).
@@ -300,7 +304,7 @@ export async function main(argv = process.argv.slice(2)) {
   }
   if (cmd === 'index') return index();
   if (cmd === 'status') {   // fichas y aviso si el ledger y la ficha no coinciden
-    for (const j of J.list()) { const r = reconcileReport(j, { dry: true }); const na = nextAction({ ...j, state: r.to, publications: r.publications }); console.log(`${j.jobId}  ${j.state}  ${fmtPubs(j.publications)}${na.pending.length ? `  ⏳ pendiente: ${na.pending.join(',')} → ${na.command}` : ''}${r.changed ? `  ⚠ desalineada: reconcile → ${r.to} (${fmtPubs(r.publications)})` : ''}`); }
+    for (const j of J.list()) { const r = reconcileReport(j, { dry: true }); const na = nextAction({ ...j, state: r.to, publications: r.publications }); console.log(`${j.jobId}  ${j.state}  ${fmtPubs(j.publications)}${na.pending.length ? `  ⏳ pendiente: ${na.pending.join(',')} → ${na.command}${na.warning ? '\n    ⚠ ' + na.warning : ''}` : ''}${r.changed ? `  ⚠ desalineada: reconcile → ${r.to} (${fmtPubs(r.publications)})` : ''}`); }
     return;
   }
   if (cmd === 'reconcile' && o.all) {

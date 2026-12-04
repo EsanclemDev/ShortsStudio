@@ -71,10 +71,12 @@ test('nextAction: plataformas pendientes y comando exacto (conserva --at); el fa
   assert.match(nextAction(job).command, /publish .* \(--at <ISO> \| --now\) --confirm/);
   const lines = []; const log = console.log; console.log = m => lines.push(String(m));
   try { assert.throws(() => publish(job, { at: '2026-12-05T10:00:00+01:00', confirm: true }, fake(out, calls, st)), /parcial/); } finally { console.log = log; }
+  fs.writeFileSync(path.join(out, 'instagram-publication.json'), JSON.stringify({ containerId: '123', state: 'upload_failed' }));   // el fake no deja ledger
   const saved = J.load(job.jobId), na = nextAction(saved);
   assert.deepStrictEqual(na.pending, ['instagram']);
   assert.strictEqual(na.command, `node tools/studio/run.mjs publish ${job.jobId} --at 2026-12-05T10:00:00+01:00 --confirm`);
   assert.ok(lines.some(l => l.includes(na.command)), 'el mensaje de parcial incluye el comando');
+  assert.match(na.warning, /contenedor 123.*mark-published .* --platform instagram/s, 'avisa de registrar la publicación manual antes de reintentar');
   // ficha sin pendientes (todo publicado) o en otro estado: sin comando
   st.igFails = false; publish(saved, { at: '2026-12-05T10:00:00+01:00', confirm: true }, fake(out, calls, st));
   assert.strictEqual(nextAction(J.load(job.jobId)).command, null);
