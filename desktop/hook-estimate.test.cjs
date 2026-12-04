@@ -42,3 +42,19 @@ test('12 locuciones reales: ningún hook real > 1,5 s pasa; tripa (1,36 s) deja 
     assert.ok(h.estimate - real <= 1 && real - h.estimate <= 0.3, `${text}: estimado ${h.estimate} vs real ${real}`);
   }
 });
+
+// Duración total (2026-12-04): calibrada con locuciones reales (último endMs de captions.json); ahogo-2d midió 23,9 s con 55 palabras y B pide ≤ 20 s.
+const { estimateDuration } = require('../tools/studio/hook-estimate.cjs');
+test('duración: error medio ≤ 6 % con las locuciones reales y B largo se corta con palabras sobrantes', () => {
+  const audio = path.join(__dirname, '../public/audio/claude-studio'), scripts = path.join(__dirname, '../tools/claude-studio/scripts'), errs = [];
+  for (const s of fs.readdirSync(audio)) {
+    const c = path.join(audio, s, 'captions.json'), f = path.join(scripts, s + '.json');
+    if (!fs.existsSync(c) || !fs.existsSync(f)) continue;
+    const real = JSON.parse(fs.readFileSync(c, 'utf8')).at(-1).endMs / 1000, est = estimateDuration(JSON.parse(fs.readFileSync(f, 'utf8')).beats.map(b => b.text).join(' ')).estimate;
+    errs.push(Math.abs(est - real) / real);
+  }
+  assert.ok(errs.length >= 5 && errs.reduce((a, b) => a + b) / errs.length <= 0.06);
+  const b = estimateDuration(JSON.parse(fs.readFileSync(path.join(scripts, 'ahogo-al-empezar-a-correr.json'), 'utf8')).beats.map(x => x.text).join(' '), 'B');
+  assert.strictEqual(b.ok, false); assert.ok(b.over >= 1 && b.over < b.words); assert.match(b.detail, /sobran ≈\d+ palabras/);
+  assert.ok(estimateDuration('Hola mundo corto.', 'B').ok && estimateDuration('palabra '.repeat(300)).ok);   // sin variante no corta
+});

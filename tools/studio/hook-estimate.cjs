@@ -19,4 +19,14 @@ function estimateHook(narration) {
   return { ok, sentence, words: hook.length, letters: letters(hook.join('')), estimate, over, detail: ok ? `hook estimado en ${estimate.toFixed(2)} s` : `el hook «${sentence}» dura ≈${estimate.toFixed(2)} s (> 1,5 s): sobran ${over} palabra${over === 1 ? '' : 's'} (${hook.length} → ${hook.length - over}); acórtalo antes de generar la voz` };
 }
 
-module.exports = { estimateHook, MAX_S, S_PER_LETTER };
+// Duración total de la locución (2026-12-04). Calibrado con 13 locuciones reales (public/audio/claude-studio/*/captions.json, último endMs): 0,0794–0,0889 s/letra, global 0,082.
+// Error con 0,082: medio −0,7 %, medio absoluto 2,8 %, rango −7,8 %…+4,0 % (ahogo-al-empezar-a-correr, la de 23,9 s, sale 21,3 s). Se corta sólo por EXCESO claro (> máx × 1,05) y sólo si el guion declara `variante`.
+const S_TOTAL = 0.082, VARIANT_MAX_S = { A: 30, B: 20 }, MARGIN = 1.05;   // A: 20–30 s, B: 15–20 s (GUIONES.md)
+/** @returns {{ok:boolean, estimate:number, max:number|null, over:number, words:number, detail:string}} over = palabras a quitar para llegar al máximo; sin variante conocida no corta */
+function estimateDuration(narration, variante) {
+  const words = String(narration).trim().split(/\s+/).filter(Boolean).length, estimate = Math.round(letters(String(narration)) * S_TOTAL * 10) / 10, max = VARIANT_MAX_S[String(variante ?? '').toUpperCase()] ?? null;
+  const over = max && estimate > max ? Math.ceil((estimate - max) / (estimate / words)) : 0, ok = !max || estimate <= max * MARGIN;
+  return { ok, estimate, max, over, words, detail: ok ? `locución estimada en ${estimate.toFixed(1)} s` : `la locución dura ≈${estimate.toFixed(1)} s (> ${max} s de la variante ${String(variante).toUpperCase()}): sobran ≈${over} palabras (${words} → ${words - over}); acorta el guion antes de generar la voz` };
+}
+
+module.exports = { estimateHook, estimateDuration, MAX_S, S_PER_LETTER, S_TOTAL };

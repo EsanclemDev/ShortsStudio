@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const studio = require('./studio.cjs'), J = require('./job.cjs'), { objective } = require('./qa.cjs');
-const { seoCheck } = require('./seo.cjs'), { estimateHook } = require('./hook-estimate.cjs');
+const { seoCheck } = require('./seo.cjs'), { estimateHook, estimateDuration } = require('./hook-estimate.cjs');
 const { VOICE_MATEO } = require('../../desktop/channels.cjs');
 const ROOT = studio.ROOT;
 const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
@@ -82,7 +82,7 @@ export async function advance(job, { dry, by, run = sh }) {
     }
     if (st === 'voice') {
       const v = voiceCached(job);
-      if (!v.cached) { const h = estimateHook(narrationOf(readJson(P.script))); if (!h.ok) return stop(job, 'Hook demasiado largo, no se genera voz: ' + h.detail); }   // antes de gastar ElevenLabs
+      if (!v.cached) { const h = estimateHook(narrationOf(readJson(P.script))); if (!h.ok) return stop(job, 'Hook demasiado largo, no se genera voz: ' + h.detail); const sc = readJson(P.script), du = estimateDuration(narrationOf(sc), sc.variante); if (!du.ok) return stop(job, 'Guion demasiado largo, no se genera voz: ' + du.detail); }   // antes de gastar ElevenLabs
       if (!v.cached) studio.assertVoiceBudget(job.channel, v.chars);   // la única etapa de pago: tope por canal y día
       run(process.execPath, ['tools/claude-studio/build.mjs', job.script], { dry });
       if (!v.cached && !dry) studio.recordCost({ canal: job.channel, trabajo: 'studio/' + job.jobId, proveedor: 'elevenlabs', caracteres: v.chars });
