@@ -104,7 +104,7 @@ for (const estilo of ['3d', '2d']) for (const organ of [null, 'heart']) {
     assert.strictEqual(kfa.at(-1).value, goal, 'el último frame empalma con la acción del frame 0');
     assert.ok(Math.abs(kfa.at(-1).time - (d - 1 / 30 - 0.35)) < 0.002, 'el fundido termina en el último frame');
     const body = kfa.slice(0, -1);
-    if (pt < body.length - 1) assert.ok(body.length === pt + 2 && body[pt + 1].value === 'idle' && Math.abs(body[pt + 1].time - (d - 0.95)) < 0.003, 'sólo recoge el brazo antes de la vuelta');
+    if (pt < body.length - 1) assert.ok(body.length === pt + 2 && body[pt + 1].value === 'idle' && Math.abs(body[pt + 1].time - (pos.at(-3).time - 0.35)) < 0.003, 'sólo recoge el brazo antes de la vuelta (en reposo justo cuando empieza)');
     assert.ok(last.entities.some(e => e.type === 'text'));
     const off = await run(script(organ ? { organ } : {}, { estilo, loop: false })), lo = off.scenes.at(-1).camera;
     assert.ok(!near(camAt(lo, 'position', true), camAt(off.scenes[0].camera, 'position', false)), 'loop:false → sin vuelta');

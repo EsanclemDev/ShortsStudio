@@ -380,13 +380,20 @@ export function ctaClear(scene, band, pts) {
 // Cifra 2D vertical: como el CTA, su caja (alto real, figureBand) sólo se ve con el pelo bajo su franja con la cámara final, frame a frame. El acercamiento
 // (organAside/organPush, wow) arranca con el pelo arriba: la cifra entra en el primer frame desde el que queda libre hasta el final de la escena.
 // Devuelve el retraso (s) o null; si así quedaría < 0,8 s en pantalla, no se mueve y avisa.
-export function figureClear(scene, band, pts) {
-  const fig = scene.entities.find(e => e.type === 'figureCallout'); if (!fig) return null;
+// figureSpan: primer frame f desde el que la cifra se ve con lo alto de la cabeza fuera de su caja hasta el final; fits si así queda ≥ 0,8 s.
+export function figureSpan(scene, band, pts) {
+  const fig = scene.entities.find(e => e.type === 'figureCallout'); if (!fig) return { fits: true };
   const ok = clearFrames(scene, band, pts), s0 = Math.round(fig.start * FPS), f = Math.max(s0, ok.lastIndexOf(false) + 1);
-  if (f === s0) return null;
-  if (ok.length - f < 0.8 * FPS) { console.warn(`cifra ${scene.id}: el pelo pisa su caja hasta ${(f / FPS).toFixed(2)} s; se deja en ${fig.start} s`); return null; }
+  return { fig, s0, f, fits: f === s0 || ok.length - f >= 0.8 * FPS };
+}
+export function figureClear(scene, band, pts) {
+  const { fig, s0, f, fits } = figureSpan(scene, band, pts); if (!fig || f === s0) return null;
+  if (!fits) { console.warn(`cifra ${scene.id}: el pelo pisa su caja hasta ${(f / FPS).toFixed(2)} s; se deja en ${fig.start} s`); return null; }
   const was = fig.start; fig.start = T(f / FPS); return T(fig.start - was);
 }
+// Último inicio del acercamiento (0,9 s) en 2D vertical con cifra: tras él quedan 0,8 s de cifra más la ventana de clearFrames (0,33 s), así figureClear
+// siempre encuentra hueco (flato e4: acababa 0,76 s antes del final y la cifra pisaba el pelo). Escenas que ya lo tenían no cambian.
+export const FIG_PUSH_END = d => d - 0.9 - 0.8 - 0.34;
 // Distancia mínima cámara-centro del personaje 2D en la escena (por escena, no por frame: textura constante sin parpadeo).
 // shortcut: sólo mira los keyframes de posición (entre dos keyframes la cámara podría acercarse algo más); basta mientras los planos sean dolly rectos.
 export function textureDistance(scene) {
@@ -405,16 +412,22 @@ export function loopBack(first, last) {
   if (cta && ctaOut - (cta.start ?? 0) >= 1.5) { cta.props.opacity = 1; (cta.tracks ??= []).push({ property: 'opacity', keyframes: [{ time: T(ctaOut - (cta.start ?? 0)), value: 1 }, { time: T(d - 1 / FPS - (cta.start ?? 0)), value: 0, easing: 'easeInOut' }] }); }   // claves relativas a la entidad
   const probe = { ...last, camera: { ...last.camera, position: pose[0], lookAt: pose[1], tracks: [] } };
   let fix = keepGestures(probe, 9 / 16);
-  const who = last.entities.find(e => e.type === 'character' && e.props?.visualStyle === 'cartoon3d'), act = who?.tracks?.find(t => t.property === 'action'), rest = T(t0 - REST);
-  if (fix && act && act.keyframes.at(-1).time <= rest - 1 && !['idle', 'walk', 'run', 'climb'].includes(act.keyframes.at(-1).value)
-    && !keepGestures({ ...probe, entities: last.entities.map(e => e === who ? { ...e, props: { ...e.props, action: 'idle' }, tracks: e.tracks.filter(t => t !== act) } : e) }, 9 / 16)) {
+  // la inercia de la cámara cinematográfica (gaussiana σ ≤ 0,16 s) se queda corta si la llegada acaba en d: llega 0,33 s (2σ) antes del último frame, con la misma duración (0,6 s)
+  const c1t = T(Math.max(0, d - 1 / FPS - 0.33)), c0t = T(Math.max(0, c1t - 0.6));
+  const path = pose => ['position', 'lookAt'].map((property, j) => { const k = camKeys(last.camera, property);
+    return { property, keyframes: [...k.filter(f => f.time < c0t), { time: c0t, value: sampleKeys(k, c0t), easing: k.find(f => f.time >= c0t)?.easing ?? 'linear' }, ...(c1t > c0t ? [{ time: c1t, value: pose[j], easing: 'easeInOut' }] : []), { time: d, value: pose[j], easing: 'linear' }] }; });
+  // ¿la mano de la acción `a` queda cortada en algún frame de la vuelta? Los extremos pueden encuadrarla y el giro intermedio (position y lookAt
+  // interpolados por separado) cortarla: keepGestures sólo mira poses quietas, así que se comprueba frame a frame.
+  const who = last.entities.find(e => e.type === 'character' && e.props?.visualStyle === 'cartoon3d'), act = who?.tracks?.find(t => t.property === 'action');
+  const swept = (a, tr = path(pose)) => Array.from({ length: Math.round((d - c0t) * FPS) + 1 }, (_, n) => Math.min(d, c0t + n / FPS)).some(t => keepGestures({ ...last,
+    camera: { ...last.camera, position: sampleKeys(tr[0].keyframes, t), lookAt: sampleKeys(tr[1].keyframes, t), tracks: [] }, entities: last.entities.map(e => e === who ? { ...e, props: { ...e.props, action: a }, tracks: e.tracks.filter(x => x !== act) } : e) }, 9 / 16, true));
+  const rest = T(c0t - REST), held = act?.keyframes.at(-1).value;   // el brazo llega a reposo justo cuando empieza la vuelta (c0t), no a mitad de giro
+  if (act && (fix || swept(held)) && act.keyframes.at(-1).time <= rest - 1 && !['idle', 'walk', 'run', 'climb'].includes(held)
+    && !keepGestures({ ...probe, entities: last.entities.map(e => e === who ? { ...e, props: { ...e.props, action: 'idle' }, tracks: e.tracks.filter(t => t !== act) } : e) }, 9 / 16) && !swept('idle')) {
     act.keyframes.push({ time: rest, value: 'idle', easing: 'step' }); fix = null;
   }
   if (fix) { pose = [probe.camera.position, probe.camera.lookAt]; console.warn(`bucle: en la pose inicial la mano de ${last.id} quedaría cortada; acaba alejada ×${fix.dolly} (desplazada ${fix.truck})`); }
-  // la inercia de la cámara cinematográfica (gaussiana σ ≤ 0,16 s) se queda corta si la llegada acaba en d: llega 0,33 s (2σ) antes del último frame, con la misma duración (0,6 s)
-  const c1t = T(Math.max(0, d - 1 / FPS - 0.33)), c0t = T(Math.max(0, c1t - 0.6));
-  const tracks = ['position', 'lookAt'].map((property, j) => { const k = camKeys(last.camera, property);
-    return { property, keyframes: [...k.filter(f => f.time < c0t), { time: c0t, value: sampleKeys(k, c0t), easing: k.find(f => f.time >= c0t)?.easing ?? 'linear' }, ...(c1t > c0t ? [{ time: c1t, value: pose[j], easing: 'easeInOut' }] : []), { time: d, value: pose[j], easing: 'linear' }] }; });
+  const tracks = path(pose);
   last.camera = { ...last.camera, tracks: [...tracks, ...(last.camera.tracks ?? []).filter(t => t.property !== 'position' && t.property !== 'lookAt')] };
   // Pose del personaje: con la cámara exacta, la acción del frame 0 de la escena 1 entra con su fundido (REST) y lo termina en el último frame.
   // Sólo si no es locomoción, el `point` del cierre sigue ≥ 1 s y la mano cabe con la cámara de la vuelta en cada frame desde media mezcla; si no, como antes.
@@ -484,7 +497,7 @@ export function compose(script, words, audioBase) {
   const duration = Math.ceil((words.at(-1).endMs / 1000 + 0.8) * FPS) / FPS;
   let prevSig = null, ctaHead = null; const figHeads = new Map();   // firmas (inicio, fin) del plano del beat anterior: variedad de planos
   // hookEnd 0: la misma escena sin hookText (sólo para la firma de variedad de planos)
-  const beatScene = (beat, i, hookEnd) => {
+  const beatScene = (beat, i, hookEnd, early = false) => {   // early: acercamiento adelantado para que la cifra tenga hueco (FIG_PUSH_END)
     let b = beat;
     const start = i === 0 ? 0 : times[i].start - 0.1;
     const end = i === script.beats.length - 1 ? duration : times[i + 1].start - 0.1;
@@ -561,7 +574,7 @@ export function compose(script, words, audioBase) {
       const center = rotY(mx.map((n, k) => pl.position[k] + (n + mn[k]) / 2 * pl.scale)).map((v, k) => v + (flat ? (k === 1 ? -FLAT_DY : 0) : (k === 1 ? ORGAN_DY : k === 0 ? ORGAN_DX : 0)));
       if (facing) for (const e of entities) if (e.type === 'anatomy') Object.assign(e.props, { position: rotY(e.props.position), rotation: [0, facing, 0] });   // sobre el torso girado
       const w = words.find(x => x.startMs / 1000 >= start && x.startMs / 1000 < end && ORGAN_WORD[o]?.test(tokens(x.text)[0] ?? ''));
-      const wide = [side * 0.22, 2.5 + dy, 5.4], wideLook = [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], fig = wow && entities.find(e => e.type === 'figureCallout'), at = Math.max(!flat && moving && !first ? FULL_HOLD : 0, fig ? fig.start : w ? w.startMs / 1000 - start : d * 0.3), topFrac = Math.max(ctaBand, b.figure ? (flat && !long ? figureBand(L, b.figure.label, b.figure.value, b.figure.unit) : 0.27) : 0.12), top2D = (b.figure || cta) && !long ? FACE_2D.hairTop : FACE_2D.top;   // 2D con cifra: el pelo queda bajo la caja y su rótulo
+      const wide = [side * 0.22, 2.5 + dy, 5.4], wideLook = [0, (i === 0 ? 2.45 : 2.2) + dy + top, 0], fig = wow && entities.find(e => e.type === 'figureCallout'), at = Math.min(early ? FIG_PUSH_END(d) : Infinity, Math.max(!flat && moving && !first ? FULL_HOLD : 0, fig ? fig.start : w ? w.startMs / 1000 - start : d * 0.3)), topFrac = Math.max(ctaBand, b.figure ? (flat && !long ? figureBand(L, b.figure.label, b.figure.value, b.figure.unit) : 0.27) : 0.12), top2D = (b.figure || cta) && !long ? FACE_2D.hairTop : FACE_2D.top;   // 2D con cifra: el pelo queda bajo la caja y su rótulo
       // variedad: si el plano de partida repite el del beat anterior, abre en 3/4 hacia el otro lado (organPush cierra casi de frente igual); en 2D (sin giro) cambia el tamaño.
       // Los retoques posteriores del plano de partida (16:9, LIFT) son traslaciones y no cambian la firma; hookFit del 2D vertical (aleja) sí: queda sin comparar tras él.
       if (!first && prevSig) wide.splice(0, 3, ...varyShot([wide, wide, wideLook], prevSig.map(q => ({ ...q, az: q.az + facing })), flat)[0]);
@@ -624,7 +637,14 @@ export function compose(script, words, audioBase) {
         const hook = first ? hookOn : !long && hookEnd - start > pushStart(at, d), head = flat ? { ...HEAD_2D, face: top2D } : { top: hook || cta ? Math.max(HEAD_TOP, handsTop(presenter) - LIFT) : HEAD_TOP };   // G4: la mano que señala tampoco entra en la franja del texto
         // G7 sin cifra ni hookText: plano más cerrado, con la coronilla real (modelo de la QA) bajo una franja mínima; con cifra se mantiene su banda (no tapa la cara)
         const wowClose = wow && !flat && !b.figure && !hook;
-        camera = organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, wowClose ? 0.03 : hook ? Math.max(topFrac, hookBand(script.hook)) : topFrac, wowClose ? { top: crownTop(presenter) - LIFT } : flat || hook || cta ? head : undefined);
+        const push = t => organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, wowClose ? 0.03 : hook ? Math.max(t, hookBand(script.hook)) : t, wowClose ? { top: crownTop(presenter) - LIFT } : flat || hook || cta ? head : undefined);
+        camera = push(topFrac);
+        // 3D vertical con cifra: la franja fija (0,27) queda por encima de la caja real (figureBand); se baja hacia ella mientras el plano cerrado no se aleje > 2 %
+        // (con el órgano a ≤ 62 % no cabe elevar el encuadre: el resto lo resuelve o avisa figureClear). Medido: llegar a la caja alejaba 3–20 %.
+        if (!flat && !long && b.figure) {
+          const far = c => Math.hypot(...[0, 1, 2].map(k => c.tracks[0].keyframes[2].value[k] - c.tracks[1].keyframes[2].value[k])), d0 = far(camera);
+          for (let t = Math.max(ctaBand, figureBand(L, b.figure.label, b.figure.value, b.figure.unit)); t > topFrac; t -= 0.005) { const c = push(t); if (far(c) <= 1.02 * d0) { camera = c; break; } }
+        }
         // 3D con desplazamiento (no la escena 1, G2): abre en plano entero —pies sobre los subtítulos, cabeza y manos bajo la franja— ~1 s o hasta el acercamiento
         // (como hookFit en 2D); si el órgano se nombra más tarde (> 2,2 s; antes, el plano entero dura hasta el acercamiento y no hay dos movimientos seguidos), vuelve en 0,6 s al plano pecho-cabeza de partida y el acercamiento sigue igual.
         if (!flat && moving && !first) {
@@ -679,7 +699,7 @@ export function compose(script, words, audioBase) {
     camera = { ...camera, position: camera.position.map((v, k) => k === 1 ? v + up : v), lookAt: camera.lookAt.map((v, k) => k === 1 ? v + up : v),
       tracks: camera.tracks.map(t => ({ ...t, keyframes: t.keyframes.map(f => ({ ...f, value: Array.isArray(f.value) ? f.value.map((v, k) => k === 1 ? v + up : v) : f.value })) })) };
     if (cta) ctaHead = { band: ctaBand, pts: (typeof hookY() === 'number' ? [[0, hookY(), 0]] : hookY()).map(q => q.map((v, k) => k === 1 ? v + up : v)) };   // G4: lo alto de la cabeza y las manos, en mundo
-    const figHead = flat && !long && b.figure && entities.some(e => e.type === 'figureCallout') && [figureBand(L, b.figure.label, b.figure.value, b.figure.unit), [[0, FACE_2D.hairTop + up, 0]]];
+    const figHead = !long && b.figure && entities.some(e => e.type === 'figureCallout') && [figureBand(L, b.figure.label, b.figure.value, b.figure.unit), [[0, (flat ? FACE_2D.hairTop : HEAD_TOP + (b.reps ? 0 : dy)) + up, 0]]];   // 3D: la coronilla (como hookY)
     if (!flat) for (const e of entities) if (e.type === 'anatomy' && e.props.position) e.props.position = e.props.position.map((v, k) => k === 1 ? v + LIFT + ORGAN_DY : k === 0 ? v + ORGAN_DX : v);
     // G7: el grupo crece ×WOW con el acercamiento desde su borde alto (medido: alrededor del centro la tráquea tapa la cara) y se adelanta (no se hunde en el pecho)
     const organsNow = entities.filter(x => x.type === 'anatomy'), groupTop = wowC && Math.max(...organsNow.map(e => e.props.position[1] + BOUNDS[e.props.type][1][1] * e.props.scale));
@@ -696,10 +716,18 @@ export function compose(script, words, audioBase) {
     keepGestures(scene, long ? 16 / 9 : 9 / 16);   // la mano que señala o saluda nunca queda cortada: aleja la cámara lo mínimo
     // con el hookText el plano cambia según su franja: el beat siguiente se compara con el de la misma escena sin hook, así no varía según el hook
     // (organ-push-framing: «la escena sin hook no cambia con el hook»)
-    if (hookEnd) { const plain = hookOn ? beatScene(beat, i, 0) : scene; prevSig = [0, d].map(t => shotSig(...['position', 'lookAt'].map(p => sampleKeys(camKeys(plain.camera, p), t)), facing)); }
+    if (hookEnd) { const plain = hookOn ? beatScene(beat, i, 0, early) : scene; prevSig = [0, d].map(t => shotSig(...['position', 'lookAt'].map(p => sampleKeys(camKeys(plain.camera, p), t)), facing)); }
     return scene;
   };
-  const scenes = script.beats.map((beat, i) => beatScene(beat, i, hookEnd));
+  const scenes = script.beats.map((beat, i) => {
+    const sig = prevSig, sc = beatScene(beat, i, hookEnd);
+    if (!figHeads.has(sc) || figureSpan(sc, ...figHeads.get(sc)).fits) return sc;
+    // la cifra no tendría ≥ 0,8 s con la cabeza fuera de su caja: se rehace la escena con el acercamiento adelantado y sólo se queda si así cabe
+    const kept = [prevSig, ctaHead]; prevSig = sig;
+    const early = beatScene(beat, i, hookEnd, true);
+    if (figureSpan(early, ...figHeads.get(early)).fits) return early;
+    [prevSig, ctaHead] = kept; return sc;
+  });
   const loop = !long && script.loop !== false && scenes.length > 1;
   if (loop) loopBack(scenes[0], scenes.at(-1));   // G3 (sólo vertical; loop:false lo quita)
   if (ctaHead) ctaClear(scenes.at(-1), ctaHead.band, ctaHead.pts);   // G4: tras el último retoque de cámara (bucle incluido)
