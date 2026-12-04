@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const studio = require('./studio.cjs'), J = require('./job.cjs'), { objective } = require('./qa.cjs');
-const { seoCheck } = require('./seo.cjs'), { estimateHook, estimateDuration } = require('./hook-estimate.cjs');
+const { seoCheck, suggestTitle } = require('./seo.cjs'), { estimateHook, estimateDuration } = require('./hook-estimate.cjs');
 const { VOICE_MATEO } = require('../../desktop/channels.cjs');
 const ROOT = studio.ROOT;
 const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
@@ -132,10 +132,11 @@ export async function advance(job, { dry, by, run = sh }) {
     }
     if (st === 'seo') {
       const pub = path.join(P.out, 'publication.json');
-      if (!fs.existsSync(pub)) return stop(job, 'Escribe publication.json (título, descripción, tags) y vuelve a avanzar');
+      const sugg = (() => { try { return suggestTitle(narrationOf(readJson(P.script))); } catch { return null; } })(), hint = sugg ? ` Título sugerido (del hook): «${sugg}»` : '';
+      if (!fs.existsSync(pub)) return stop(job, 'Escribe publication.json (título, descripción, tags) y vuelve a avanzar.' + hint);
       const chk = seoCheck(readJson(pub)), y = chk.pub.youtube;
       if (chk.rewritten.length && !dry) { fs.copyFileSync(pub, pub + '.bak-' + Date.now()); fs.writeFileSync(pub, JSON.stringify(chk.pub, null, 1) + '\n'); }
-      if (!chk.ok) return stop(job, 'SEO: ' + chk.errors.join('; ') + '. Reescribe el título en publication.json y vuelve a avanzar');
+      if (!chk.ok) return stop(job, 'SEO: ' + chk.errors.join('; ') + '. Reescribe el título en publication.json y vuelve a avanzar.' + hint);
       J.stage(job, 'seo', { status: 'done', title: y.title, rewritten: chk.rewritten, fingerprint: fileHash(pub) });
       return stop(job, 'Listo para publicar: publish <id> --at <ISO> | --now --confirm');
     }

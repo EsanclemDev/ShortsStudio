@@ -20,3 +20,11 @@ test('pregunta sin 2ª persona falla', () => {
   assert.equal(seoCheck(mk('¿Qué es el flato?')).ok, false);
   assert.equal(seoCheck(mk('¿Por qué las personas sudan más?')).ok, false);
 });
+
+test('suggestTitle: primera pregunta del guion en 2ª persona, que pasa seoCheck', () => {
+  const { suggestTitle } = require('../tools/studio/seo.cjs');
+  const t = suggestTitle('¿Te queda el pantalón suelto y la báscula no baja? Pasa por el agua. ¿Qué es el glucógeno?');
+  assert.equal(t, '¿Te queda el pantalón suelto y la báscula no baja?');
+  assert.equal(seoCheck(mk(t)).ok, true);
+  assert.equal(suggestTitle('Tu corazón late. ¿Qué es el flato?'), null);
+});

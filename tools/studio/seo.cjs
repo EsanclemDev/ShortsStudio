@@ -29,4 +29,9 @@ function seoCheck(pub) {
   else if (!secondPerson(y.title)) errors.push('el título debe estar en segunda persona (tú)');
   return { ok: !errors.length, pub: out, rewritten, errors };
 }
-module.exports = { seoCheck, secondPerson };
+// Primera pregunta de la locución (las dos primeras frases) que ya cumple pregunta + 2ª persona: título listo para publication.json.
+function suggestTitle(narration) {
+  const q = (String(narration).match(/¿[^?]*\?/g) || []).slice(0, 2).map(t => t.trim()).find(t => secondPerson(t));
+  return q || null;
+}
+module.exports = { seoCheck, secondPerson, suggestTitle };
