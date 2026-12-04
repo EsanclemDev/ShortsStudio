@@ -99,17 +99,27 @@ const ORGAN_WORD = { lungs: /^pulmon/, heart: /^corazon/, stomach: /^estomago/, 
 // Pecho-cabeza: la coronilla (HEAD_TOP, antes de LIFT) queda bajo la franja reservada arriba (topFrac del alto; más con cifra en pantalla)
 // y el órgano por encima de los subtítulos (≤ 62 % desde arriba). Con órganos bajos (riñones, intestino) el plano se abre lo justo en vez de cortar la cabeza.
 export const HEAD_TOP = 2.7 * SIZE / 3.4;
+// 3D realista: de la coronilla (HEAD_TOP) a lo alto de las cejas (RealisticHead: casquete de pelo hasta .71·head, cejas hasta ~.30·head; head .3196). Una franja
+// superior puede tapar ese pelo pero no la cara (como el pelo del muñeco 2D). shortcut: medida para appearance adult; recalcular si cambia el pelo o la cabeza.
+export const HAIR_3D = 0.13 * SIZE / 3.4;
+export const HAIR_FAR = 1.06;   // alejamiento máximo del primer plano 3D para que la cifra tape sólo el pelo (sentadilla e5: 5,0 %; pump e3: 2,6 %)
+// Coronilla 3D realista al caminar/correr (ciclo implícito de Locomotion.ts: cadera más baja con rebote e inclinación del tronco hacia delante): envolvente
+// superior del ciclo como puntos [Δy, z] respecto a la coronilla de pie (HEAD_TOP), en unidades de personaje; z hacia donde mira (máximos de ambos sobre el ciclo).
+// Correr la baja ≥ 0,034 (rebote 0,14) y la adelanta ≤ 0,27; caminar la sube 0,02 (cadera a 1,07). shortcut: medida con cartoonRig (studio-figure-3d.test.cjs la recalcula con tsx); recalcular si cambia BASE de Locomotion.
+export const GAIT_CROWN = { run: [[-0.034, 0.270]], walk: [[0.022, 0.084]] };
+export const gaitCrown = (action, facing = 0) => (GAIT_CROWN[action] ?? [[0, 0]]).map(([dy, z]) => [z * SIZE / 3.4 * Math.sin(facing), HEAD_TOP + dy * SIZE / 3.4, z * SIZE / 3.4 * Math.cos(facing)]);
 // Muñeco 2D (Character3D): plano de alto SIZE centrado en SIZE/2−0,45 que cubre el viewBox y∈[−50,1050]; las puntas del pelo llegan a y≈28 y
 // la QA (spatial.actorShape) mide la cabeza hasta 0,94·SIZE−0,45 (y≈16, margen de rebote): se usa esa. En coordenadas de organPush (antes de FLAT_DY).
 // Su cabeza es enorme: la franja superior (interfaz de la app, cifra) puede tapar las puntas del pelo pero no la cara, que empieza en la frente (y≈110).
 const flatY = y => SIZE * 0.5 - 0.45 + (500 - y) * SIZE / 1100 - FLAT_DY;
 // La QA da a la caja del muñeco un fondo de ±0,2·SIZE: la esquina delantera, más cerca de la cámara, proyecta más alta.
 export const HEAD_2D = { top: 0.94 * SIZE - 0.45 - FLAT_DY, face: flatY(110), z: 0.2 * SIZE };
-// head.top: coronilla (nunca fuera de cuadro); head.face: lo que no puede tapar la franja superior (por defecto, la coronilla); head.z: profundidad de la coronilla.
-export function organPush(wide, wideLook, center, h, at, d, topFrac = 0.12, { top: headTop = HEAD_TOP, face: faceTop = headTop, z: headZ = center[2] } = {}) {
+// head.top: coronilla (nunca fuera de cuadro); head.face: lo que no puede tapar la franja superior (por defecto, la coronilla); head.z: profundidad de la coronilla;
+// head.minH: alto mínimo del plano cerrado (no acercarse más que otro plano dado).
+export function organPush(wide, wideLook, center, h, at, d, topFrac = 0.12, { top: headTop = HEAD_TOP, face: faceTop = headTop, z: headZ = center[2], minH = 0 } = {}) {
   const tan = Math.tan(20 * Math.PI / 180), t0 = T(Math.min(Math.max(0.3, at), Math.max(0.3, d - 1.2))), t1 = T(Math.min(d, t0 + 0.9));
   const crown = headTop + tan * Math.max(0, 0.15 + headZ - center[2]);   // el plano se estrecha hacia la cámara: acercamiento final lento (0,15) y coronilla por delante del órgano
-  const H0 = 2 * tan * Math.max(2.4, 2 * h / tan), H = topFrac == null ? H0 : Math.max(H0, (faceTop - center[1]) / (0.62 - topFrac), (crown - center[1]) / 0.62), dist = H / (2 * tan);
+  const H0 = 2 * tan * Math.max(2.4, 2 * h / tan), H = topFrac == null ? H0 : Math.max(H0, minH, (faceTop - center[1]) / (0.62 - topFrac), (crown - center[1]) / 0.62), dist = H / (2 * tan);
   const lookY = topFrac == null ? center[1] : Math.max(center[1], faceTop + topFrac * H - H / 2, crown - H / 2);
   center = [center[0], lookY, center[2]];
   const close = [center[0] + wide[0] * 0.15, center[1] + 0.05, center[2] + dist];
@@ -547,7 +557,7 @@ export function compose(script, words, audioBase) {
         props: { value: b.figure.value, ...(b.figure.unit ? { unit: b.figure.unit } : {}), ...(b.figure.label ? { label: b.figure.label } : {}), tone: b.figure.tone ?? 'neutral' },
         layout: L.figure });   // fuera de la franja tapada; en 16:9, en el tercio derecho junto al personaje
     }
-    let camera, wowC = null, wowT = null;   // G7: centro del protagonista (x, z del pulso) e inicio del acercamiento
+    let camera, wowC = null, wowT = null, hairUnder = false;   // hairUnder: la cifra 3D puede tapar el pelo (HAIR_3D), no la cara   // G7: centro del protagonista (x, z del pulso) e inicio del acercamiento
     // agachado/sentado la cabeza baja ~0,9; con cifra en pantalla se deja hueco arriba bajando al sujeto en el encuadre
     // elevación (rise: climb pisa siempre un peldaño): sube todo el cuerpo, pies incluidos, así que hookFit sube el encuadre en vez de alejar la cámara
     const rise = !flat && action === 'climb' ? CLIMB_RISE : 0, dy = ({ squat: -0.9, kneel: -0.8, sit: -0.9, hinge: -0.5, lie: -1.6 }[b.posture] ?? 0) * (b.reps ? 0.5 : 1) + rise, top = b.figure || (i === 0 && b.posture) ? 0.35 : 0;
@@ -643,7 +653,19 @@ export function compose(script, words, audioBase) {
         // (con el órgano a ≤ 62 % no cabe elevar el encuadre: el resto lo resuelve o avisa figureClear). Medido: llegar a la caja alejaba 3–20 %.
         if (!flat && !long && b.figure) {
           const far = c => Math.hypot(...[0, 1, 2].map(k => c.tracks[0].keyframes[2].value[k] - c.tracks[1].keyframes[2].value[k])), d0 = far(camera);
-          for (let t = Math.max(ctaBand, figureBand(L, b.figure.label, b.figure.value, b.figure.unit)); t > topFrac; t -= 0.005) { const c = push(t); if (far(c) <= 1.02 * d0) { camera = c; break; } }
+          const real = Math.max(ctaBand, figureBand(L, b.figure.label, b.figure.value, b.figure.unit));
+          let reached = false; for (let t = real; t > topFrac; t -= 0.005) { const c = push(t); if (far(c) <= 1.02 * d0) { camera = c; reached = t === real; break; } }
+          // si la coronilla no cabe bajo la caja real, la franja puede tapar el pelo (HAIR_3D) pero no la cara, como el pelo del muñeco 2D: figureClear mira las cejas y,
+          // si la cara aún entra en la caja con este plano, se rehace con la cara bajo la caja real (alejando ≤ HAIR_FAR). Medido en los primeros
+          // planos de corazón con rótulo de dos líneas (sentadilla e5, pump e3): sin pelo bajo la caja había que alejar 20–23 %; con el rótulo en una línea, 9–11 %
+          // (y no cabe: 34–36 caracteres en un hueco de 30); con el órgano hasta el 70 % del alto en vez del 62 %, 16–18 %; tapando el pelo, 2,6 y 5,0 % (HAIR_FAR).
+          // Nunca más cerca que el plano ya elegido (minH), así no tapa más pelo del necesario. Las escenas cuya coronilla ya cabía no cambian.
+          const k2 = camera.tracks[0].keyframes.at(-1).value, l2 = camera.tracks[1].keyframes[2].value, tan = Math.tan(20 * Math.PI / 180);
+          hairUnder = !reached && !hook && !cta && !wowClose;
+          if (hairUnder && footV(k2, l2, [0, HEAD_TOP - HAIR_3D, 0], 0, tan) < real) {
+            const hair = organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, real, { top: HEAD_TOP, face: HEAD_TOP - HAIR_3D, minH: 2 * tan * Math.abs(camera.tracks[0].keyframes[2].value[2] - l2[2]) });
+            if (far(hair) <= HAIR_FAR * d0) camera = hair; else hairUnder = false;
+          }
         }
         // 3D con desplazamiento (no la escena 1, G2): abre en plano entero —pies sobre los subtítulos, cabeza y manos bajo la franja— ~1 s o hasta el acercamiento
         // (como hookFit en 2D); si el órgano se nombra más tarde (> 2,2 s; antes, el plano entero dura hasta el acercamiento y no hay dos movimientos seguidos), vuelve en 0,6 s al plano pecho-cabeza de partida y el acercamiento sigue igual.
@@ -699,7 +721,7 @@ export function compose(script, words, audioBase) {
     camera = { ...camera, position: camera.position.map((v, k) => k === 1 ? v + up : v), lookAt: camera.lookAt.map((v, k) => k === 1 ? v + up : v),
       tracks: camera.tracks.map(t => ({ ...t, keyframes: t.keyframes.map(f => ({ ...f, value: Array.isArray(f.value) ? f.value.map((v, k) => k === 1 ? v + up : v) : f.value })) })) };
     if (cta) ctaHead = { band: ctaBand, pts: (typeof hookY() === 'number' ? [[0, hookY(), 0]] : hookY()).map(q => q.map((v, k) => k === 1 ? v + up : v)) };   // G4: lo alto de la cabeza y las manos, en mundo
-    const figHead = !long && b.figure && entities.some(e => e.type === 'figureCallout') && [figureBand(L, b.figure.label, b.figure.value, b.figure.unit), [[0, (flat ? FACE_2D.hairTop : HEAD_TOP + (b.reps ? 0 : dy)) + up, 0]]];   // 3D: la coronilla (como hookY)
+    const figHead = !long && b.figure && entities.some(e => e.type === 'figureCallout') && [figureBand(L, b.figure.label, b.figure.value, b.figure.unit), ...[0, HAIR_3D].map(h => (flat ? [[0, FACE_2D.hairTop, 0]] : (moving ? gaitCrown(action, facing) : [[0, HEAD_TOP, 0]]).map(p => [p[0], p[1] + (b.reps ? 0 : dy) - (hairUnder ? HAIR_3D : h), p[2]])).map(p => [p[0], p[1] + up, p[2]]))];   // 3D: la coronilla (como hookY; en marcha, su envolvente del ciclo) y las cejas (con hairUnder, ambas las cejas)
     if (!flat) for (const e of entities) if (e.type === 'anatomy' && e.props.position) e.props.position = e.props.position.map((v, k) => k === 1 ? v + LIFT + ORGAN_DY : k === 0 ? v + ORGAN_DX : v);
     // G7: el grupo crece ×WOW con el acercamiento desde su borde alto (medido: alrededor del centro la tráquea tapa la cara) y se adelanta (no se hunde en el pecho)
     const organsNow = entities.filter(x => x.type === 'anatomy'), groupTop = wowC && Math.max(...organsNow.map(e => e.props.position[1] + BOUNDS[e.props.type][1][1] * e.props.scale));
@@ -726,7 +748,10 @@ export function compose(script, words, audioBase) {
     const kept = [prevSig, ctaHead]; prevSig = sig;
     const early = beatScene(beat, i, hookEnd, true);
     if (figureSpan(early, ...figHeads.get(early)).fits) return early;
-    [prevSig, ctaHead] = kept; return sc;
+    [prevSig, ctaHead] = kept;
+    // 3D: si la coronilla no deja hueco, la caja puede tapar el pelo pero no la cara (cejas; HAIR_3D), como en el primer plano con hairUnder
+    const [band, , face] = figHeads.get(sc); if (!flat && figureSpan(sc, band, face).fits) figHeads.set(sc, [band, face]);
+    return sc;
   });
   const loop = !long && script.loop !== false && scenes.length > 1;
   if (loop) loopBack(scenes[0], scenes.at(-1));   // G3 (sólo vertical; loop:false lo quita)
