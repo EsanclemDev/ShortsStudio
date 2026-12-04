@@ -1188,3 +1188,28 @@
 1. 3D: la cifra de dos líneas ya no obliga a alejar el primer plano; tapa el pelo, nunca la cara.
 2. Continuidad: la marcha se hereda en el corte también con ciclo de postura.
 3. Procesos: aviso para no duplicar el Reel cuando Instagram queda atascado.
+
+## Iteración 67 — 2026-12-04 (07:09–07:30)
+
+- Fuera de franja. Sin renders del director: solo quedan los chrome-headless huérfanos del día 3. LOCK escrito al empezar. Tres subagentes con archivos distintos (`ProfileFraming.ts`, `build.mjs`, `tools/studio/run.mjs`).
+- **[A] Aire de mirada con el track de `size`** (`103cc22`, `ProfileFraming.ts → placeAt`, `profile-framing-smoke`).
+  - Causa: `placeAt` leía `props.size`, que es estático, mientras que el rig aplica el track de `size`. Ese tamaño entra en el alcance del primer plano y en la magnitud del desplazamiento.
+  - Ahora `placeAt` muestrea el track antes de la mezcla de entrada (en el mismo orden que el rig), y el track cuenta como animado para el suavizado.
+  - Desvío en un perfil cerrado: crece 52,7 → 1,2 px; encoge 51,9 → 1,2 px; pulso 42,0 → 1,3 px.
+  - Sin track, la salida es idéntica en 906 muestras de 6 escenas.
+- **[A] Acercamiento en marcha** (`5ab3524`, `build.mjs → gaitPush` en `push` y `hair`, test `desktop/studio-gait-push.test.cjs`).
+  - En el plano cerrado 3D con correr o caminar, la pose final se comprueba con `gaitCrown`. Si la coronilla del ciclo (o las cejas, cuando la cifra tapa el pelo) entra en la franja, la cámara se aleja o sube lo justo. Nunca se acerca.
+  - Escaleras e2 y caminata e6 pasan de −4 a +1 px; caminata e1 (hook) pasa de −5 a +1 px, con un alejamiento del 1,1 % (e8 lo hereda por el bucle).
+  - Al correr no había déficit. Se descartó usar `gaitCrown` directamente en `organPush` porque acercaba la cámara al correr.
+  - De 55 escenas 3D, solo cambian esas 6.
+- **[C] La huella de `direction` cubre el código de composición** (`411e96e`, `tools/studio/code-deps.cjs → depsFingerprint`, test `desktop/studio-direction-fingerprint.test.cjs`).
+  - Antes, la huella solo cubría `build.mjs`. Ahora sigue sus imports, sus `require` y las rutas literales: son 37 archivos de `src/`, `desktop/` y `tools/`.
+  - Coste: unos 14 ms (antes, menos de 1 ms).
+  - Una ficha en `direction` con la voz en caché rehace sus props si cambia `src/`. Sin la voz en caché, se para como antes y no gasta.
+- Verificación: check-desktop 627/627 (10 s); tools/check.mjs 74/74 (15 s, incluye tsc). La QA objetiva de escaleras da 36/40 antes y después: son props ya compuestos y el hook tardío ya era conocido. La captura de QA tarda 6 s.
+- Sin capturas nuevas: los props de escaleras ya están compuestos y no ejercitan los tres cambios. La medida es geométrica (px proyectados), en los tests.
+
+**Resumen:**
+1. Cámara: el aire de mirada sigue el tamaño animado del personaje.
+2. 3D: en el acercamiento al caminar, la coronilla ya no entra en la franja de la cifra ni del hook.
+3. Procesos: un cambio en `src/` hace rehacer las props en `direction`.

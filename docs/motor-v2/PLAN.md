@@ -471,3 +471,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] `keepGestures` con `lookAt` móvil fuera de `loopBack`.
   - [C] `direction` no rehace props si solo cambia código de `src/` (la huella solo cubre `build.mjs` y las entradas).
   - [Usuario] ¿Tope de 30 s por defecto cuando el guion no declara `variante`? Reautorizar OAuth (`invalid_grant`).
+
+### Estado tras la iteración 67 (2026-12-04 07:30)
+- Hecho: aire de mirada con el track de `size`; `gaitPush` en el acercamiento en marcha; huella de `direction` con el cierre de dependencias.
+- Siguientes:
+  - [A] Plano entero de apertura en marcha (`hookFit` con `hookY`): sigue usando la coronilla de pie; aplicar `gaitPush` o equivalente.
+  - [A] `keepGestures` con `lookAt` móvil fuera de `loopBack`.
+  - [A] Afinar `GAIT_CROWN` al caminar (es 14–19 px prudente frente al render real).
+  - [C] Captura de QA con props recompuestos (copia de escaleras en scratch con build sobre otro outDir) para medir en píxeles los cambios de composición.
+  - [Usuario] ¿Tope de 30 s por defecto cuando el guion no declara `variante`? Reautorizar OAuth (`invalid_grant`).
