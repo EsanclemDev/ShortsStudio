@@ -416,3 +416,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [B] Vertical 2D: comparar después de `hookFit` en la rama `organAside` (ahogo 2→3, caminata 4→5).
   - [A] Aire de mirada: `appearFrame` y estado `carried` de un actor que continúa desde otra escena.
   - [C] Recalibrar `hook-estimate` cuando haya más afirmaciones medidas.
+
+### Estado tras la iteración 61 (2026-12-04 01:40)
+- Hecho: piernas 2D tapadas por el suelo (renderOrder); `keepGestures` con la nube de manos y test de sincronía con el rig; corte por duración estimada según variante.
+- Siguientes:
+  - [C] Que el director escriba `"variante": "A|B"` en el guion (SKILL del director / GUIONES.md) para que actúe la puerta de duración.
+  - [B] Envolvente de gesto dependiente de la fase (reloj `characterClock`) para poder acortar el acercamiento wow sin perder G7.
+  - [B] Vertical 2D: comparar después de `hookFit` en la rama `organAside` (ahogo 2→3, caminata 4→5).
+  - [A] Aire de mirada: `appearFrame` y estado `carried` de un actor que continúa desde otra escena.
+  - [A] Revisar otros translúcidos sin depthWrite que compartan renderOrder 0 con el muñeco 2D (partículas, overlays de órgano).

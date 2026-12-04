@@ -1086,3 +1086,16 @@
 1. Planos: en 2D y en 16:9, las escenas con órgano seguidas ya no empiezan en el mismo plano (16:9: de 7 pares repetidos a 0).
 2. Cámara: el aire de mirada usa el mismo reloj que el rig (`startFrame`, fps).
 3. El acortamiento del acercamiento wow se descarta hasta calibrar el modelo de brazos de `spatial.cjs`.
+
+## Iteración 61 — 2026-12-04 (01:09–01:40)
+
+- Fuera de franja. Sin renders del director (sólo los chrome-headless huérfanos del día 3). LOCK escrito al empezar. Tres subagentes en paralelo con archivos disjuntos y sin git de escritura.
+- **[B] Piernas del muñeco 2D que desaparecían** (`8882ab2`, `CinematicLook.tsx`, `cinematic-look-smoke`). Causa: el suelo ciclorama (`CinematicFloor`, translúcido, sin depthWrite) y el plano del muñeco 2D compartían `renderOrder` 0; three los ordenaba por distancia y en planos de partida pequeños (cámara casi horizontal) pintaba el suelo encima de las piernas. El suelo pasa a `FLOOR_RENDER_ORDER = −1`. Caminata-japonesa 16:9 2D: píxeles del pantalón en 002-1/002-2/006-1/006-2: 0 → ~1.550; los otros 36 frames idénticos (Δ ≤ 0,05). `capturas/107-piernas-2d/`.
+- **[B] Nube de brazos calibrada** (`cfed6bf`, `spatial.cjs`, `camera-director.cjs`, test `arm-model-calibration.test.cjs`). La copia de `armTarget/solveArm` ya coincidía con el rig: el «−597 px» era el codo del curl (x ±0,89), porque `keepGestures` medía toda la nube `upper`. Nueva parte `gesture` (cabeza, tronco y manos; en realista, con la punta de los dedos). Añadidos `climb` (antes caía en idle, hasta 0,58 u de error) y la oscilación de `tickle/selfTickle`. El test importa `ArticulatedPose.ts` y falla si el rig cambia. Exceso de la mano a 2,25 u: bicepsCurl +452 → +66 px, flex +182 → −17, celebrate +114 → −4, laugh +603 → +139. El acortamiento del acercamiento wow sigue descartado: aun calibrado conservaría sólo el 45 % del dolly porque la envolvente no depende de la fase del gesto.
+- **[C] Duración de la locución antes de la voz** (`f76ea9d`, `hook-estimate.cjs → estimateDuration`, `run.mjs`, `build.mjs`, test ampliado). 0,082 s/letra calibrado con 13 locuciones reales: error medio −0,7 %, abs. 2,8 %, rango −7,8…+4,0 %. Corta si supera el máximo de la variante (A 30 s, B 20 s) +5 %; ahogo (B, 55 palabras, 23,9 s reales) se habría bloqueado. Sólo actúa si el guion declara `"variante"` (hoy sólo está en CONTENT_LEDGER): el director debe escribirla.
+- Verificación: check-desktop 607/607 (7,1 s), tools/check.mjs 72/72 (14,5 s, incluye tsc), QA objetiva escaleras 36/40 igual que antes (hook tardío conocido), captura de QA 6,8 s.
+
+**Resumen:**
+1. 2D: las piernas del muñeco ya no desaparecen en los planos lejanos (orden de pintado del suelo).
+2. Cámara: el encuadre de gestos protege la mano, no el codo; el modelo de brazos está atado al rig por test.
+3. Procesos: un guion demasiado largo para su variante se para antes de gastar voz.
