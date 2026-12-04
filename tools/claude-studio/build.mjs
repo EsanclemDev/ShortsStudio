@@ -562,7 +562,9 @@ export function compose(script, words, audioBase) {
     // elevación (rise: climb pisa siempre un peldaño): sube todo el cuerpo, pies incluidos, así que hookFit sube el encuadre en vez de alejar la cámara
     const rise = !flat && action === 'climb' ? CLIMB_RISE : 0, dy = ({ squat: -0.9, kneel: -0.8, sit: -0.9, hinge: -0.5, lie: -1.6 }[b.posture] ?? 0) * (b.reps ? 0.5 : 1) + rise, top = b.figure || (i === 0 && b.posture) ? 0.35 : 0;
     // con el hookText en pantalla, la coronilla (en 2D, la frente o, con cifra o CTA, el pelo) y las manos alzadas quedan bajo su borde real (posturas: la cabeza baja dy)
-    const hookOn = !long && !!script.hook && hookEnd > start, hookY = () => flat ? (b.figure || cta ? FACE_2D.hairTop : FACE_2D.top) : [[0, HEAD_TOP + (b.reps ? 0 : dy), 0], ...handPoints(presenter).map(p => [p[0], p[1] - LIFT + rise, p[2]])];
+    // 3D en marcha: también la coronilla del ciclo (gaitCrown), junto a la de pie: hookFit/bandLift toman el máximo, así que sólo alejan o suben (nunca acercan).
+    // Medido (full shot de caminata e2/e6, ahogo e3): la de marcha entraba 11–15 px en la franja; flato e1 (hook, correr) ya cabía (+2 px).
+    const hookOn = !long && !!script.hook && hookEnd > start, hookY = () => flat ? (b.figure || cta ? FACE_2D.hairTop : FACE_2D.top) : [[0, HEAD_TOP, 0], ...(moving ? gaitCrown(action, facing) : [])].map(p => [p[0], p[1] + (b.reps ? 0 : dy), p[2]]).concat(handPoints(presenter).map(p => [p[0], p[1] - LIFT + rise, p[2]]));
     const side = [0, 0.9, -0.9][i % 3] * (flat ? 0.3 : 1);   // el 2D es un plano: de lado se deforma   // alterna ángulo entre escenas para que no se repita el plano
     if (b.organ && b.posture && b.posture !== 'stand') {
       // shortcut: place() coloca órganos para el personaje de pie; en otras posturas flotarían. Mejorar anclando al torso del rig.
