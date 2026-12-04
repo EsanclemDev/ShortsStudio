@@ -296,3 +296,48 @@ test('3D climb con hook: la elevación del peldaño sube el encuadre en vez de a
   assert.ok(feet <= low + 1e-6, `pies sobre los subtítulos (${feet.toFixed(3)} ≤ ${low.toFixed(3)})`);
   assert.ok(feet >= low - 0.02, `plano sin abrir de más: pies a ${(low - feet).toFixed(4)} de los subtítulos (z ${P[2].toFixed(2)})`);   // sin compensar la elevación, la cámara se alejaba y los pies quedaban 0,038 más arriba (con ella, 0,010)
 });
+
+// G4: el rótulo final nunca roza la cabeza (pelo incluido): en todo frame con el CTA visible, lo alto de la cabeza proyectado queda ≥ CTA_GAP px bajo
+// el borde inferior de su caja, con la cámara final (vuelta del bucle G3 incluida). 2D y 3D, con y sin órgano en el cierre (defecto real: 2D, el pelo bajo la caja).
+const ease = (k, t) => { if (t <= k[0].time) return k[0].value; for (let i = 1; i < k.length; i++) { const a = k[i - 1], b = k[i]; if (t > b.time) continue; let p = (t - a.time) / (b.time - a.time);
+  if (b.easing === 'step') return a.value; if (b.easing === 'easeIn') p *= p; else if (b.easing === 'easeOut') p = 1 - (1 - p) ** 2; else if (b.easing === 'easeInOut') p = p * p * (3 - 2 * p);
+  return Array.isArray(a.value) ? a.value.map((v, j) => v + (b.value[j] - v) * p) : a.value + (b.value - a.value) * p; } return k.at(-1).value; };
+const projPx = (P, l, q) => { const tan = Math.tan(20 * Math.PI / 180), f = l.map((n, j) => n - P[j]), fw = f.map(n => n / Math.hypot(...f)), r = [-fw[2], 0, fw[0]].map(n => n / Math.hypot(fw[0], fw[2]));
+  const u = [r[1] * fw[2] - r[2] * fw[1], r[2] * fw[0] - r[0] * fw[2], r[0] * fw[1] - r[1] * fw[0]], d = q.map((n, j) => n - P[j]);
+  return (0.5 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (d[0] * fw[0] + d[1] * fw[1] + d[2] * fw[2]) / tan / 2) * 1920; };
+for (const estilo of ['2d', '3d']) for (const organ of [null, 'lungs']) {
+  test(`G4 ${estilo}${organ ? ' con órgano' : ''}: el CTA (4 líneas) queda con margen sobre la cabeza en todos los frames en que se ve`, async () => {
+    const { HEAD_TOP, LIFT, CTA_GAP, CTA_READ, ctaBottom } = await load(), s = script({}, { estilo, shareTo: 'sale a tope desde el primer metro sin calentar' });
+    if (organ) s.beats[3] = { text: 'Y al parar tus pulmones vuelven a la calma poco a poco mientras el corazón baja el ritmo sin prisa.', action: 'talk', organ };   // cierre de ~6 s, como en producción
+    const v = await run(s), last = v.scenes.at(-1), cta = last.entities.find(e => e.id === 'cta'), d = last.end - last.start;
+    const head = estilo === '2d' ? 3.4 * 0.5 - 0.45 + (500 - 28) * 3.4 / 1100 : HEAD_TOP + LIFT;   // puntas del pelo del muñeco 2D / coronilla realista, en mundo
+    const bottom = ctaBottom(cta.props.text, cta.layout.top, 1080 - cta.layout.left - cta.layout.right), op = cta.tracks.find(t => t.property === 'opacity').keyframes;
+    const pos = last.camera.tracks.find(t => t.property === 'position').keyframes, look = last.camera.tracks.find(t => t.property === 'lookAt')?.keyframes ?? [{ time: 0, value: last.camera.lookAt }];
+    let shown = 0;
+    for (let t = cta.start; t < d; t += 1 / 30) {
+      if (ease(op, t - cta.start) <= 0.01) continue;
+      shown++;
+      const px = projPx(ease(pos, t), ease(look, t), [0, head, 0]);
+      assert.ok(px >= bottom + CTA_GAP - 1, `t=${t.toFixed(2)}: cabeza a ${px.toFixed(0)} px, caja hasta ${bottom.toFixed(0)} px`);
+    }
+    assert.ok(shown / 30 >= 1.5, `CTA visible ${(shown / 30).toFixed(2)} s`);
+    assert.ok(CTA_READ >= 1.5);
+  });
+}
+
+test('G4 ctaClear: si la cámara sube la cabeza a la franja, el CTA se funde antes (±2σ de la inercia) y entra antes para seguir legible', async () => {
+  const { ctaClear, CTA_READ } = await load();
+  // cámara quieta 0–4 s con la cabeza (y=2) bajo la franja y que en 4–4,6 s baja: la cabeza sube en el cuadro
+  const cam = { mode: 'static', position: [0, 1, 8], lookAt: [0, 1, 0], tracks: [{ property: 'position', keyframes: [{ time: 0, value: [0, 1, 8] }, { time: 4, value: [0, 1, 8], easing: 'linear' }, { time: 4.6, value: [0, -2, 8], easing: 'easeInOut' }] },
+    { property: 'lookAt', keyframes: [{ time: 0, value: [0, 1, 0] }, { time: 4, value: [0, 1, 0], easing: 'linear' }, { time: 4.6, value: [0, -2, 0], easing: 'easeInOut' }] }] };
+  const cta = { id: 'cta', type: 'text', start: 3, props: { text: 'x', opacity: 1 }, tracks: [] }, scene = { start: 10, end: 15, camera: cam, entities: [cta] };
+  const end = ctaClear(scene, 0.3, [[0, 2, 0]]);
+  assert.ok(end > 3.5 && end <= 4.2, `corte ${end}: la cabeza llega ~0,2 s después de que la cámara empiece a moverse, menos 2σ de inercia`);
+  const k = cta.tracks[0].keyframes;
+  assert.ok(Math.abs(cta.start + k.at(-1).time - end) < 0.04 && k.at(-1).value === 0, 'fundido acabado en el corte');
+  assert.ok(cta.start < 3 && cta.start + k[0].time - cta.start >= CTA_READ - 0.04, `entra antes (${cta.start}) para ${CTA_READ} s legibles`);
+  // sin conflicto no toca nada
+  const ok = { id: 'cta', type: 'text', start: 3, props: { text: 'x' }, tracks: [] };
+  assert.strictEqual(ctaClear({ ...scene, camera: { mode: 'static', position: [0, 1, 8], lookAt: [0, 1, 0] }, entities: [ok] }, 0.3, [[0, 2, 0]]), null);
+  assert.strictEqual(ok.start, 3);
+});

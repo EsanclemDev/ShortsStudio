@@ -69,6 +69,20 @@ test('16:9: las escenas seguidas con órgano no empiezan en el mismo plano (3D y
   }
 });
 
+test('2D vertical: tras hookFit, el plano de partida que repetiría el anterior cambia de elevación, no de tamaño (correr con órgano y cifra)', async () => {
+  const m = await load(), beats = [
+    { text: '¿Te falta el aire al empezar? Tus piernas ya van; el aire, no.', organ: 'lungs', action: 'exhausted' },
+    { text: 'El aire tarda 24 segundos en llegar del todo.', organ: 'lungs', action: 'run', figure: { value: '24', unit: 'segundos', label: 'El aire llega tarde', at: '24' } },
+    { text: 'Tu corazón, aún más lento: 56 segundos.', organ: 'heart', action: 'run', figure: { value: '56', unit: 'segundos', label: 'El pulso tarda más', at: '56' } },
+    { text: 'Calienta unos minutos antes de correr.', action: 'point' },
+  ], s = { slug: 't', title: 't', hook: '¿Te falta el aire?', estilo: '2d', beats }, S = m.compose(s, wordsOf(beats), 'audio/t').scenes, sig = (sc, t) => m.shotSig(...pose(sc, t));
+  assert.ok([S[1].end - S[1].start, 0].every(t => !m.sameShot(sig(S[1], t), sig(S[2], 0))), '2→3 repite plano');
+  const [a, b] = [sig(S[1], 0), sig(S[2], 0)];
+  assert.ok(b.dist <= a.dist * 1.02, `el personaje empequeñece: distancia ${a.dist.toFixed(2)} → ${b.dist.toFixed(2)}`);
+  assert.ok(Math.abs(b.el - a.el) >= 8 * Math.PI / 180, 'varía la elevación');
+  assert.ok(pose(S[2], 0)[0][1] >= 0.1, 'la cámara no baja del suelo');
+});
+
 test('3D walk sin órgano: los pies (y la coronilla) quedan dentro del encuadre con margen durante todo el beat', async () => {
   const m = await load(), sc = m.compose(script, wordsOf(script.beats), 'audio/test').scenes[4], d = sc.end - sc.start;
   for (let k = 0; k <= 20; k++) {
