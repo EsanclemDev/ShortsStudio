@@ -434,3 +434,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] Aire de mirada: postura efectiva (`postureCycle`) y mezcla de posición al arrancar la escena (`continuousEntities`).
   - [A] Líquidos con renderOrder fijo 2–4: ordenarlos respecto al muñeco 2D por profundidad del objeto.
   - [Usuario] ¿Tope de 30 s por defecto cuando el guion no declara `variante`? Hoy 9/13 guiones lo superan.
+
+### Estado tras la iteración 63 (2026-12-04 03:45)
+- Hecho: `exhausted` 2D sin mancuernas; rótulo CTA con alto real y fuera de la cabeza (incluida la vuelta del bucle); variedad 2D vertical por elevación tras `hookFit`.
+- Siguientes:
+  - [G4] Repasar `keepGestures` tras `ctaClear` cuando adelanta el rótulo (3D: mano del `point` adelantado) y no perder gestos intermedios (ahogo pierde un `thumbsUp`).
+  - [B] Exponer en el esquema una prop explícita de objeto de mano (`dumbbells`) para pedirlo en otras acciones.
+  - [B] Caminata e5: el pelo roza el rótulo de la cifra durante el acercamiento (ya pasaba): aplicar a `figureCallout` la misma medida real de caja que al CTA.
+  - [A] Líquidos con renderOrder fijo 2–4 frente al muñeco 2D.
+  - [Usuario] ¿Tope de 30 s por defecto cuando el guion no declara `variante`?

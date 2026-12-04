@@ -1113,3 +1113,16 @@
 1. 2D: la sombra de contacto y los rótulos tienen un orden de pintado fijo respecto al muñeco plano.
 2. Cámara: el aire de mirada sigue al rig también con actores que aparecen tarde o continúan desde otra escena.
 3. Procesos: el guionista ya no pide guiones de 35–40 s; la variedad 2D por distancia se descarta porque empequeñece al personaje.
+
+## Iteración 63 — 2026-12-04 (03:09–03:45)
+
+- Fuera de franja. Sin renders del director (sólo los chrome-headless huérfanos del día 3). LOCK escrito al empezar. Tres subagentes en paralelo; dos de ellos compartieron `tools/claude-studio/build.mjs` en zonas distintas (se verificó todo junto).
+- **[B] `exhausted` 2D sin mancuernas** (`a159f43`, `characterAnimations.ts`, `clean-2d-smoke`). Defecto del director (ahogo, 2026-12-03): `exhausted` devolvía `dumbbells: true`, copiado de `bicepsCurl`. Las mancuernas quedan sólo en `bicepsCurl`/`bicepsCurlFatigue`; el smoke comprueba exhausted/idle/talk/walk/run sin ellas. El 3D no tiene esa lógica. `capturas/110-exhausted-2d/`.
+- **[G4] Rótulo de compartir fuera de la cabeza** (`b7b5b48`, `build.mjs → ctaBottom, ctaClear, CTA_GAP`, 5 tests en `studio-compose-hook.test.cjs`). Tres causas: en 2D se medía la frente y no el pelo (82 u de SVG); el alto de la caja se estimaba con 1,2·fontSize y Arial 900 ocupa 1,41 (4 líneas: 739 → 780 px reales); y la vuelta del bucle G3 subía la cabeza con el rótulo opaco (≈ −240 px). `ctaClear` proyecta cabeza y manos frame a frame con la cámara final (±0,33 s por el suavizado) y muestra el rótulo en el último tramo libre con 2 s legibles, adelantando el `point`. Distancia caja–cabeza en ahogo 2D: −132 → +30 px; 3D perder-grasa +234, pump-biceps +246. Ningún guion con captions queda con < 1,5 s legibles. `capturas/111-cta-cabeza/`. Shortcut: tras adelantar el rótulo no se repasa `keepGestures` (medido sólo en 2D).
+- **[B] Variedad 2D vertical tras `hookFit`** (`b7b5b48`, `build.mjs → VARY_EL, tilt`, test en `studio-shot-variety.test.cjs`). El lado del órgano ya alternaba y el 3/4 no cambia nada en 2D (billboard + suelo circular), así que se cambia la elevación ±10° a la misma distancia, con hookFit repetido; se rechaza si aleja > 2 % o la cámara baja del suelo. Pares repetidos (13 guiones, sin voz): vertical2d 16 → 7, vertical 4 → 2, climb 4 → 2, 16:9 0 → 0. El personaje mide lo mismo (246 → 246 px; 338 → 344). Variedad visible moderada: cambia el horizonte. `capturas/112-variedad-2d-lado/`.
+- Verificación: check-desktop 613/613 (10,1 s), tools/check.mjs 72/72 (14,1 s, incluye tsc), QA objetiva de escaleras 36/40 igual que antes (props ya compuestos; subjectFraming e3–e5 y hook tardío conocidos), captura de QA 7,1 s (igual).
+
+**Resumen:**
+1. 2D: el personaje agotado ya no sale con mancuernas en vídeos que no son de pesas.
+2. G4: el rótulo «Envíaselo a…» deja siempre aire sobre el pelo, también durante la vuelta del bucle.
+3. 2D: las escenas seguidas con órgano ya no empiezan con el mismo plano (picado/contrapicado).
