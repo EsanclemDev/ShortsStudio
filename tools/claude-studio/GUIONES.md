@@ -40,7 +40,7 @@ Cada `beat` lleva:
 - `swell?`: 0–0,6. Los `muscles` del beat además se hinchan (volumen ×(1+swell); sube en ≤1,5 s y se mantiene). Para pump, hinchazón, inflamación o «se llena de sangre».
 - `reps?`: periodo en segundos (0,8–6) para hacer repeticiones de pie ↔ `posture` (p. ej. sentadillas).
 - `expression`: uno de `neutral|happy|surprised|worried|thinking`.
-- `figure?`: `{ value: "≤8 caracteres", unit?: "≤14", label?: "≤40", tone: good|bad|neutral, at: "palabra donde aparece" }`.
+- `figure?`: `{ value: "≤8 caracteres", unit?: "≤14", label?: "≤40", tone: good|bad|neutral, at: "palabra donde aparece" }`. En 2D vertical, si el acercamiento aún lleva el pelo a la franja de la caja, la cifra espera a que quede libre (0,4–1,2 s tras `at`); un rótulo de más de 30 caracteres ocupa dos líneas y abre el plano. Si `at` cae a < 1,5 s del final de un beat con órgano, la cifra puede quedarse encima del pelo (aviso `cifra scene-N`): adelanta la palabra.
 - `sfx?`: `{ word, src: whoosh|pop|impact|heartbeat|water|success|warning|click .wav }`.
 
 Planos (los decide `compose()`, no el guion): dos beats seguidos nunca repiten plano casi idéntico (|Δdistancia| < 15 %, |Δazimut| < 20°, |Δelevación| < 8°, en el corte o al inicio); si coinciden, el segundo pasa a 3/4 (~26°) hacia el otro lado, a americano con ligera elevación o a medio corto (2D: sólo tamaño). En `walk|run|climb` con órgano, el plano entero con los pies dura al menos 1,6 s antes del acercamiento, así que da a ese beat ≥ 3,7 s de texto si quieres paso y órgano.
