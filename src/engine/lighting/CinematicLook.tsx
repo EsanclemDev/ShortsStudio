@@ -40,6 +40,9 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
+/** Orden de pintado del suelo ciclorama: primero entre los translúcidos (es el fondo). */
+export const FLOOR_RENDER_ORDER = -1;
+
 export const CinematicFloor: React.FC<{preset?: EnvironmentPreset; accent?: string}> = ({preset = 'studio', accent}) => {
   const c = ENVIRONMENT_PRESETS[preset];
   const uniforms = useMemo(() => {
@@ -47,7 +50,8 @@ export const CinematicFloor: React.FC<{preset?: EnvironmentPreset; accent?: stri
     if (accent) edge.lerp(new THREE.Color(accent), 0.35);
     return {poolColor: {value: edge.clone().lerp(new THREE.Color('#fff1e0'), 0.22)}, edgeColor: {value: edge}};
   }, [c.horizon, accent]);
-  return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]}>
+  // renderOrder −1: el suelo translúcido se pinta antes que cualquier otro translúcido. Con 0, three lo ordena por distancia y a veces lo pinta encima de las piernas del muñeco 2D (que no escribe profundidad).
+  return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]} renderOrder={FLOOR_RENDER_ORDER}>
     <circleGeometry args={[9, 64]}/>
     <shaderMaterial key={`${c.horizon}|${accent ?? ''}`} uniforms={uniforms} vertexShader={floorVertex} fragmentShader={floorFragment} transparent depthWrite={false}/>
   </mesh>;
