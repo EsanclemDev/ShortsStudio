@@ -425,3 +425,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [B] Vertical 2D: comparar después de `hookFit` en la rama `organAside` (ahogo 2→3, caminata 4→5).
   - [A] Aire de mirada: `appearFrame` y estado `carried` de un actor que continúa desde otra escena.
   - [A] Revisar otros translúcidos sin depthWrite que compartan renderOrder 0 con el muñeco 2D (partículas, overlays de órgano).
+
+### Estado tras la iteración 62 (2026-12-04 02:40)
+- Hecho: orden de pintado de la sombra de contacto y de los rótulos; aire de mirada con `appearFrame` y continuidad; guionista con `variante` y 55–80 palabras.
+- Siguientes:
+  - [B] Variedad 2D vertical con órgano: variar el lado del órgano o el ángulo (no la distancia, que `hookFit` fija) en las escenas seguidas (ahogo 2→3, caminata 4→5).
+  - [B] Envolvente de gesto dependiente de la fase (`characterClock`) para acortar el acercamiento wow sin perder G7.
+  - [A] Aire de mirada: postura efectiva (`postureCycle`) y mezcla de posición al arrancar la escena (`continuousEntities`).
+  - [A] Líquidos con renderOrder fijo 2–4: ordenarlos respecto al muñeco 2D por profundidad del objeto.
+  - [Usuario] ¿Tope de 30 s por defecto cuando el guion no declara `variante`? Hoy 9/13 guiones lo superan.
