@@ -18,7 +18,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const studio = require('./studio.cjs'), J = require('./job.cjs'), { objective } = require('./qa.cjs');
 const { seoCheck, suggestTitle } = require('./seo.cjs'), { estimateHook, estimateDuration } = require('./hook-estimate.cjs');
-const { VOICE_MATEO } = require('../../desktop/channels.cjs');
+const { VOICE_MATEO } = require('../../desktop/channels.cjs'), { depsFingerprint } = require('./code-deps.cjs');
 const ROOT = studio.ROOT;
 const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
 const fileHash = f => fs.existsSync(f) ? sha(fs.readFileSync(f)) : null;
@@ -91,7 +91,7 @@ export async function advance(job, { dry, by, run = sh }) {
     }
     if (st === 'direction') {
       // huella de entradas: si cambian guion/código de composición/voz se rehacen las props (fichas sin huella: sólo se guarda). Sin voz en caché build.mjs gastaría voz: no se relanza.
-      const inputs = keyOf(fileHash(P.script), fileHash(path.join(ROOT, 'tools/claude-studio/build.mjs')), fileHash(path.join(P.audio, 'voice.mp3'))), prev = job.stages.direction?.inputs;
+      const inputs = keyOf(fileHash(P.script), depsFingerprint(path.join(ROOT, 'tools/claude-studio/build.mjs'), ROOT), fileHash(path.join(P.audio, 'voice.mp3'))), prev = job.stages.direction?.inputs;
       // huella SHA-256 del guion usado para las props actuales, guardada junto a ellas (props.meta.json); sin meta (props heredadas) sólo se guarda.
       const metaF = path.join(P.out, 'props.meta.json'), usedScript = (() => { try { return readJson(metaF).scriptHash; } catch { return null; } })(), scriptNow = fileHash(P.script);
       const scriptChanged = !!usedScript && usedScript !== scriptNow && fs.existsSync(path.join(P.out, 'props.json'));
