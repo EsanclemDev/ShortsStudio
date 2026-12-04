@@ -1169,3 +1169,22 @@
 1. 3D: la mano del cierre ya no sale del cuadro en la vuelta del bucle, y la cifra respeta la caja real cuando no hay que alejarse más del 2 %.
 2. Cámara: el aire de mirada sigue la postura efectiva y entra suave con continuidad.
 3. 2D: `handProp` permite pedir o quitar las mancuernas, y la cifra de flato e4 ya no pisa el pelo.
+
+## Iteración 66 — 2026-12-04 (06:09–06:40)
+
+- Fuera de franja. Sin renders del director: solo quedan los chrome-headless huérfanos del día 3. LOCK escrito al empezar. Tres subagentes con archivos distintos (`build.mjs`, `Continuity.ts`, `tools/studio/run.mjs`).
+- **[B] Cifra sobre primeros planos 3D** (`cb706b4`, `build.mjs → HAIR_3D`, `HAIR_FAR`, opción `minH` de `organPush`, `figureClear` con cejas; tests en `desktop/studio-figure-3d.test.cjs`).
+  - Con rótulo de dos líneas, la caja real exigía alejar la cámara un 20–23 %. Se midieron tres opciones (sentadilla e5 / pump e3): (a) rótulo en una línea, +11 % / +9 % y no cabe (34–36 caracteres frente a 30); (b) franja sobre el pelo, +5 % / +2,6 %; (c) órgano hasta el 70 %, +18 % / +16 %. Se elige (b).
+  - Regla: en 3D la franja puede tapar el pelo, pero nunca la cara (límite en las cejas, alejamiento máximo del 6 %), igual que en 2D.
+  - Resultado: sentadilla e5, cara de +3 a −15 px (aleja 3,7 %); ahogo e3, de +20 a −64 px; perder-grasa e4, de +17 a −38 px. Desaparecen 13 avisos y ninguna escena empeora. 2D sin cambios.
+  - Capturas en `capturas/118-cifra-corazon-3d/`.
+- **[A] Coronilla en marcha** (`cb706b4`, `GAIT_CROWN`, `gaitCrown()`): punto más alto y adelantado del ciclo, medido en el rig real. Error frente al render: correr (flato e2) −24 → −19 px; caminar (escaleras e2) +10 (optimista) → −14 px (prudente).
+- **[A] Marcha heredada con `postureCycle`** (`d1abe59`, `Continuity.ts → shotGait`, smoke `continuity-gait-carry-smoke`). `shotGait` descartaba cualquier plano con ciclo de postura, aunque el rig camina con `locomotion` si la postura efectiva es `stand`. Salto de pierna en el corte: 0,149 → 0,058, el mismo valor que el control sin ciclo. Escaleras (1.076 frames) y sentadilla con ciclo (1.095) dan una cámara idéntica. El track de `size` no causaba fallo.
+- **[C] Coste de `spanOf`**: 0,08 ms/frame (0,03 % de un frame), así que no se memoiza.
+- **[C] Instagram con contenedor atascado** (`b4198f2`, `run.mjs → nextAction().warning`, test en `studio-publish.test.cjs`). El `ProcessingFailedError` aparece 4 veces en 3 jornadas del DIRECTOR_LOG, y el reintento podía duplicar un Reel ya publicado a mano. `publish` y `status` avisan ahora de que hay que registrarlo con `mark-published` antes de reintentar.
+- Verificación: check-desktop 624/624 (10,5 s); tools/check.mjs 74/74 (14,2 s, incluye tsc). La QA objetiva de escaleras da 36/40, igual que antes (props ya compuestos, con el hook tardío conocido). La captura de QA tarda 6,7 s.
+
+**Resumen:**
+1. 3D: la cifra de dos líneas ya no obliga a alejar el primer plano; tapa el pelo, nunca la cara.
+2. Continuidad: la marcha se hereda en el corte también con ciclo de postura.
+3. Procesos: aviso para no duplicar el Reel cuando Instagram queda atascado.

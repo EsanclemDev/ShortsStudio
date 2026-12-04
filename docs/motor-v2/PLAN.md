@@ -462,3 +462,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] `Continuity.shotGait` con `postureCycle` y el track de `size` (casos raros).
   - [C] Perfilar el coste de `spanOf` (ahora llama a `characterSpan` para todo personaje 3D) en un render real.
   - [Usuario] ¿Tope de 30 s por defecto cuando el guion no declara `variante`? Reautorizar OAuth (`invalid_grant`).
+
+### Estado tras la iteración 66 (2026-12-04 06:40)
+- Hecho: cifra 3D sobre el pelo y nunca sobre la cara; coronilla en marcha medida del rig; marcha heredada con `postureCycle`; aviso de Instagram atascado; `spanOf` medido (sin coste).
+- Siguientes:
+  - [A] `ProfileFraming.placeAt` usa el `size` estático y el rig aplica el track de `size`: medir el aire de mirada con un track de tamaño.
+  - [A] La cámara de acercamiento en escenas de carrera sigue usando la coronilla de pie (`gaitCrown` solo se usa en la comprobación de la cifra).
+  - [A] `keepGestures` con `lookAt` móvil fuera de `loopBack`.
+  - [C] `direction` no rehace props si solo cambia código de `src/` (la huella solo cubre `build.mjs` y las entradas).
+  - [Usuario] ¿Tope de 30 s por defecto cuando el guion no declara `variante`? Reautorizar OAuth (`invalid_grant`).
