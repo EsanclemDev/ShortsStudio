@@ -1213,3 +1213,21 @@
 1. Cámara: el aire de mirada sigue el tamaño animado del personaje.
 2. 3D: en el acercamiento al caminar, la coronilla ya no entra en la franja de la cifra ni del hook.
 3. Procesos: un cambio en `src/` hace rehacer las props en `direction`.
+
+## Iteración 68 — 2026-12-04 (08:09–08:40)
+
+- Fuera de franja. Sin renders del director: solo quedan los chrome-headless huérfanos del día 3, sin proceso remotion ni build.mjs padre. LOCK escrito al empezar. Tres subagentes con archivos distintos (`build.mjs`, `src/engine/characters/`, `tools/studio/`).
+- **[C] `tools/studio/recompose.mjs`** (`b7551e2`, test `desktop/studio-recompose.test.cjs`). `node tools/studio/recompose.mjs <slug> <outDir> [--capture] [--2d]` recompone `props.json` con el `compose()` del `build.mjs` actual y, con `--capture`, lanza visual-check.
+  - Se niega si `outDir` está en `tools/claude-studio/out/`, en el audio del guion o contiene `*publication.json`, y si la voz en caché falta o no corresponde al texto del guion. Nunca llama a ElevenLabs.
+  - Escaleras: build 0,2 s y captura 6,3–7,4 s (35 frames). Por fin se pueden medir en píxeles los cambios de composición sin tocar producciones publicadas.
+- **[B] Sin mancuernas a medio fundido** (`c1edc7f`, `Character3D.tsx → mixPose`, `clean-2d-smoke` ampliado). La pose de `exhausted` ya estaba limpia desde la iteración 63. Las mancuernas venían de la mezcla entre acciones: `mixPose` copiaba los booleanos con `k < 0,5 ? a : b`, así que en un empalme `bicepsCurl → exhausted` seguían en la mano media transición. Ahora el objeto de mano lo decide la acción de destino (`handProp` sigue mandando). Cambian 268 de 230.400 px, que son justo las mancuernas. Capturas en `capturas/119-exhausted-sin-mancuernas/`. Riesgo: desaparecen de golpe y no con un fundido de opacidad.
+- **[A] Coronilla del ciclo en el plano entero** (`78a9949`, `build.mjs → hookY`, test `desktop/studio-gait-push.test.cjs`). `hookFit`/`bandLift` usaban la coronilla de pie al correr o caminar. Ahora toman también `gaitCrown` y, como usan el máximo, sólo alejan o suben.
+  - Ahogo e3 −11,9 → +1,7 px; caminata e2 −10,8 → +1,7 y e6 −14,7 → +1,7; perder-grasa e4 −9,2 → +0,6; escaleras e2 −8,8 → 0. Alejamiento del 0,7–1,4 %. Las 104 escenas sin marcha quedan idénticas.
+  - `GAIT_CROWN` al caminar no se toca: en el rig, la altura y el adelanto máximos caen en el mismo punto del ciclo, así que la tabla es exacta. Los −14 px frente al render vienen del modelo de la cabeza (casquete en 0,71·head).
+  - Captura de escaleras recompuesta en `capturas/120-coronilla-marcha-plano-entero/`.
+- Verificación: check-desktop 632/632 (10,1 s); tools/check.mjs 74/74 (12,5 s, incluye tsc). La QA objetiva de escaleras, recompuesta por primera vez con el código actual, da 40/40; el `hookTiming` falla, pero es el hook tardío conocido de esa locución (6,08 s).
+
+**Resumen:**
+1. Procesos: `recompose.mjs` permite medir en píxeles cualquier cambio de composición sin voz ni riesgo para lo publicado.
+2. 2D: las mancuernas ya no se arrastran en el fundido hacia acciones que no las usan.
+3. 3D: en el plano entero, la coronilla del ciclo al correr o caminar ya no entra en la franja del hook o de la cifra.

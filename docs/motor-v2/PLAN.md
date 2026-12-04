@@ -480,3 +480,13 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [A] Afinar `GAIT_CROWN` al caminar (es 14–19 px prudente frente al render real).
   - [C] Captura de QA con props recompuestos (copia de escaleras en scratch con build sobre otro outDir) para medir en píxeles los cambios de composición.
   - [Usuario] ¿Tope de 30 s por defecto cuando el guion no declara `variante`? Reautorizar OAuth (`invalid_grant`).
+
+### Estado tras la iteración 68 (2026-12-04 08:40)
+- Hecho: `recompose.mjs` (medida en píxeles con el código actual); mancuernas decididas por la acción de destino en el fundido; coronilla del ciclo en `hookFit`/`bandLift`.
+- Siguientes:
+  - [A] Modelo de la cabeza en la coronilla (casquete en 0,71·head): −14 px frente al render al caminar. Medirlo en píxeles con `recompose.mjs`.
+  - [A] `GAIT_CROWN` al correr: 2–3 puntos del ciclo (z 0,239 / dy −0,034 frente a z 0,270 / dy −0,093).
+  - [A] `keepGestures` con `lookAt` móvil fuera de `loopBack`.
+  - [B] Fundido de opacidad del objeto de mano en el empalme (como `heldObject` con `objectWeight`).
+  - [C] Usar `recompose.mjs --capture` en los tests de regresión de composición sobre 2–3 guiones (un antes/después automático).
+  - [Usuario] ¿Tope de 30 s por defecto cuando el guion no declara `variante`?
