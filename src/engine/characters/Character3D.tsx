@@ -37,7 +37,7 @@ const FACE_2D: Record<Mood, CharacterExpression> = { neutral: "neutral", happy: 
 // Valor de un campo numérico ausente: el default que aplica Character (0 salvo CHARACTER_DEFAULTS; scale lo usa Character3D con 1).
 const NUMERIC_DEFAULTS: Record<string, number> = { ...CHARACTER_DEFAULTS, scale: 1 };
 // Mezcla de dos poses 2D: números interpolados (ausente = default del renderer); cara, forma de cada mano y objeto en la mano
-// se funden en Character (expressionFrom/leftHandFrom/rightHandFrom/heldObjectFrom con su blend = k); el resto (booleanos) cambia a mitad.
+// se funden en Character (expressionFrom/leftHandFrom/rightHandFrom/heldObjectFrom con su blend = k) y las mancuernas con dumbbellsWeight; el resto (booleanos) cambia a mitad.
 export const mixPose = (a: CharacterPose, b: CharacterPose, k: number): CharacterPose => {
   const out: Record<string, unknown> = { ...(k < 0.5 ? a : b) };
   const A = a as Record<string, unknown>, B = b as Record<string, unknown>;
@@ -56,8 +56,12 @@ export const mixPose = (a: CharacterPose, b: CharacterPose, k: number): Characte
   fade("leftHand", "leftHandFrom", "gestureBlend", "fist");
   fade("rightHand", "rightHandFrom", "gestureBlend", "fist");
   fade("heldObject", "heldObjectFrom", "gestureBlend", "none");
-  // El objeto de mano lo decide la acción de destino: no se arrastra media transición hacia una acción que no lo usa.
-  out.dumbbells = !!B.dumbbells;
+  // Objeto de mano: entra/sale con el peso de la mezcla (opacidad y escala, como heldObject); sin cambio entre a y b, el booleano de b.
+  const weight = (P: Record<string, unknown>) => (P.dumbbells ? ((P.dumbbellsWeight as number | undefined) ?? 1) : 0);
+  const w = weight(A) + (weight(B) - weight(A)) * k;
+  out.dumbbells = w > 0;
+  if (w > 0 && w < 1) out.dumbbellsWeight = w;
+  else delete out.dumbbellsWeight;
   return out as CharacterPose;
 };
 /** Pose 2D con empalme de acción: fuera del fundido (sin from o blend >= 1) es exactamente getCharacterPose(action, t). */
@@ -65,7 +69,7 @@ export const blendedPose = (action: CharacterAction, from: string | undefined, b
   from && blend !== undefined && blend < 1 ? mixPose(getCharacterPose(from as CharacterAction, t, workout), getCharacterPose(action, t, workout), blend) : getCharacterPose(action, t, workout);
 
 /** Sin handProp, la pose intacta; con él, fuerza (dumbbells) o quita (none) las mancuernas sea cual sea la acción. */
-export const withHandProp = <T extends object>(pose: T, handProp?: "dumbbells" | "none"): T => (handProp ? { ...pose, dumbbells: handProp === "dumbbells" } : pose);
+export const withHandProp = <T extends object>(pose: T, handProp?: "dumbbells" | "none"): T => (handProp ? { ...pose, dumbbells: handProp === "dumbbells", dumbbellsWeight: undefined } : pose);
 
 type Character3DProps = {
   action?: CharacterAction;

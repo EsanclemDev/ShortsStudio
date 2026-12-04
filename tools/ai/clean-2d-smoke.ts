@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {Character,pointWrist,POINT_TARGET} from '../../src/engine/characters/Character';
-import {withHandProp,blendedPose} from '../../src/engine/characters/Character3D';
+import {withHandProp,blendedPose,mixPose} from '../../src/engine/characters/Character3D';
 import {squashStretch} from '../../src/engine/characters/SquashStretch';
 import {getCharacterPose,bounce} from '../../src/engine/animations/characterAnimations';
 import {HAND_SHAPES,POINT_THUMB,morphShape} from '../../src/engine/characters/Hand';
@@ -101,12 +101,23 @@ assert.ok(getCharacterPose('bicepsCurl',1.2).dumbbells,'bicepsCurl con mancuerna
   assert.ok(withHandProp(idle,'dumbbells').dumbbells,'dumbbells fuerza en idle');
   const svgOf=(p:object)=>renderToStaticMarkup(React.createElement(Character,p));
   assert.ok(svgOf(withHandProp(idle,'dumbbells')).length>svgOf(idle).length,'Character dibuja las mancuernas forzadas');
-  // Fundidos: el objeto de mano lo fija la acción de destino en todo el empalme (inicio, mitad y final).
+  // Fundidos: el objeto de mano sale/entra con el peso de la mezcla (opacidad y escala), como heldObject.
   for(const k of [0,.3,.5,.99]){
-    for(const to of ['exhausted','flex','celebrate','walk','run','talk'] as const)assert.ok(!blendedPose(to,'bicepsCurl',k,1.2).dumbbells,`bicepsCurl→${to} k=${k} sin mancuernas`);
-    assert.ok(blendedPose('bicepsCurl','exhausted',k,1.2).dumbbells,`exhausted→bicepsCurl k=${k} con mancuernas`);
+    for(const to of ['exhausted','flex','celebrate','walk','run','talk'] as const){
+      const p=blendedPose(to,'bicepsCurl',k,1.2);
+      assert.ok(p.dumbbells&&(k===0?p.dumbbellsWeight===undefined:Math.abs(p.dumbbellsWeight!-(1-k))<1e-9),`bicepsCurl→${to} k=${k} mancuernas al ${1-k}`);
+    }
+    const q=blendedPose('bicepsCurl','exhausted',k,1.2);
+    assert.ok(k===0?!q.dumbbells:q.dumbbells&&Math.abs(q.dumbbellsWeight!-k)<1e-9,`exhausted→bicepsCurl k=${k} mancuernas al ${k}`);
     assert.ok(!withHandProp(blendedPose('bicepsCurl','idle',k,1.2),'none').dumbbells&&withHandProp(blendedPose('exhausted','bicepsCurl',k,1.2),'dumbbells').dumbbells,`handProp manda en el fundido k=${k}`);
+    assert.equal(withHandProp(blendedPose('exhausted','bicepsCurl',k,1.2),'dumbbells').dumbbellsWeight,undefined,`handProp dumbbells enteras k=${k}`);
   }
+  // Sin cambio de objeto (misma acción, restPhase) no aparece peso; el peso sobrevive a un segundo mixPose (restPhase en el empalme).
+  assert.equal(mixPose(curl,getCharacterPose('bicepsCurl',0),.4).dumbbellsWeight,undefined,'curl con restPhase: mancuernas enteras');
+  assert.ok(Math.abs(mixPose(blendedPose('exhausted','bicepsCurl',.3,1.2),blendedPose('exhausted','bicepsCurl',.3,0),.4).dumbbellsWeight!-.7)<1e-9,'restPhase conserva el peso');
+  const half=svgOf({dumbbells:true,dumbbellsWeight:.5});
+  assert.ok(half.includes('scale(0.8)')&&half.includes('opacity="0.5"'),'Character funde las mancuernas');
+  assert.equal(svgOf({dumbbells:true,dumbbellsWeight:1}),svgOf({dumbbells:true}),'peso 1 = mancuernas enteras byte a byte');
 }
 const hp=(v:unknown)=>EntitySchema.safeParse({id:'p',type:'character',props:{visualStyle:'cartoon2d',handProp:v}}).success;
 assert.ok(hp('dumbbells')&&hp('none')&&!hp('barbell'),'esquema handProp');

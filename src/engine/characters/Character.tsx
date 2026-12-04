@@ -31,6 +31,8 @@ export type CharacterAppearance = {
 export type CharacterProps = {
   appearance?: CharacterAppearance;
   dumbbells?: boolean;
+  /** 0..1: mancuernas a medio fundido entre acciones (Character3D.mixPose), con opacidad y escala como heldObject; sin él, enteras. */
+  dumbbellsWeight?: number;
   fatigue?: number;
   expression?: CharacterExpression;
   /** Fundido de cara: expresión de partida y mezcla 0→1 hacia expression. */
@@ -146,6 +148,7 @@ export const pointArm = (side: number, arm: number, elbow: number, shoulder: rea
 export const Character: React.FC<CharacterProps> = ({
   appearance = {},
   dumbbells = false,
+  dumbbellsWeight = 1,
   fatigue = 0,
   expression = "happy",
   expressionFrom,
@@ -508,8 +511,11 @@ pointTarget,
   </g>
 )}
 
-          {dumbbells && (
-            <g transform="translate(0 0)">
+          {dumbbells && dumbbellsWeight > 0 && (
+            <g
+              transform={`translate(0 0)${dumbbellsWeight < 1 ? ` scale(${0.6 + 0.4 * dumbbellsWeight})` : ""}`}
+              opacity={dumbbellsWeight < 1 ? dumbbellsWeight : undefined}
+            >
               <rect x="-53" y="-8" width="106" height="16" rx="5" fill="#aab7c5" stroke={ink} strokeWidth="5" />
               {[-1, 1].map((end) => (
                 <rect key={end} x={end * 46 - 16} y="-33" width="32" height="66" rx="8" fill="#394658" stroke="white" strokeWidth="5" />
