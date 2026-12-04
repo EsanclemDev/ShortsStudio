@@ -24,7 +24,9 @@ export function characterSpan(video:VideoConfig,scene:Scene,id:string){
  for(let j=i+1;j<scenes.length;j++){const n=interval(scenes[j]);if(!n||n.start!==end)break;end=n.end;}
  return {start,end,before};
 }
-export function cameraAt(scene:Scene,time:number,fps=30){const c=profileCamera(scene,time,fps);if(!c||!(c.position||c.lookAt||c.tracks?.length))return undefined;
+// The looking room follows each actor with the rig's own clock (appear frame and earlier shots of its continuous span).
+const spanOf=(video:VideoConfig|undefined,scene:Scene)=>video&&((id:string)=>characterSpan(video,scene,id));
+export function cameraAt(scene:Scene,time:number,fps=30,video?:VideoConfig){const c=profileCamera(scene,time,fps,spanOf(video,scene));if(!c||!(c.position||c.lookAt||c.tracks?.length))return undefined;
  const get=(property:string,fallback:Vec):Vec=>{const t=c.tracks?.find(t=>t.property===property);return t?sampleTrack(t,time) as Vec:fallback;};
  return {position:get('position',c.position??[0,2.8,8]),lookAt:get('lookAt',c.lookAt??[0,1.7,0])};
 }
@@ -36,9 +38,9 @@ export function cameraContinuable(a:{position:Vec;lookAt:Vec},b:{position:Vec;lo
  const da=d(a.position,a.lookAt),db=d(b.position,b.lookAt),ref=Math.max(1e-6,Math.min(da,db));
  return Math.abs(da-db)/ref<=.06&&d(a.lookAt,b.lookAt)/ref<=.05&&d(a.position,b.position)/ref<=.1;
 }
-export function continuousCamera(video:VideoConfig,scene:Scene,localFrame:number){const fps=video.fps,t=localFrame/fps,current=cameraAt(scene,t,fps),previous=video.scenes[video.scenes.indexOf(scene)-1];if(!current||!previous||scene.transition&&scene.transition.type!=='none')return profileCamera(scene,t,fps);
- const before=cameraAt(previous,Math.max(0,previous.end-previous.start-1/fps),fps);if(!before)return profileCamera(scene,t,fps);
- const start=cameraAt(scene,0,fps);if(!start||!cameraContinuable(before,start))return profileCamera(scene,t,fps);
+export function continuousCamera(video:VideoConfig,scene:Scene,localFrame:number){const fps=video.fps,t=localFrame/fps,current=cameraAt(scene,t,fps,video),previous=video.scenes[video.scenes.indexOf(scene)-1];if(!current||!previous||scene.transition&&scene.transition.type!=='none')return profileCamera(scene,t,fps,spanOf(video,scene));
+ const before=cameraAt(previous,Math.max(0,previous.end-previous.start-1/fps),fps,video);if(!before)return profileCamera(scene,t,fps,spanOf(video,scene));
+ const start=cameraAt(scene,0,fps,video);if(!start||!cameraContinuable(before,start))return profileCamera(scene,t,fps,spanOf(video,scene));
  const span=Math.min(.45,(scene.end-scene.start)/2),x=Math.min(1,t/span),u=x*x*(3-2*x);const mix=(a:Vec,b:Vec):Vec=>a.map((v,i)=>v+(b[i]-v)*u) as Vec;
  return {position:mix(before.position,current.position),lookAt:mix(before.lookAt,current.lookAt)};
 }

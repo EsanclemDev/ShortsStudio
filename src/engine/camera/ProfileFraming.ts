@@ -3,7 +3,9 @@ import {bodyLook,type AppearanceInput} from '../characters/Appearance';
 import {SKULL} from '../characters/RealisticHead';
 import {sampleTrack} from '../director/timeline/KeyframeEngine';
 import {locomotionState,type LocomotionSpec} from '../characters/Locomotion';
-import {characterClock} from '../characters/CartoonCharacter3D';
+import {characterClock,gaitTime} from '../characters/CartoonCharacter3D';
+import {toFrame} from '../director/timeline/TimelineEngine';
+import type {ShotBefore} from '../director/timeline/Continuity';
 
 type Scene=VideoConfig['scenes'][number];
 type Camera=NonNullable<Scene['camera']>;
@@ -25,7 +27,9 @@ export const FACE_FRONT={realistic:SKULL.radii[2],cartoon:.555};
  * frame edge it looks at; trucking position and lookAt together along the camera's right axis keeps the angle and distance.
  * Facing, the actors' root positions and the camera are sampled at `time` with the engine's keyframe sampler, so a dolly or a
  * walking actor eases the lead in and out (distance ramp + Gaussian over time) instead of switching it. Pure and deterministic. */
-export function profileLead(scene:Scene,time=0,fps=30):V|null{
+/** Continuous span of an actor across scenes (Continuity.characterSpan): first frame of its shared Sequence and its earlier shots. */
+export type ActorSpan=(id:string)=>{start:number;before:ShotBefore[]}|undefined;
+export function profileLead(scene:Scene,time=0,fps=30,span?:ActorSpan):V|null{
  const cam=scene.camera;if(!cam?.position||!cam.lookAt)return null;
  type P={startFrame?:number;facing?:number;size?:number;position?:V;appearance?:AppearanceInput;posture?:string;locomotion?:LocomotionSpec};
  const at=(tracks:{property:string}[]|undefined,re:RegExp,fallback:V,t:number):V=>{const k=(tracks as Track[]|undefined)?.find(x=>re.test(x.property));return k?sampleTrack(k,t) as V:fallback;};
@@ -33,10 +37,13 @@ export function profileLead(scene:Scene,time=0,fps=30):V|null{
  const camTracks=cam.tracks?.filter(t=>t.property==='position'||t.property==='lookAt'),posTrack=/^(props\.)?position$/,facingTrack=/^(props\.)?facing$/;
  // Instantaneous lead (scalar along the camera's right axis at t) and that axis.
  const facingAt=(e:typeof chars[number],t:number)=>{const k=(e.tracks??[]).find(x=>facingTrack.test(x.property));return k?sampleTrack(k,t-(e.start??0)):(e.props as P).facing??0;};
- // Root at t: position track plus the locomotion `travel:'forward'` displacement the rig applies (same locomotionState, along the facing, × size/3.4).
+ // Rig clock inputs per actor, as EntityRenderer gives them: appear frame inside its continuous Sequence and the earlier shots.
+ const spans=new Map(chars.map(e=>{const sp=(e.props as P).locomotion?.travel==='forward'?span?.(e.id):undefined;return [e,{appear:sp?Math.max(0,toFrame(scene.start,fps)+toFrame(e.start??0,fps)-sp.start):0,before:sp?.before}];}));
+ // Root at t: position track plus the locomotion `travel:'forward'` displacement the rig applies (same characterClock, gaitTime and
+ // locomotionState, along the facing, × size/3.4).
  const rootAt=(e:typeof chars[number],t:number):V=>{const p=e.props as P,lt=t-(e.start??0),r=at(e.tracks,posTrack,p.position??[0,0,0],lt);
   if(p.locomotion?.travel!=='forward'||(p.posture??'stand')!=='stand')return r;
-  const f=facingAt(e,t),d=(locomotionState(p.locomotion,characterClock(lt*fps,fps,0,p).sceneT)?.travel??0)*(p.size??4)/3.4;if(typeof f!=='number'||!d)return r;
+  const f=facingAt(e,t),{appear,before}=spans.get(e)!,d=(locomotionState(p.locomotion,gaitTime(p,p.locomotion,characterClock(appear+lt*fps,fps,appear,p,undefined,before)))?.travel??0)*(p.size??4)/3.4;if(typeof f!=='number'||!d)return r;
   return [r[0]+d*Math.sin(f),r[1],r[2]+d*Math.cos(f)];};
  const sample=(t:number):{along:number;right:V}|null=>{
   const [px,,pz]=at(camTracks,/^position$/,cam.position as V,t),[lx,,lz]=at(camTracks,/^lookAt$/,cam.lookAt as V,t);
@@ -72,8 +79,8 @@ export const CLOSEUP_FADE=.8;
 /** Time smoothing (s) of the looking room when the facing is animated. */
 export const FACING_SIGMA=.15;
 /** The scene camera at scene-local `time` with the profile looking room applied (the same object when profileLead does not apply). */
-export function profileCamera(scene:Scene,time=0,fps=30):Camera|undefined{
- const d=profileLead(scene,time,fps),cam=scene.camera;if(!d||!cam)return cam;
+export function profileCamera(scene:Scene,time=0,fps=30,span?:ActorSpan):Camera|undefined{
+ const d=profileLead(scene,time,fps,span),cam=scene.camera;if(!d||!cam)return cam;
  const mv=(v:V):V=>[v[0]+d[0],v[1]+d[1],v[2]+d[2]];
  return {...cam,position:mv(cam.position as V),lookAt:mv(cam.lookAt as V),tracks:cam.tracks?.map(t=>t.property==='position'||t.property==='lookAt'?{...t,keyframes:t.keyframes.map(k=>({...k,value:mv(k.value as V)}))}:t)};
 }

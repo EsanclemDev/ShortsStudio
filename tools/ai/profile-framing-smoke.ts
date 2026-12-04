@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {profileCamera,profileLead,FACE_FRONT} from '../../src/engine/camera/ProfileFraming';
-import {cameraAt,continuousCamera} from '../../src/engine/director/timeline/Continuity';
+import {cameraAt,continuousCamera,characterSpan} from '../../src/engine/director/timeline/Continuity';
+import {cartoonRig,characterClock} from '../../src/engine/characters/CartoonCharacter3D';
 import {bodyLook,type AppearanceInput} from '../../src/engine/characters/Appearance';
 /** Profile face closeups get looking room: the face (front of the head, where nose and mouth are) moves from the frame edge toward the centre. */
 type V=[number,number,number];
@@ -74,5 +75,25 @@ const runner=scene(1.2,[0,2.45,1.45],[0,2.42,0],{props:{visualStyle:'cartoon3d',
 {const late=scene(1.2,[0,2.45,1.45],[0,2.42,0],{props:{...runner.entities[0].props,startFrame:60}}),still=lead(scene(1.2,[0,2.45,1.45],[0,2.42,0])),at=(t:number)=>lead(late,t);
  console.log(`runner startFrame 60: lead at t=1.5 ${at(1.5).toFixed(4)}, t=2 ${at(2).toFixed(4)} (static ${still.toFixed(4)}), t=2.4 ${at(2.4).toFixed(4)}`);
  assert.ok(Math.abs(at(2)-still)<.02*still,'at startFrame the runner is still at its root');}
+// An actor continuing from the previous scene shares one Sequence from the start of its span (appearFrame > 0, `before` shots):
+// the looking room reads the root with that same clock (characterClock + gaitTime), measured here against cartoonRig itself.
+{const fps=30,still=lead(scene(1.2,[0,2.45,1.45],[0,2.42,0]));
+ const two=(startFrame:number,loco1?:any):any=>{const a=scene(1.2,[0,2.45,6],[0,2,0]),b=scene(1.2,[0,2.45,1.45],[0,2.42,0]);a.id='a';a.end=2;b.id='b';b.start=2;b.end=4.5;
+  if(loco1)a.entities[0].props.locomotion=loco1;b.entities[0].props={...b.entities[0].props,startFrame,locomotion:{gait:'run',travel:'forward'}};return {fps,width:1080,height:1920,scenes:[a,b]};};
+ for(const [name,startFrame,loco1] of [['appearFrame 60, startFrame 75',75],['continues running, startFrame 30',30,{gait:'run',travel:'forward'}],['continues, startFrame 0',0,{gait:'run',travel:'forward'}]] as [string,number,any?][]){
+  const v=two(startFrame,loco1),b=v.scenes[1],sp=characterSpan(v,b,'p')!,appear=60-sp.start,p=b.entities[0].props;
+  assert.equal(appear,60,`${name}: continuous Sequence from the previous scene`);
+  const rig=(i:number)=>cartoonRig(p,characterClock(appear+i,fps,appear,p,75,sp.before)).loco?.travel??0;
+  const old=(i:number)=>lead(b,i/fps),now=(i:number)=>Math.hypot(...(profileLead(b,i/fps,fps,id=>characterSpan(v,b,id))??[0,0,0]));
+  const go=Array.from({length:75},(_,i)=>i).find(i=>rig(i)>0)!,cam=(i:number)=>{const c=continuousCamera(v,b,i)!.lookAt as V,s=b.camera.lookAt as V;return Math.hypot(c[0]-s[0],c[2]-s[2]);};
+  console.log(`${name}: rig travels from frame ${go}; lead old/new at f0 ${old(0).toFixed(4)}/${now(0).toFixed(4)}, f30 ${old(30).toFixed(4)}/${now(30).toFixed(4)}, f45 ${old(45).toFixed(4)}/${now(45).toFixed(4)}, f74 ${old(74).toFixed(4)}/${now(74).toFixed(4)} (static ${still.toFixed(4)})`);
+  // Before the rig moves (beyond the 2σ smoothing window) the closeup lead holds; once it has run off, the lead is gone.
+  for(let i=0;i<go-9;i++)assert.ok(Math.abs(now(i)-still)<1e-9,`${name}: frame ${i} rig still at its root`);
+  assert.equal(now(74),0,`${name}: runner gone at the end of the shot`);assert.ok(Math.abs(cam(74)-now(74))<1e-9,`${name}: continuousCamera applies the same lead`);
+  if(startFrame===0)for(let i=0;i<75;i++)assert.ok(Math.abs(now(i)-old(i))<1e-12,`${name}: explicit locomotion restarts each shot, same as appearFrame 0`);
+ }
+ // No span (single scene, no continuity): identical to the scene-only call.
+ for(let i=0;i<75;i++){assert.equal(profileLead(runner,i/30,30,()=>undefined)?.join(),profileLead(runner,i/30)?.join());}
+}
 const s0=scene(0,[0,2.45,1.45],[0,2.42,0]);assert.equal(profileCamera(s0),s0.camera);
 console.log('profile-framing-smoke OK');

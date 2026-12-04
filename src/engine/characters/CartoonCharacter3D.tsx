@@ -46,6 +46,12 @@ export function characterClock(frame:number,fps:number,appear:number,{startFrame
  const before=beforeFrames?.length?beforeFrames.map(({frames:f,gait,locomotion})=>{const s=Math.max(0,a+f-Math.max(startFrame,a))/fps;a+=f;return {shot:s,...(gait&&{gait}),...(locomotion&&{locomotion})};}):undefined;
  return {...(before&&{before}),...(sceneFrames!==undefined&&{shot:Math.max(0,appear+sceneFrames-Math.max(startFrame,appear))/fps}),t:Math.max(0,(frame-startFrame)/fps*animationSpeed+animationOffset),ts:Math.max(0,(frame-Math.max(startFrame,appear))/fps*animationSpeed),sceneT:Math.max(0,(frame-Math.max(startFrame,appear))/fps)};
 }
+/** Time (s) the rig feeds to locomotionState: scene time plus, for an implicit gait, the phase carried from earlier shots of a
+ * continuous span (an explicit locomotion restarts its own clock each shot). Pure; shared with the camera's looking room. */
+export function gaitTime(p:{locomotion?:LocomotionSpec},gait:LocomotionSpec,{sceneT,before}:Pick<CharacterClock,'sceneT'|'before'>){
+ const carried=p.locomotion?0:(before??[]).reduce((c,b)=>b.locomotion?cycleTime(b.locomotion,b.shot)/gaitParams(b.locomotion).period:c+(b.gait?b.shot*shotCadence(gaitParams({gait:b.gait}).cadence,b.shot)/120:0),0)*120/gaitParams(gait).cadence;
+ return sceneT+carried;
+}
 /**
  * Weight (0..1) of a posture family during a transition, continuous in time: the arms join the destination
  * pose in the later part of the gesture (0.35→0.95 of it) and leave the origin pose in its first 45 %.
@@ -179,8 +185,7 @@ function rigAt(p:RigInput,{t,ts,sceneT,shot,before}:CharacterClock){
  // A character continuous across scenes keeps its stride at the cut: the implicit gait phase integrates the earlier shots,
  // each with the gait it showed (walk/run at its own shot cadence; no gait = the phase does not advance), instead of restarting at 0.
  // An explicit locomotion shot restarts its own clock, so the phase at its end is its own cycle count (cadence, start, slow motion).
- const carried=p.locomotion||!gait?0:(before??[]).reduce((c,b)=>b.locomotion?cycleTime(b.locomotion,b.shot)/gaitParams(b.locomotion).period:c+(b.gait?b.shot*shotCadence(gaitParams({gait:b.gait}).cadence,b.shot)/120:0),0)*120/gaitParams(gait).cadence;
- const loco=gait&&posture==='stand'?locomotionState(gait,sceneT+carried):undefined;
+ const loco=gait&&posture==='stand'?locomotionState(gait,gaitTime(p,gait,{sceneT,before})):undefined;
  if(!loco)return base;
  return {...base,pose:loco.pose,upper:{offset:loco.pose.offset,lean:loco.pose.lean,twist:loco.twist},pelvis:{lean:loco.pose.lean,yaw:loco.pelvisYaw,rise:0},arms:loco.arms,bounce:0,legSwing:0,walk:false,kneeCap:capOf(loco.pose.legs),loco};
 }
