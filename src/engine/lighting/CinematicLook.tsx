@@ -42,6 +42,10 @@ void main(){
 
 /** Orden de pintado del suelo ciclorama: primero entre los translúcidos (es el fondo). */
 export const FLOOR_RENDER_ORDER = -1;
+/** Sombras/decals sobre el suelo: después del suelo pero antes de cualquier capa del personaje (el muñeco 2D no escribe profundidad). */
+export const GROUND_DECAL_RENDER_ORDER = -0.5;
+/** Rótulos y conectores de anotación: siempre por delante del personaje y sus efectos (LAYER.halo = 10). */
+export const OVERLAY_RENDER_ORDER = 20;
 
 export const CinematicFloor: React.FC<{preset?: EnvironmentPreset; accent?: string}> = ({preset = 'studio', accent}) => {
   const c = ENVIRONMENT_PRESETS[preset];

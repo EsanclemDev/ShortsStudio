@@ -1,5 +1,6 @@
 import React, { useMemo, useEffect } from "react";
 import * as THREE from "three";
+import {GROUND_DECAL_RENDER_ORDER} from "./CinematicLook";
 
 type ContactShadowProps = {
   position?: [number, number, number];
@@ -49,6 +50,7 @@ export const ContactShadow: React.FC<
     <mesh
       position={position}
       rotation={[-Math.PI / 2, 0, 0]}
+      renderOrder={GROUND_DECAL_RENDER_ORDER}
     >
       <planeGeometry args={[size, size * 0.55]} />
 

@@ -10,6 +10,7 @@ import {
   useVideoConfig,
 } from "remotion";
 
+import {OVERLAY_RENDER_ORDER} from "../../lighting/CinematicLook";
 import type { LabelConfig } from "../EffectTypes";
 
 import {
@@ -106,6 +107,7 @@ export const AnatomyLabel: React.FC<LabelConfig> = ({
       {/* Connector */}
       {line.length > 0.001 && (
         <mesh
+          renderOrder={OVERLAY_RENDER_ORDER}
           position={line.midpoint}
           quaternion={line.quaternion}
         >
@@ -131,6 +133,7 @@ export const AnatomyLabel: React.FC<LabelConfig> = ({
 
       {/* Camera-facing label */}
       <sprite
+        renderOrder={OVERLAY_RENDER_ORDER}
         position={position}
         scale={[1.8, 0.45, 1]}
       >
