@@ -89,3 +89,6 @@ for(const style of [{},{appearance:{lineStyle:'clean' as const}}]){
 const midClean=svg({rightHand:'point',rightHandFrom:'fist',gestureBlend:.5});
 assert.equal([...midClean.matchAll(/<clipPath id="hand/g)].length,2,'clean: un cel por mano también a mitad del fundido');
 console.log('clean-2d-smoke OK');
+// Objetos de mano sólo en acciones que los usan (curl); nunca en estados genéricos como exhausted.
+for(const a of ['exhausted','idle','talk','walk','run'] as const)assert.ok(!getCharacterPose(a,1.2).dumbbells,`${a} sin mancuernas`);
+assert.ok(getCharacterPose('bicepsCurl',1.2).dumbbells,'bicepsCurl con mancuernas');

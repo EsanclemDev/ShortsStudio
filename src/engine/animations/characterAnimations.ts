@@ -90,7 +90,7 @@ export const getCharacterPose = (
       };
     }
     case "exhausted":
-      return { ...pose, expression: "tired", fatigue: Math.max(0, 1-time/3), leftArm: -8, rightArm: 8, headTilt: 8, dumbbells: true };
+      return { ...pose, expression: "tired", fatigue: Math.max(0, 1-time/3), leftArm: -8, rightArm: 8, headTilt: 8 };
     case "flex":
       return { ...pose, leftArm: 105, rightArm: -105, leftElbow: 70, rightElbow: -70, mouthOpen: 1 };
     case "celebrate":
