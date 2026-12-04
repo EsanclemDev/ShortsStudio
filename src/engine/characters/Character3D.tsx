@@ -62,6 +62,9 @@ export const mixPose = (a: CharacterPose, b: CharacterPose, k: number): Characte
 export const blendedPose = (action: CharacterAction, from: string | undefined, blend: number | undefined, t: number, workout?: WorkoutConfig) =>
   from && blend !== undefined && blend < 1 ? mixPose(getCharacterPose(from as CharacterAction, t, workout), getCharacterPose(action, t, workout), blend) : getCharacterPose(action, t, workout);
 
+/** Sin handProp, la pose intacta; con él, fuerza (dumbbells) o quita (none) las mancuernas sea cual sea la acción. */
+export const withHandProp = <T extends object>(pose: T, handProp?: "dumbbells" | "none"): T => (handProp ? { ...pose, dumbbells: handProp === "dumbbells" } : pose);
+
 type Character3DProps = {
   action?: CharacterAction;
   /** Empalme de acción (PropertyResolver.actionBlend): pose de partida y mezcla 0→1 hacia action. */
@@ -88,6 +91,8 @@ type Character3DProps = {
   minCameraDistance?: number;
   /** Objetivo de point en coordenadas locales del personaje (como cartoon3d: escala size/3.4, suelo 0); sin él, la franja sobre la cabeza. */
   handTarget?: [number, number, number];
+  /** Objeto de mano forzado: 'dumbbells' en cualquier acción, 'none' lo quita; sin declarar, el que dé la acción. */
+  handProp?: "dumbbells" | "none";
 };
 
 /** handTarget proyectado en el plano del billboard → coordenadas del SVG (viewBox de 1100 de alto = size·scale; centro (300, 500)
@@ -127,7 +132,8 @@ export const Character3D: React.FC<Character3DProps> = ({
   animationSpeed = 1,
   animationOffset = 0,
   minCameraDistance,
-  handTarget
+  handTarget,
+  handProp
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -187,7 +193,7 @@ export const Character3D: React.FC<Character3DProps> = ({
       {(() => {
         const body = (
           <Character
-            {...characterProps}
+            {...withHandProp(characterProps, handProp)}
             pointTarget={handTarget && pointTargetSvg(handTarget, size, scale, offsetY)}
             drinkContainer={drinkContainer}
             appearance={appearance}

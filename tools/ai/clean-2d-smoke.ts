@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {Character,pointWrist,POINT_TARGET} from '../../src/engine/characters/Character';
+import {withHandProp} from '../../src/engine/characters/Character3D';
 import {squashStretch} from '../../src/engine/characters/SquashStretch';
 import {getCharacterPose,bounce} from '../../src/engine/animations/characterAnimations';
 import {HAND_SHAPES,POINT_THUMB,morphShape} from '../../src/engine/characters/Hand';
@@ -92,3 +93,15 @@ console.log('clean-2d-smoke OK');
 // Objetos de mano sólo en acciones que los usan (curl); nunca en estados genéricos como exhausted.
 for(const a of ['exhausted','idle','talk','walk','run'] as const)assert.ok(!getCharacterPose(a,1.2).dumbbells,`${a} sin mancuernas`);
 assert.ok(getCharacterPose('bicepsCurl',1.2).dumbbells,'bicepsCurl con mancuernas');
+// handProp: por defecto la acción decide; 'none' quita y 'dumbbells' fuerza las mancuernas del personaje 2D.
+{
+  const curl=getCharacterPose('bicepsCurl',1.2),idle=getCharacterPose('idle',1.2);
+  assert.equal(withHandProp(idle),idle,'sin handProp la pose es la misma');
+  assert.ok(withHandProp(curl).dumbbells&&!withHandProp(curl,'none').dumbbells,'none quita las mancuernas en bicepsCurl');
+  assert.ok(withHandProp(idle,'dumbbells').dumbbells,'dumbbells fuerza en idle');
+  const svgOf=(p:object)=>renderToStaticMarkup(React.createElement(Character,p));
+  assert.ok(svgOf(withHandProp(idle,'dumbbells')).length>svgOf(idle).length,'Character dibuja las mancuernas forzadas');
+}
+const hp=(v:unknown)=>EntitySchema.safeParse({id:'p',type:'character',props:{visualStyle:'cartoon2d',handProp:v}}).success;
+assert.ok(hp('dumbbells')&&hp('none')&&!hp('barbell'),'esquema handProp');
+console.log('handProp OK');
