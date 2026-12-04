@@ -645,9 +645,24 @@ export function compose(script, words, audioBase) {
       } else {
         // con el hookText aún en pantalla al acercarse, la coronilla y las manos alzadas quedan bajo su borde real (en 2D las manos nunca pasan de la frente: ARM_2D)
         const hook = first ? hookOn : !long && hookEnd - start > pushStart(at, d), head = flat ? { ...HEAD_2D, face: top2D } : { top: hook || cta ? Math.max(HEAD_TOP, handsTop(presenter) - LIFT) : HEAD_TOP };   // G4: la mano que señala tampoco entra en la franja del texto
+        // 3D en marcha: organPush encuadra la coronilla de pie, pero la del ciclo (gaitCrown) va adelantada y en el plano cerrado (que acaba 0,15 más cerca)
+        // proyecta más alta. Si con la pose final la de marcha (o sus cejas, dy = HAIR_3D) entra en la franja t, se baja la cara de organPush (face) lo que falta,
+        // medido con footV: nunca acerca la cámara; sin marcha, o si ya cabía, el plano no cambia. Medido: caminar escaleras e2 −4 px bajo la caja de la cifra.
+        const gc = !flat && moving ? gaitCrown(action, facing)[0] : null, tan20 = Math.tan(20 * Math.PI / 180);
+        const gaitPush = (t, opts, dy = 0) => {
+          let c = organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, t, opts); if (!gc || t == null) return c;
+          const q = [gc[0], gc[1] - dy, gc[2]]; let face = opts?.face ?? opts?.top ?? HEAD_TOP;
+          for (let n = 0; n < 8; n++) {
+            const p = c.tracks[0].keyframes.at(-1).value, f = footV(p, c.tracks[1].keyframes.at(-1).value, q, 0, tan20);
+            if (f >= t - 1e-4) break;
+            face += (t - f) * 2 * tan20 * Math.hypot(...p.map((v, j) => v - q[j])) + 1e-3;
+            c = organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, t, { ...opts, face });
+          }
+          return c;
+        };
         // G7 sin cifra ni hookText: plano más cerrado, con la coronilla real (modelo de la QA) bajo una franja mínima; con cifra se mantiene su banda (no tapa la cara)
         const wowClose = wow && !flat && !b.figure && !hook;
-        const push = t => organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, wowClose ? 0.03 : hook ? Math.max(t, hookBand(script.hook)) : t, wowClose ? { top: crownTop(presenter) - LIFT } : flat || hook || cta ? head : undefined);
+        const push = t => gaitPush(wowClose ? 0.03 : hook ? Math.max(t, hookBand(script.hook)) : t, wowClose ? { top: crownTop(presenter) - LIFT } : flat || hook || cta ? head : undefined);
         camera = push(topFrac);
         // 3D vertical con cifra: la franja fija (0,27) queda por encima de la caja real (figureBand); se baja hacia ella mientras el plano cerrado no se aleje > 2 %
         // (con el órgano a ≤ 62 % no cabe elevar el encuadre: el resto lo resuelve o avisa figureClear). Medido: llegar a la caja alejaba 3–20 %.
@@ -663,7 +678,7 @@ export function compose(script, words, audioBase) {
           const k2 = camera.tracks[0].keyframes.at(-1).value, l2 = camera.tracks[1].keyframes[2].value, tan = Math.tan(20 * Math.PI / 180);
           hairUnder = !reached && !hook && !cta && !wowClose;
           if (hairUnder && footV(k2, l2, [0, HEAD_TOP - HAIR_3D, 0], 0, tan) < real) {
-            const hair = organPush(wide, wideLook, center, (mx[1] - mn[1]) * pl.scale, at, d, real, { top: HEAD_TOP, face: HEAD_TOP - HAIR_3D, minH: 2 * tan * Math.abs(camera.tracks[0].keyframes[2].value[2] - l2[2]) });
+            const hair = gaitPush(real, { top: HEAD_TOP, face: HEAD_TOP - HAIR_3D, minH: 2 * tan * Math.abs(camera.tracks[0].keyframes[2].value[2] - l2[2]) }, HAIR_3D);
             if (far(hair) <= HAIR_FAR * d0) camera = hair; else hairUnder = false;
           }
         }
