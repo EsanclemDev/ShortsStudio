@@ -443,3 +443,12 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [B] Caminata e5: el pelo roza el rótulo de la cifra durante el acercamiento (ya pasaba): aplicar a `figureCallout` la misma medida real de caja que al CTA.
   - [A] Líquidos con renderOrder fijo 2–4 frente al muñeco 2D.
   - [Usuario] ¿Tope de 30 s por defecto cuando el guion no declara `variante`?
+
+### Estado tras la iteración 64 (2026-12-04 04:25)
+- Hecho: gestos conservados tras `ctaClear` y point 3D con mano dentro; caja real de la cifra en 2D vertical; líquidos ordenados por distancia frente al muñeco 2D; título sugerido en `seo`.
+- Siguientes:
+  - [B] Cifra en 3D: sustituir la franja fija 0,27 por la caja real (≥ 563 px) y medir solapes con la cabeza.
+  - [B] Flato e4: el acercamiento acaba 0,5 s antes del final y la cifra pisa el pelo; empezar antes el acercamiento o bajar la cifra cuando no hay hueco.
+  - [B] Exponer en el esquema una prop explícita de objeto de mano (`dumbbells`) para pedirlo en otras acciones.
+  - [A] perder-grasa 3D: 8 frames de mano cortada en la última escena (previo a ctaClear).
+  - [Usuario] ¿Tope de 30 s por defecto cuando el guion no declara `variante`? Reautorizar OAuth (`invalid_grant`).
