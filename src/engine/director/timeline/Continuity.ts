@@ -1,19 +1,20 @@
 import type {VideoConfig} from '../VideoTypes';
 import {toFrame,resolveFrame,entityEndFrame} from './TimelineEngine';
 import {sampleTrack} from './KeyframeEngine';
-import {cartoonRig,characterClock} from '../../characters/CartoonCharacter3D';
+import {cartoonRig,characterClock,effectivePosture} from '../../characters/CartoonCharacter3D';
 import {profileCamera} from '../../camera/ProfileFraming';
 type Scene=VideoConfig['scenes'][number];
 type Vec=[number,number,number];
 import type {LocomotionSpec} from '../../characters/Locomotion';
 export type ShotBefore={frames:number,gait?:'walk'|'run',locomotion?:LocomotionSpec};
 // Gait seen at a shot's last frame, so the next shot carries the phase that was on screen: an implicit walk/run (at the
-// shot's cadence) or an explicit locomotion (its own clock: cadence, start and slow motion), standing and not in a posture cycle.
+// shot's cadence) or an explicit locomotion (its own clock: cadence, start and slow motion), with the rig's rule: a locomotion
+// walks while the effective posture (postureCycle wins) is stand; an implicit walk/run needs it settled, so never in a cycle.
 function shotGait(video:VideoConfig,frame:number,id:string):Omit<ShotBefore,'frames'>{
  const p=resolveFrame(video,frame).entities.find(e=>e.id===id&&e.type==='character')?.props;
- if(!p||p.postureCycle||(p.posture??'stand')!=='stand')return {};
+ if(!p||effectivePosture(p as Parameters<typeof effectivePosture>[0]).posture!=='stand')return {};
  if(p.locomotion)return {locomotion:p.locomotion as LocomotionSpec};
- return p.action==='walk'||p.action==='run'?{gait:p.action}:{};
+ return !p.postureCycle&&(p.action==='walk'||p.action==='run')?{gait:p.action}:{};
 }
 export function characterSpan(video:VideoConfig,scene:Scene,id:string){
  const scenes=video.scenes, i=scenes.indexOf(scene), fps=video.fps;
