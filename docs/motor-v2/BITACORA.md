@@ -1140,3 +1140,32 @@
 1. G4: adelantar el «Envíaselo a…» ya no borra gestos intermedios ni corta la mano del point en 3D.
 2. 2D: la cifra y el líquido ya no se pintan sobre el personaje (caja real medida; líquidos ordenados por distancia).
 3. Procesos: la etapa `seo` propone un título válido desde el hook.
+
+## Iteración 65 — 2026-12-04 (05:09–05:35)
+
+- Fuera de franja. Sin renders del director: solo quedan los chrome-headless huérfanos del día 3, sin proceso remotion ni build.mjs padre. LOCK escrito al empezar. Cuatro subagentes. Dos de ellos tocaron `build.mjs` en funciones distintas (`loopBack` y la cifra), así que se verificaron juntos y van en un solo commit.
+- **[B] `handProp` (`dumbbells` | `none`)** (`6a70667`, `EntitySchema.ts`, `Character3D.tsx → withHandProp`, catálogo `DirectorRules.ts` y `engine-capabilities.cjs`, ampliación de `clean-2d-smoke`).
+  - Sirve para pedir o quitar las mancuernas del personaje 2D en cualquier acción. Si no se declara, se mantiene el comportamiento por acción.
+  - En `cartoon3d` el esquema la acepta pero no hace nada, porque el 3D no tiene mancuernas por acción. Así consta en el catálogo.
+- **[A] Aire de mirada con la postura efectiva y con la mezcla de entrada** (`bcf5a07`, `ProfileFraming.ts`, `Continuity.ts → entryMix` y `ENTRY_SECONDS`, `profile-framing-smoke`).
+  - Causa 1: `profileLead` leía `posture` y el rig lee `effectivePosture`. Con un ciclo de pie ↔ sentadilla, la cámara perdía el aire desde f45 con el actor quieto. En el caso inverso, mantenía el aire completo con el actor ya fuera.
+  - Causa 2: al entrar en una escena con continuidad, la cámara usaba la posición final. Con un salto de 3 o más unidades se desplazaba 179 px desde el f0. Ahora el f0 queda en 0 px y el desplazamiento crece sin retrocesos.
+  - Sin ciclo ni continuidad, el resultado es idéntico frame a frame (3.600 frames comparados).
+- **[A] Mano en la vuelta del bucle** (`e3c93b8`, `build.mjs → loopBack`, test nuevo `desktop/studio-loop-hand.test.cjs`).
+  - Causa: `loopBack` solo comprobaba la pose final, y la mano se salía del cuadro durante el giro intermedio (`position` y `lookAt` se interpolan por separado). Además, el brazo empezaba a ir a reposo con la cámara ya girando.
+  - Ahora se comprueba la mano frame a frame durante todo el giro y el brazo empieza a ir a reposo en `c0t − REST`.
+  - Frames cortados en la última escena (3D): perder-grasa 9 → 0. Contando los fundidos, ahogo, caminata, corazón e hipo pasan de 5–7 a 0. El alejamiento es del 0 %.
+  - Coste: el `point` final dura unos 0,36 s menos en esos 5 guiones (el mínimo queda en 1,19 s).
+  - Capturas en `capturas/117-mano-ultima-escena/`.
+- **[B] Cifra 3D con la caja real y adelanto del acercamiento** (`e3c93b8`, `build.mjs → figureSpan`, `FIG_PUSH_END`, `beatScene(…, early)`, `figHead` en 3D; test `desktop/studio-figure-3d.test.cjs`).
+  - En 3D, la franja de la cifra baja de 0,27 hacia la caja real mientras la cámara no se aleje más del 2 % (alejamiento máximo usado: 1,8 %). Con la coronilla 3D registrada, `figureClear` aplaza la cifra o avisa.
+  - Flato e2 y escaleras e2: solape de 68 → −19 px (la cifra entra con el plano cerrado). Perder-grasa e3: 8 → −4 px. Otras 12 escenas mejoran entre 5 y 10 px y siguen avisando.
+  - Flato e4 en 2D: si no hay hueco, el acercamiento empieza antes (`FIG_PUSH_END`). El solape pasa de 356 a 0 px y desaparece el aviso. Las demás escenas 2D no cambian.
+  - Capturas en `capturas/116-cifra-3d/`.
+  - Pendiente: en los primeros planos de corazón 3D con rótulo de dos líneas (sentadilla e5, pump e3), la caja real exigiría alejar entre un 17 % y un 20 %.
+- Verificación: check-desktop 622/622 (10 s), tools/check.mjs 73/73 (15 s, incluye tsc). La QA objetiva de escaleras da 36/40, igual que antes (props ya compuestos; el hook tardío ya era conocido). La captura de QA tarda 7 s, como antes.
+
+**Resumen:**
+1. 3D: la mano del cierre ya no sale del cuadro en la vuelta del bucle, y la cifra respeta la caja real cuando no hay que alejarse más del 2 %.
+2. Cámara: el aire de mirada sigue la postura efectiva y entra suave con continuidad.
+3. 2D: `handProp` permite pedir o quitar las mancuernas, y la cifra de flato e4 ya no pisa el pelo.

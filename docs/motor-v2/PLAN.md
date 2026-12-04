@@ -452,3 +452,13 @@ Lectura de `tools/claude-studio/build.mjs → compose()` (líneas 259–388). To
   - [B] Exponer en el esquema una prop explícita de objeto de mano (`dumbbells`) para pedirlo en otras acciones.
   - [A] perder-grasa 3D: 8 frames de mano cortada en la última escena (previo a ctaClear).
   - [Usuario] ¿Tope de 30 s por defecto cuando el guion no declara `variante`? Reautorizar OAuth (`invalid_grant`).
+
+### Estado tras la iteración 65 (2026-12-04 05:35)
+- Hecho: `handProp` en el 2D; aire de mirada con `postureCycle` y `entryMix`; mano dentro del cuadro en la vuelta del bucle; cifra 3D hacia la caja real; acercamiento 2D adelantado cuando no hay hueco.
+- Siguientes:
+  - [B] Primeros planos de corazón 3D con rótulo de cifra de dos líneas (sentadilla e5, pump e3): acortar el rótulo, permitir que la franja tape el pelo como en 2D o cambiar el límite del órgano (62 % del alto). Hay que medir cuál de las tres opciones conviene.
+  - [A] Ajustar el modelo de coronilla 3D en carrera (modelo 542 px frente a 601 px reales en flato e2).
+  - [A] `keepGestures` con `lookAt` móvil fuera de `loopBack` (hoy no se analiza).
+  - [A] `Continuity.shotGait` con `postureCycle` y el track de `size` (casos raros).
+  - [C] Perfilar el coste de `spanOf` (ahora llama a `characterSpan` para todo personaje 3D) en un render real.
+  - [Usuario] ¿Tope de 30 s por defecto cuando el guion no declara `variante`? Reautorizar OAuth (`invalid_grant`).
