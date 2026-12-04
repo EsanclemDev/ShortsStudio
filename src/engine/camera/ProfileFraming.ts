@@ -35,13 +35,13 @@ export function profileLead(scene:Scene,time=0,fps=30,span?:ActorSpan):V|null{
  type P={startFrame?:number;facing?:number;size?:number;position?:V;appearance?:AppearanceInput;posture?:string;postureFrom?:string;postureCycle?:{from:string;to:string;period:number};locomotion?:LocomotionSpec};
  const at=(tracks:{property:string}[]|undefined,re:RegExp,fallback:V,t:number):V=>{const k=(tracks as Track[]|undefined)?.find(x=>re.test(x.property));return k?sampleTrack(k,t) as V:fallback;};
  const chars=scene.entities.filter(e=>e.type==='character'&&e.props?.visualStyle==='cartoon3d');
- const camTracks=cam.tracks?.filter(t=>t.property==='position'||t.property==='lookAt'),posTrack=/^(props\.)?position$/,facingTrack=/^(props\.)?facing$/;
+ const camTracks=cam.tracks?.filter(t=>t.property==='position'||t.property==='lookAt'),posTrack=/^(props\.)?position$/,facingTrack=/^(props\.)?facing$/,sizeTrack=/^(props\.)?size$/;
  // Instantaneous lead (scalar along the camera's right axis at t) and that axis.
  const facingAt=(e:typeof chars[number],t:number)=>{const k=(e.tracks??[]).find(x=>facingTrack.test(x.property));return k?sampleTrack(k,t-(e.start??0)):(e.props as P).facing??0;};
  // Rig clock inputs per actor, as EntityRenderer gives them: appear frame inside its continuous Sequence and the earlier shots.
  const spans=new Map(chars.map(e=>{const sp=span?.(e.id),fwd=(e.props as P).locomotion?.travel==='forward'&&sp;return [e,{appear:fwd?Math.max(0,toFrame(scene.start,fps)+toFrame(e.start??0,fps)-sp.start):0,before:fwd?sp.before:undefined,entry:sp?.entry}];}));
- // Root and size at t as the rig gets them: position track, then the soft-entry ease from the previous shot (span.entry).
- const placeAt=(e:typeof chars[number],t:number)=>{const p=e.props as P,lt=t-(e.start??0),k=(e.tracks as Track[]|undefined)?.find(x=>posTrack.test(x.property)),b={position:k?sampleTrack(k,lt) as V:p.position,size:p.size},m={...b,...spans.get(e)!.entry?.(lt,b)};return {position:m.position??[0,0,0] as V,size:m.size??4};};
+ // Root and size at t as the rig gets them (resolveProps): position and size tracks, then the soft-entry ease from the previous shot (span.entry).
+ const placeAt=(e:typeof chars[number],t:number)=>{const p=e.props as P,lt=t-(e.start??0),k=(e.tracks as Track[]|undefined)?.find(x=>posTrack.test(x.property)),z=(e.tracks as Track[]|undefined)?.find(x=>sizeTrack.test(x.property)),b={position:k?sampleTrack(k,lt) as V:p.position,size:z?sampleTrack(z,lt) as number:p.size},m={...b,...spans.get(e)!.entry?.(lt,b)};return {position:m.position??[0,0,0] as V,size:m.size??4};};
  // Root at t: placeAt plus the locomotion `travel:'forward'` displacement the rig applies (same characterClock, gaitTime and
  // locomotionState, along the facing, × size/3.4), only while the effective posture (postureCycle wins) is stand, as the rig.
  const rootAt=(e:typeof chars[number],t:number):V=>{const p=e.props as P,lt=t-(e.start??0),{position:r,size}=placeAt(e,t);
@@ -65,10 +65,10 @@ export function profileLead(scene:Scene,time=0,fps=30,span?:ActorSpan):V|null{
  const now=sample(time);if(!now)return null;
  let along=now.along;
  // Anything animated (facing, an actor's root, the camera): zero-lag Gaussian over the known tracks, inside the scene, so the truck eases over ~0.4 s.
- if(camTracks?.length||chars.some(e=>(e.tracks??[]).some(t=>facingTrack.test(t.property)||posTrack.test(t.property))||(e.props as P).locomotion?.travel==='forward'||spans.get(e)!.entry)){
-  // The window never crosses a 'step' keyframe (camera, facing or root): a hard cut cuts the looking room too (as sampleInertial).
+ if(camTracks?.length||chars.some(e=>(e.tracks??[]).some(t=>facingTrack.test(t.property)||posTrack.test(t.property)||sizeTrack.test(t.property))||(e.props as P).locomotion?.travel==='forward'||spans.get(e)!.entry)){
+  // The window never crosses a 'step' keyframe (camera, facing, root or size): a hard cut cuts the looking room too (as sampleInertial).
   let lo=0,hi=scene.end-scene.start,w=0;along=0;
-  for(const [tracks,t0] of [[camTracks,0],...chars.map(e=>[e.tracks?.filter(t=>facingTrack.test(t.property)||posTrack.test(t.property)),e.start??0])] as [{keyframes:{time:number;easing?:string}[]}[]|undefined,number][])
+  for(const [tracks,t0] of [[camTracks,0],...chars.map(e=>[e.tracks?.filter(t=>facingTrack.test(t.property)||posTrack.test(t.property)||sizeTrack.test(t.property)),e.start??0])] as [{keyframes:{time:number;easing?:string}[]}[]|undefined,number][])
    for(const tr of tracks??[])for(const k of tr.keyframes)if(k.easing==='step'){const c=k.time+t0;if(c<=time)lo=Math.max(lo,c);else hi=Math.min(hi,c-1e-6);}
   for(let i=-6;i<=6;i++){const s=i/3,g=Math.exp(-s*s/2);along+=g*(sample(Math.min(Math.max(time+s*FACING_SIGMA,lo),hi))?.along??0);w+=g;}
   along/=w;

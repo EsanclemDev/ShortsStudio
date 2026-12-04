@@ -4,6 +4,7 @@ import {cameraAt,continuousCamera,characterSpan,continuousEntities} from '../../
 import {resolveFrame} from '../../src/engine/director/timeline/TimelineEngine';
 import {cartoonRig,characterClock} from '../../src/engine/characters/CartoonCharacter3D';
 import {bodyLook,type AppearanceInput} from '../../src/engine/characters/Appearance';
+import {sampleTrack} from '../../src/engine/director/timeline/KeyframeEngine';
 /** Profile face closeups get looking room: the face (front of the head, where nose and mouth are) moves from the frame edge toward the centre. */
 type V=[number,number,number];
 const realistic={realism:'realistic' as const,age:'adult' as const},cartoon={realism:'cartoon' as const,age:'adult' as const};
@@ -117,5 +118,12 @@ const runner=scene(1.2,[0,2.45,1.45],[0,2.42,0],{props:{visualStyle:'cartoon3d',
  for(let i=1;i<75;i++){assert.ok(m[i]>=m[i-1]-1e-12&&cam[i]>=cam[i-1]-1e-12,'monotonic while the actor arrives');assert.ok(cam[i]-cam[i-1]<still/6,`camera step ${(cam[i]-cam[i-1]).toFixed(4)} u/frame`);}
  // Same place and size across the soft cut: no entry, camera identical to the scene's own.
  a.entities[0].props.position=[0,0,0];for(let i=0;i<75;i++)assert.equal(JSON.stringify(cameraAt(b,i/30,30,v)),JSON.stringify(cameraAt(b,i/30)));}
+// Size track (resolveProps applies it to the rig): the looking room follows the size the rig draws at t, not the static props.size.
+// Reference: a static scene with the track's size at t; the residual is only the ±2σ time smoothing. Before: 42–53 px off.
+{const pxPer=1/(Math.hypot(.03,1.45)*Math.tan(20*Math.PI/180)*9/16)*540;
+ for(const [name,kf] of [['grow 2.4→3.4',[{time:0,value:2.4},{time:2.5,value:3.4}]],['shrink 3.4→2.4',[{time:0,value:3.4},{time:2.5,value:2.4}]],['pulse 3.4→4.2→3.4',[{time:0,value:3.4},{time:1.25,value:4.2,easing:'easeInOut'},{time:2.5,value:3.4,easing:'easeInOut'}]]] as [string,any][]){
+  const tr={property:'size',keyframes:kf},s=scene(1.2,[0,2.45,1.45],[0,2.42,0],{tracks:[tr]});let max=0;
+  for(let i=0;i<75;i++){const t=i/30,ref=scene(1.2,[0,2.45,1.45],[0,2.42,0]);ref.entities[0].props.size=sampleTrack(tr as any,t);max=Math.max(max,Math.abs(lead(s,t)-lead(ref,t))*pxPer);}
+  console.log(`size track ${name}: max looking-room deviation ${max.toFixed(1)} px`);assert.ok(max<3,`${name}: lead must follow the rig's size (${max.toFixed(1)} px)`);}}
 const s0=scene(0,[0,2.45,1.45],[0,2.42,0]);assert.equal(profileCamera(s0),s0.camera);
 console.log('profile-framing-smoke OK');
