@@ -38,6 +38,7 @@ Cada `beat` lleva:
 - `posture?`: uno de `stand|squat|kneel|sit|hinge|lie`.
 - `muscles?`: grupos que se iluminan durante el beat (sólo 3D): `quadriceps|hamstrings|glutes|calves|tibialis|adductors|biceps|triceps|deltoids|forearms|pectorals|abdominals|lumbar`. Úsalo cuando el texto hable de músculo o de una zona (cintura → abdominals).
 - `swell?`: 0–0,6. Los `muscles` del beat además se hinchan (volumen ×(1+swell); sube en ≤1,5 s y se mantiene). Para pump, hinchazón, inflamación o «se llena de sangre».
+- `touch?` (sólo 3D): una de `head|face|neck|chest|stomach|hip|thigh|knee|shin|foot`; el personaje se lleva las manos ahí (bodyTouch; p. ej. `shin` para una rampa en el gemelo: se agacha y se agarra). No con posturas de estiramiento.
 - `reps?`: periodo en segundos (0,8–6) para hacer repeticiones de pie ↔ `posture` (p. ej. sentadillas).
 - `expression`: uno de `neutral|happy|surprised|worried|thinking`.
 - `figure?`: `{ value: "≤8 caracteres", unit?: "≤14", label?: "≤40", tone: good|bad|neutral, at: "palabra donde aparece" }`. En 2D vertical, si el acercamiento aún lleva el pelo a la franja de la caja, la cifra espera a que quede libre (0,4–1,2 s tras `at`); un rótulo de más de 30 caracteres ocupa dos líneas y abre el plano. Si `at` cae a < 1,5 s del final de un beat con órgano, la cifra puede quedarse encima del pelo (aviso `cifra scene-N`): adelanta la palabra.

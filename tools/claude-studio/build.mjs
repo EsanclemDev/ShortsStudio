@@ -284,6 +284,30 @@ const handPoints = e => [...new Set([e.props.action, ...e.tracks.flatMap(t => t.
   return a.upper.filter(p => !head.has(String(p)));
 });
 const handsTop = e => Math.max(...handPoints(e).map(p => p[1]));
+// Borde bajo (pre-LIFT, de pie) de los grupos de MuscleRig del tronco: el plano medio sin órgano puede dejarlos tras los subtítulos.
+// shortcut: alturas copiadas de MuscleRig.ts (abdominals 1,30 menos el vientre; lumbar 1,18; pectorals 1,86 − ancho); si cambia el rig, recalcular. Las piernas no caben en un plano medio: van a plano entero (legsLit).
+export const TORSO_MUSCLE_LOW = { abdominals: 1.22, lumbar: 1.12, pectorals: 1.6 };
+// Plano estático (shot) con músculos del tronco iluminados: retrocede s (≤ 2,5) y sube/baja k lo mínimo para que lo más bajo de esos músculos (lows)
+// quede sobre `low` (subtítulos) y lo alto (tops: coronilla) bajo `band`, en todas las poses. Si ya cabía, o no cabe ni a 2,5, devuelve la cámara igual.
+// Beat con músculos de pierna iluminados: el plano medio los corta (bajo el encuadre o tras los subtítulos) → plano entero con los pies, como al correr.
+export const LEG_MUSCLES = new Set(['quadriceps', 'hamstrings', 'glutes', 'calves', 'tibialis', 'adductors']);
+// Borde bajo (pre-LIFT, de pie) de la parte que debe leerse de cada grupo de pierna. shortcut: estimado de cadera 1,24 y rodilla ≈0,62 (piernas realistas ×1,45); recalibrar si cambia el rig.
+export const LEG_MUSCLE_LOW = { glutes: 0.95, adductors: 0.8, quadriceps: 0.75, hamstrings: 0.75, calves: 0.2, tibialis: 0.2 };
+export const legsLit = b => (b.muscles ?? []).some(m => LEG_MUSCLES.has(m));
+export function muscleFit(camera, lows, tops, band, low) {
+  const posesOf = c => c.tracks[0].keyframes.map(f => [f.value, c.lookAt]), poses = posesOf(camera);
+  const fit = ps => ({ down: Math.min(...ps.flatMap(q => lows.map(p => bandLift([q], [p], low, -Infinity)))), up: bandLift(ps, tops, band, -Infinity) });
+  if (fit(poses).down >= -1e-6) return camera;
+  for (let s = 0; s <= 2.5 + 1e-9; s += 0.05) {
+    if (fit(poses.map(q => [back(q, s), q[1]])).up > fit(poses.map(q => [back(q, s), q[1]])).down) continue;
+    const pos = v => back([v, camera.lookAt], s);
+    let c = { ...camera, position: pos(camera.position), tracks: camera.tracks.map(t => t.property !== 'position' ? t : { ...t, keyframes: t.keyframes.map(f => ({ ...f, value: pos(f.value) })) }) };
+    // bandLift linealiza (la cámara mira algo hacia abajo y subirla cambia la profundidad): se afina hasta que lows y tops caben
+    for (let n = 0; n < 6; n++) { const { down, up } = fit(posesOf(c)), k = Math.min(Math.max(0, up), down); if (Math.abs(k) < 1e-6) break; c = raise(c, k); }
+    return c;
+  }
+  return camera;
+}
 const shot = (from, to, lookAt, d) => {
   const kf = [{ time: 0, value: from }];
   if (d > 4.5) {
@@ -517,6 +541,7 @@ export function compose(script, words, audioBase) {
     const off = script.narrador === 'off', OFF = { talk: 'idle', explain: 'point' };
     const action = off ? (OFF[ACTION[b.action] ?? 'talk'] ?? ACTION[b.action]) : ACTION[b.action] ?? 'talk';
     const moving = ['climb', 'run', 'walk'].includes(action);
+    const wide = moving || (!flat && !b.organ && legsLit(b));   // plano entero: acción de piernas o músculos de pierna iluminados
     const sustained = moving || ['bicepsCurl', 'bicepsCurlFatigue'].includes(action);   // las repeticiones no se cortan a mitad de beat: si alterna con reposo, el gesto no se lee
     const act2d = a => ['reach', 'tickle', 'selfTickle', 'laugh', 'think', 'explain', 'point'].includes(a) ? (off ? 'idle' : 'talk') : a;   // en 2D la mano que señala se lee como otro gesto
     // de frente, la zancada va en profundidad y no se lee (medido: movimiento 1,8–3,1): tres cuartos (0,5 rad) hacia el lado libre del encuadre
@@ -531,8 +556,9 @@ export function compose(script, words, audioBase) {
       tracks: [{ property: 'action', keyframes: [{ time: 0, value: act2d(action) }, ...(d > 3 && !moving ? [{ time: d / 2, value: act2d(action) === 'idle' ? 'thumbsUp' : 'idle', easing: 'step' }] : [])] }],
     } : {
       id: 'presenter', type: 'character', start: 0,
-      props: { visualStyle: 'cartoon3d', action, ...(b.posture ? { posture: b.posture } : {}), ...(b.reps ? { postureCycle: { from: 'stand', to: b.posture ?? 'squat', period: b.reps } } : {}), ...beatMuscles(b, d), expression: EXPRESSION[b.expression] ?? 'neutral', facing, size: SIZE, position: [0, 0, 0],
-        appearance: { realism: 'realistic', age: 'adult', build: 'average', hairStyle: 'short', facialHair: 'none', legwear: 'pants', shirtColor: '#DC2626', outfitColor: '#DC2626' } },
+      props: { visualStyle: 'cartoon3d', action, ...(b.posture ? { posture: b.posture } : {}), ...(b.touch ? { bodyTouch: b.touch } : {}), ...(b.reps ? { postureCycle: { from: 'stand', to: b.posture ?? 'squat', period: b.reps } } : {}), ...beatMuscles(b, d), expression: EXPRESSION[b.expression] ?? 'neutral', facing, size: SIZE, position: [0, 0, 0],
+        // pantalón corto en todo el vídeo si algún beat ilumina músculos de pierna: con pantalón largo el gemelo o el cuádriceps no se ven
+        appearance: { realism: 'realistic', age: 'adult', build: 'average', hairStyle: 'short', facialHair: 'none', legwear: script.beats.some(legsLit) ? 'shorts' : 'pants', shirtColor: '#DC2626', outfitColor: '#DC2626' } },
       // alterna el gesto pedido con «talk» para que el personaje nunca quede estático (las acciones de desplazamiento ya se mueven: se mantienen)
       tracks: [{ property: 'action', keyframes: [{ time: 0, value: action }, ...(d > 3 && !sustained ? [{ time: d / 2, value: off ? (action === 'idle' ? 'point' : 'idle') : action === 'talk' ? 'explain' : 'talk', easing: 'step' }] : [])] }],
     };
@@ -565,6 +591,9 @@ export function compose(script, words, audioBase) {
     // 3D en marcha: también la coronilla del ciclo (gaitCrown), junto a la de pie: hookFit/bandLift toman el máximo, así que sólo alejan o suben (nunca acercan).
     // Medido (full shot de caminata e2/e6, ahogo e3): la de marcha entraba 11–15 px en la franja; flato e1 (hook, correr) ya cabía (+2 px).
     const hookOn = !long && !!script.hook && hookEnd > start, hookY = () => flat ? (b.figure || cta ? FACE_2D.hairTop : FACE_2D.top) : [[0, HEAD_TOP, 0], ...(moving ? gaitCrown(action, facing) : [])].map(p => [p[0], p[1] + (b.reps ? 0 : dy), p[2]]).concat(handPoints(presenter).map(p => [p[0], p[1] - LIFT + rise, p[2]]));
+    // músculos iluminados del beat (tabla de bordes bajos): sobre los subtítulos, con la coronilla bajo la franja de arriba (hook, cifra o CTA)
+    const fitLit = (cam, table) => { const lows = !flat && !long ? (b.muscles ?? []).filter(m => table[m] != null).map(m => [0, table[m] + dy, 0]) : []; return !lows.length ? cam : muscleFit(cam, lows, [[0, HEAD_TOP + (b.reps ? 0 : dy), 0]],
+      Math.max(0.12, hookOn ? hookBand(script.hook) : 0, ctaBand, b.figure ? figureBand(L, b.figure.label, b.figure.value, b.figure.unit) : 0), subTop(L, captionLines(words, start, end)) - 24 / L.size[1]); };
     const side = [0, 0.9, -0.9][i % 3] * (flat ? 0.3 : 1);   // el 2D es un plano: de lado se deforma   // alterna ángulo entre escenas para que no se repita el plano
     if (b.organ && b.posture && b.posture !== 'stand') {
       // shortcut: place() coloca órganos para el personaje de pie; en otras posturas flotarían. Mejorar anclando al torso del rig.
@@ -711,17 +740,20 @@ export function compose(script, words, audioBase) {
         if (wow) { wowC = center; wowT = pushStart(at, d); }
       }
       if (first) camera = closeStart(camera, d);   // casi frontal: el órgano va por delante del pecho y en ángulo se despega del cuello (paralaje). Pecho-cabeza: cara y órgano a la vez (personaje realista: más cerca, la cara es más pequeña)
-    } else if (moving) {
-      camera = action === 'climb' ? shot([side * 0.5, 1.7 + dy, 10.2], [side * 0.3, 1.65 + dy, 9.4], [0, (flat ? 2.15 : 1.25) + dy + top, 0], d)   // subir: cuerpo entero y peldaños bajo los pies
+    } else if (wide) {
+      camera = !moving ? fitLit(shot(...varyShot([[side, 1.75 + dy, 7.6], [side * 0.6, 1.7 + dy, 6.9], [0, 1.6 + dy + top, 0]], prevSig, flat, true), d), LEG_MUSCLE_LOW)   // músculos de pierna sin andar: lo iluminado sobre los subtítulos
+        : action === 'climb' ? shot([side * 0.5, 1.7 + dy, 10.2], [side * 0.3, 1.65 + dy, 9.4], [0, (flat ? 2.15 : 1.25) + dy + top, 0], d)   // subir: cuerpo entero y peldaños bajo los pies
         : shot(...varyShot([[side, 1.75 + dy, 7.6], [side * 0.6, 1.7 + dy, 6.9], [0, 1.6 + dy + top, 0]], prevSig && prevSig.map(q => ({ ...q, az: q.az + facing })), flat, true), d);   // plano general: la acción de piernas se ve entera, pies incluidos
     } else {
       camera = shot(...varyShot([[side, 2.55 + dy, 6.3], [side * 0.6, 2.5 + dy, 5.3], [0, (i === 0 ? 2.55 : 2.3) + dy + top, 0]], prevSig, flat), d);   // plano medio cintura-cabeza con acercamiento (sin repetir el del beat anterior)
+      // músculos del tronco iluminados (abdomen, lumbar, pecho): sobre los subtítulos, con la coronilla bajo la franja de arriba (hook, cifra o CTA)
+      camera = fitLit(camera, TORSO_MUSCLE_LOW);
     }
     if (first && !b.organ) camera.tracks[0].keyframes[1].easing = 'easeOut';   // G2: la cámara ya se desplaza en el primer frame (easeInOut arranca parado)
     if (hookOn && !b.organ) {   // sin órgano: las poses visibles con el hook (hasta la primera que llega a su final) quedan bajo su borde
       const orig = camera;
       const kf = camera.tracks[0].keyframes, n = kf.findIndex(f => f.time >= hookEnd - start), poses = kf.slice(0, n < 0 ? kf.length : n + 1).map(f => [f.value, camera.lookAt]);
-      if (moving) {   // plano entero: además los pies quedan sobre los subtítulos, así que la cámara retrocede en vez de sólo subir
+      if (wide) {   // plano entero: además los pies quedan sobre los subtítulos, así que la cámara retrocede en vez de sólo subir
         const { s, k } = hookFit(poses, hookY(), [[0, flat ? flatY(1050) : rise - LIFT, 0]], hookBand(script.hook), subTop(L));
         const pos = v => back([v, camera.lookAt], s);
         camera = raise({ ...camera, position: pos(camera.position), tracks: camera.tracks.map(t => t.property !== 'position' ? t : { ...t, keyframes: t.keyframes.map(f => ({ ...f, value: pos(f.value) })) }) }, k);
