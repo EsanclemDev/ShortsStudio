@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {entityProps} from '../../src/engine/director/schemas/EntitySchema';
+import {cartoonRig} from '../../src/engine/characters/CartoonCharacter3D';
 import {actingAt,boil,glide,holdCreep,impactKick,phaseOf,seedOf,smootherstep,backOut,type ActingKey} from '../../src/engine/animations/acting';
 
 const keys:ActingKey<'neutral'|'surprised'|'happy'>[]=[{at:0,emotion:'neutral'},{at:1,emotion:'surprised',take:1.5},{at:2.5,emotion:'happy'}];
@@ -36,4 +38,21 @@ assert.equal(impactKick(5,10),0);assert.equal(impactKick(17,10),0);assert.ok(Mat
 assert.ok(Math.abs(impactKick(15,10,3))<Math.abs(impactKick(10,10,3)));
 // Anti-twinning: fases distintas y estables.
 assert.equal(phaseOf('brazo-izq'),phaseOf('brazo-izq'));assert.notEqual(phaseOf('brazo-izq'),phaseOf('brazo-der'));
+
+// Esquema: expressionKeys sólo en cartoon3d, estrictas, crecientes y acotadas.
+const ok={visualStyle:'cartoon3d',expression:'neutral',expressionKeys:[{at:1,expression:'surprised',take:1.4},{at:2.5,expression:'happy'}]};
+assert.ok(entityProps.character.safeParse(ok).success);
+assert.ok(!entityProps.character.safeParse({expressionKeys:[{at:1,expression:'happy'}]}).success,'requiere cartoon3d');
+assert.ok(!entityProps.character.safeParse({visualStyle:'cartoon3d',expressionKeys:[{at:2,expression:'happy'},{at:1,expression:'neutral'}]}).success,'orden creciente');
+assert.ok(!entityProps.character.safeParse({visualStyle:'cartoon3d',expressionKeys:[{at:1,expression:'happy',foo:1}]}).success);
+assert.ok(!entityProps.character.safeParse({visualStyle:'cartoon3d',expressionKeys:[]}).success);
+
+// Rig: sin claves no hay actuación (comportamiento previo intacto); con claves la cara cambia actuada.
+const rigAt=(p:object,t:number)=>cartoonRig(entityProps.character.parse(p),{t,ts:t,sceneT:t});
+assert.equal(rigAt({visualStyle:'cartoon3d',expression:'neutral'},1).acting,undefined);
+assert.equal(rigAt(ok,.5).mood,'neutral');assert.equal(rigAt(ok,1.5).mood,'surprised');assert.equal(rigAt(ok,3.5).mood,'happy');
+let prevMood=rigAt(ok,0).mood;
+for(let f=1;f<4*fps;f++){const r=rigAt(ok,f/fps);if(r.mood!==prevMood)assert.ok((r.acting?.squint??0)>.4,`cambio sin entrecerrar en ${f}`);prevMood=r.mood;}
+// El sobresalto sigue mandando sobre la cara.
+assert.equal(rigAt({...ok,startleAt:.5},.55).mood,'surprised');
 console.log('acting-smoke OK');

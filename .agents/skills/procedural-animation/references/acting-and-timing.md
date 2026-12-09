@@ -31,6 +31,15 @@ Módulo: `src/engine/animations/acting.ts`, que son funciones puras de `t` o del
 | Exageración | Poses y tomas más grandes de lo natural. En un short, lo sutil no se lee |
 | Pensamiento visible | Nota → piensa → actúa, con los ojos moviéndose primero |
 
+## En el director (sin código)
+
+```json
+{"type":"character","props":{"visualStyle":"cartoon3d","expression":"neutral",
+  "expressionKeys":[{"at":1.0,"expression":"surprised","take":1.4},{"at":2.2,"expression":"happy"}]}}
+```
+
+Alinea cada `at` con la palabra clave de la narración (0–3 frames antes). Es mejor que cortar de escena para cambiar de cara.
+
 ## API
 
 ```ts

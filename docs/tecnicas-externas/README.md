@@ -27,9 +27,22 @@ Aquí no se ha copiado código ni texto de terceros. Lo que entra al motor está
 - `docs/tecnicas-externas/render-local-threejs-remotion.md`: guía de render local «2D en mundo 3D», fondos con Paper Shaders y bucle de jurado.
 - `docs/tecnicas-externas/blender-mcp.md`: notas de uso de Blender MCP en el PC de Enrique.
 
-## Pendiente (no hecho aquí)
+## Actuación conectada al personaje cartoon
 
-- Conectar `actingAt` a `CartoonCharacter3D` (hoy `expression` cambia de golpe). Cambia el aspecto de producciones existentes, así que necesita una medición visual comparable antes y después.
+`character` con `visualStyle:'cartoon3d'` acepta ahora `expressionKeys:[{at, expression, take?}]` (hasta 8 claves, `at` en segundos relativos a la escena y en orden creciente, `take` de 0 a 2). La cara cambia dentro del mismo plano con anticipación (los ojos se entrecierran y la cabeza se aplasta), el cambio de cara ocurre en el pico del entrecerrado, y después vienen la toma (estiramiento) y el asentamiento. Está en el catálogo del director (`engine-capabilities.cjs`), así que la IA puede pedirlo.
+
+Medición (render local, 30 fps, mismo personaje y misma cámara; región de la cara a media resolución):
+
+| | Antes: corte de escena | Después: `expressionKeys` |
+|---|---|---|
+| Frames en los que ocurre el cambio (> 25 % del salto máximo) | 1–4 | 9–11 |
+| Parte del cambio que cae en un solo frame | 22–32 % | 16–17 % |
+| Anticipación y toma visibles | No | Sí |
+| Idle (diferencia media entre frames) | 0,65 | 0,65 |
+
+Regresión: un personaje **sin** `expressionKeys` (con sobresalto) da frames idénticos píxel a píxel en `main` y en esta rama (90 frames, diferencia máxima 0).
+
+
 - Añadir a `render-audit.cjs` la detección de frames congelados y de *pops* (saltos de un frame), como el QA de claude-animated-shorts.
 
 ## Atribución

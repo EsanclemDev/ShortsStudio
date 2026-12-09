@@ -13,14 +13,16 @@ import {LEG_MUSCLE_GROUPS,MUSCLE_COLOR,muscleActivation,muscleFrames,muscleVisib
 import {RigMuscle3D} from '../anatomy/RigMuscle3D';
 import type {EffectRig} from './BodyEffects';
 import {ImpactWave3D,PainHighlight3D,XraySkeleton} from './BodyEffects3D';
+import {actingAt} from '../animations/acting';
 type Props=ReturnType<typeof entityProps.character.parse>;
+type Expression=NonNullable<Props['expression']>;
 const smooth=(x:number)=>{const e=Math.max(0,Math.min(1,x));return e*e*(3-2*e);};
 const clamp01=(x:number)=>Math.max(0,Math.min(1,x));
 /** Both leg segments share this radius, so a straight leg reads as one capsule and bending never changes thickness. */
 export const LIMB_R=.13;
 const SHIN_LEN=.40;
 const SEATED_POSTURES:readonly string[]=['sit','sitCrossLegs','kneel'];
-type RigInput=Pick<Props,'expression'|'action'|'gestureHand'|'handTarget'|'posture'|'postureFrom'|'postureDuration'|'bodyTouch'|'seat'|'muscles'|'lieHeight'|'startleAt'|'startleIntensity'|'locomotion'|'workout'|'appearance'>;
+type RigInput=Pick<Props,'expression'|'expressionKeys'|'action'|'gestureHand'|'handTarget'|'posture'|'postureFrom'|'postureDuration'|'bodyTouch'|'seat'|'muscles'|'lieHeight'|'startleAt'|'startleIntensity'|'locomotion'|'workout'|'appearance'>;
 export type CharacterClock={t:number,ts:number,sceneT:number};
 /** Character clocks: `t` acting time, `ts` posture time since entering the scene (scaled), `sceneT` scene seconds (unscaled). */
 export function characterClock(frame:number,fps:number,appear:number,{startFrame=0,animationSpeed=1,animationOffset=0}:{startFrame?:number,animationSpeed?:number,animationOffset?:number}):CharacterClock{
@@ -66,7 +68,10 @@ export function cartoonRig(p:RigInput,{t,ts,sceneT}:CharacterClock){
  const groundK=(posture==='stand'?smooth(settle):0)*(1-(crouching?plan!.crouch*touchK:0));
  const extraLean=plan?plan.lean*touchK:0;
  const look=bodyLook(p.appearance);
- const mood=startleK>.12?'surprised':p.expression??(action==='laugh'?'laugh':action==='surprised'?'surprised':['selfTickle','think'].includes(action)?'focused':['wave','talk','celebrate','dance','explain','thumbsUp'].includes(action)?'happy':'neutral');
+ const baseMood:Expression=p.expression??(action==='laugh'?'laugh':action==='surprised'?'surprised':['selfTickle','think'].includes(action)?'focused':['wave','talk','celebrate','dance','explain','thumbsUp'].includes(action)?'happy':'neutral');
+ // Acted expression changes (scene-relative): anticipation squint/squash, face swap at the squint peak, take and settle. Never a hard swap.
+ const acting=p.expressionKeys?.length?actingAt(sceneT,[{at:-1,emotion:baseMood},...p.expressionKeys.map(k=>({at:k.at,emotion:k.expression,take:k.take}))]):undefined;
+ const mood=startleK>.12?'surprised':acting?acting.emotion:baseMood;
  const headRoll=mood==='confused'?.14+Math.sin(t*1.6)*.03:action==='think'?.12:mood==='laugh'?Math.sin(t*8)*.035:Math.sin(t*2)*.025;
  const headRotation:V3=[(mood==='laugh'?-.09+Math.sin(t*8)*.035:action==='think'?.09:-extraLean*.5)+look.headForward,0,headRoll];
  const touch=bodyTouch?landmark(pose,bodyTouch,selSign,look.head,headRotation):undefined;
@@ -79,7 +84,7 @@ export function cartoonRig(p:RigInput,{t,ts,sceneT}:CharacterClock){
  const stretchFrom=transition&&postureFrom&&isStretch(postureFrom)?stretchHands(postureFrom as Posture,pose):undefined;
  const stretchToK=stretchTo?(transition?smooth((settle-.35)/.6):1)*(bodyTouch?0:1):0;
  const stretchFromK=stretchFrom?1-smooth(settle/.45):0;
- const laugh=(p.expression??(action==='laugh'?'laugh':'neutral'))==='laugh';
+ const laugh=(acting?acting.emotion:p.expression??(action==='laugh'?'laugh':'neutral'))==='laugh';
  const bounce=laugh?Math.sin(t*10)*.035:walk?Math.abs(w)*.06:Math.sin(t*2)*(.008+.010*groundK);
  const toUpper=(q:V3)=>localToUpper(q,upper);
  const seatK=postureWeight(x=>SEATED_POSTURES.includes(x),posture,postureFrom,settle);
@@ -109,7 +114,7 @@ export function cartoonRig(p:RigInput,{t,ts,sceneT}:CharacterClock){
  // Knee cap grows continuously with flexion (hip–ankle distance 0.79 → 0.75; a straight leg measures 0.80), invisible on a straight leg.
  const capOf=(legs:typeof pose.legs)=>legs.map(l=>clamp01((.79-Math.hypot(l.ankle[0]-l.hip[0],l.ankle[1]-l.hip[1],l.ankle[2]-l.hip[2]))/.04)) as [number,number];
  const kneeCap=capOf(pose.legs);
- const base={pose,upper:{...upper,twist:0},arms,bounce,extraLean,walk,w,selSign,stool,kneeCap,settle,startleK,breath,lying,touchK,groundK,seatK,squatK,stretchK,mood,look,headRotation,loco:undefined as LocomotionState|undefined,lift:undefined as LiftFrame|undefined};
+ const base={pose,upper:{...upper,twist:0},arms,bounce,extraLean,walk,w,selSign,stool,kneeCap,settle,startleK,breath,lying,touchK,groundK,seatK,squatK,stretchK,mood,acting,look,headRotation,loco:undefined as LocomotionState|undefined,lift:undefined as LiftFrame|undefined};
  // Barbell lift (workout.exercise): the rep cycle drives legs and trunk, both hands are IK-locked to the bar grip.
  if(p.workout?.exercise&&!p.locomotion){
   const lift=liftFrame(p.workout.exercise,t,p.workout),lu={offset:lift.pose.offset,lean:lift.pose.lean};
@@ -152,15 +157,17 @@ const Barbell:React.FC<{a:V3,b:V3,mat:(c:string,alpha?:number)=>React.ReactNode}
  </group>;
 };
 // No wall-clock animations: all geometry and acting depend on the exact render frame.
-export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,gestureHand='right',handTarget,posture='stand',postureFrom,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,locomotion,skeleton,impactWave,painHighlight,workout})=>{
+export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,expressionKeys,gestureHand='right',handTarget,posture='stand',postureFrom,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,locomotion,skeleton,impactWave,painHighlight,workout})=>{
  const frame=useCurrentFrame(),{fps}=useVideoConfig(),appear=useEntityAppearFrame();
  const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset});
  const {t,sceneT}=clock;
- const {pose,upper,arms,bounce,walk,w,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,look,headRotation}=cartoonRig({expression,action,gestureHand,handTarget,posture,postureFrom,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
+ const {pose,upper,arms,bounce,walk,w,selSign,stool,kneeCap,settle,startleK,breath,lying,loco,lift,stretchK,mood,acting,look,headRotation}=cartoonRig({expression,expressionKeys,action,gestureHand,handTarget,posture,postureFrom,postureDuration:durationProp,bodyTouch,seat,muscles,lieHeight,startleAt,startleIntensity,locomotion,workout,appearance},clock);
  const laugh=mood==='laugh',smile=mood==='happy'||laugh,wide=mood==='surprised',confused=mood==='confused';
  // Lying at rest before a startle the eyes stay closed (asleep); the startle opens them.
- const asleep=lying&&startleK<.05&&(startleAt===undefined||clock.sceneT<startleAt)&&!expression;
+ const asleep=lying&&startleK<.05&&(startleAt===undefined||clock.sceneT<startleAt)&&!expression&&!expressionKeys;
  const blink=asleep?.10:Math.max(.10,Math.min(1,Math.abs((t%3.1)-1.5)*14));
+ // Acting: the squint closes the eyes over the face swap; the take squashes/stretches the head keeping its volume.
+ const squint=acting?1-.8*acting.squint:1,blinkK=Math.min(blink,squint),take=acting?.takeScale??1;
  const skin=appearance?.skinColor??'#eab18b',shirt0=look.shirt,hair=look.hairColor,shorts=look.legs,shoe=appearance?.shoeColor??'#f4f3ec',legSkin=look.pants?shorts:skin,LR=LIMB_R*look.limb;const shirt=shirt0;
  const mat=(color:string,alpha=opacity)=><meshStandardMaterial key={alpha<1?"t":"o"} color={color} roughness={.48} transparent={alpha<1} opacity={alpha} depthWrite={alpha>=1}/>;
  // Stable per-part draw order: translucent skin parts are layered by declaration order, never by camera distance.
@@ -221,7 +228,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
     {ball(rel(leg.toe),[.20,.12,.29],shoe,skeletonOn?Math.min(opacity,.4):opacity)}
    </group>;})}
   <group position={[PIVOT[0]+upper.offset[0],PIVOT[1]+upper.offset[1],PIVOT[2]+upper.offset[2]]} rotation={[upper.lean,upper.twist,0]}><group position={[-PIVOT[0],-PIVOT[1],-PIVOT[2]]}>
-   <group position={[0,headCenterY(look.head),0]} rotation={headRotation} scale={look.head}>
+   <group position={[0,headCenterY(look.head),0]} rotation={headRotation} scale={take===1?look.head:[look.head/Math.sqrt(take),look.head*take,look.head/Math.sqrt(take)]}>
     {ballH([0,0,0],[.57,.63,.49],skin)}
     {/* Hair cap recedes up and back with age (entradas); a thin fringe ring keeps the silhouette. */}
     {ballH([0,.31+look.recession*.10,-.07-look.recession*.13],[.575,.34-look.recession*.06,.49-look.recession*.04],hair)}
@@ -232,8 +239,8 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
     {look.lines>0&&[-1,1].map(sign=><mesh key={'l'+sign} position={[sign*.36,.03,.33]} rotation={[0,sign*.7,sign*.3]}><boxGeometry args={[.07,.012,.01]}/>{mat('#b47a62',opacity*look.lines)}</mesh>)}
     {[-1,1].map(sign=><group key={sign}>
      {ballH([sign*.57,-.03,0],[.11,.15,.1],skin)}
-     {ballH([sign*.19,.06,.43],[.115,(laugh?.06:wide?.16:.13)*blink,.06],'#ffffff')}
-     {ballH([sign*.19,.06,.487],[.052,(laugh?.028:.079)*blink,.022],'#202938')}
+     {ballH([sign*.19,.06,.43],[.115,(laugh?.06:wide?.16:.13)*blinkK,.06],'#ffffff')}
+     {ballH([sign*.19,.06,.487],[.052,(laugh?.028:.079)*blinkK,.022],'#202938')}
      <group position={[sign*.19,.255+(confused&&sign>0?.05:0),.42]} rotation={[0,0,browTilt(sign)]}>{ballH([0,0,0],[.13,.027,.03],hair)}</group>
      {smile&&ballH([sign*.34,-.13,.39],[.07,.04,.027],'#d88b7a')}
     </group>)}
