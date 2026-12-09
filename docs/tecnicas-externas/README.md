@@ -17,6 +17,7 @@ Aquí no se ha copiado código ni texto de terceros. Lo que entra al motor está
 | [ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp) | GPL-3.0 desde 2.4.0 (MIT hasta 2.3.4) | **Sí, fuera del motor** | Claude controla Blender en el PC. Útil para decorados de Los Obsoletos. Tiene telemetría (desactivarla) y generadores de pago (Meshy, Hyper3D, Tripo…), que no se usan sin autorización. → [blender-mcp.md](blender-mcp.md) |
 | Poly Haven (vía Blender MCP) | CC0 | Sólo en Blender local | HDRI, texturas y modelos CC0. Valen para escenas locales de Los Obsoletos. **Nunca** en `assets/` ni en el motor de ShortsStudio (regla 1: nada de assets externos). |
 | [kevinbadi/blender-skills](https://github.com/kevinbadi/blender-skills) («Blender Skills») | Sin licencia | Descartado | Depende de la API de pago de Meshy y no tiene licencia. Las recetas de cámara (turntable, crane, slow zoom) ya están en la skill `cinematography`. |
+| [vincentsch/explainroo](https://github.com/vincentsch/explainroo) | MIT | **Sí, como técnica** | Vídeos explicativos con voz local (Kokoro), tiempos por palabra (Whisper) y render en Chrome. Se toma el contrato de tiempos por palabra: `tools/audio/alignment-to-lipsync.ts` acepta tanto sus palabras con tiempo como la alineación de ElevenLabs. Es una alternativa gratis a ElevenLabs para pruebas, pero Kokoro no tiene voz en español de España con la calidad de la serie. |
 | [lemomo-ai/lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar) | Código MIT, docs y prompts **CC BY-NC 4.0** | Descartado | Lo valioso (las guías de 66 estilos) es no comercial, y el canal se monetiza. Incluye a Clawd. |
 | [LPengYang/MotionClone](https://github.com/LPengYang/MotionClone) (= Bujiazi/MotionClone) | Sin licencia | Descartado | Transferencia de movimiento por difusión (AnimateDiff). Necesita una GPU grande, no tiene licencia y no encaja con el render procedural determinista. |
 
@@ -26,6 +27,8 @@ Aquí no se ha copiado código ni texto de terceros. Lo que entra al motor está
 - `.agents/skills/procedural-animation/references/acting-and-timing.md`: reglas de actuación y *timing* y cómo usar el módulo.
 - `docs/tecnicas-externas/render-local-threejs-remotion.md`: guía de render local «2D en mundo 3D», fondos con Paper Shaders y bucle de jurado.
 - `docs/tecnicas-externas/blender-mcp.md`: notas de uso de Blender MCP en el PC de Enrique.
+- `src/engine/audio/Visemes.ts` + `tools/audio/alignment-to-lipsync.ts`: visemas por fotograma (1 cerrada, 2 E/I, 3 media, 4 A, 5 O/U) a partir de tiempos por carácter (ElevenLabs) o por palabra (Whisper / explainroo). Es un port de `visemas.py` del motor V6 de Los Obsoletos: en 3 líneas reales (L5, L6 y L16) da la misma secuencia fotograma a fotograma. La salida encaja en el `lipsync.json` del motor (`mouthOpen`) o, con `--visemes`, en las bocas 1–5 de Codex.
+- `src/engine/effects/Parallax.ts` + `ParallaxLayers.tsx`: parallax por capas para composición 2D en Remotion (cielo 0,03 · suelo 1 · primer plano 1,6, del reel de asynkimo), con cámara por claves *smootherstep* y cálculo del margen que necesita cada capa para no enseñar bordes. Smoke: `tools/ai/parallax-visemes-smoke.ts`.
 
 ## Actuación conectada al personaje cartoon
 
