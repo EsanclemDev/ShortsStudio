@@ -291,6 +291,21 @@ export const PREROLL = 1.5;
 // beat.jolt (periodo 0,6–3 s): saltito vertical brusco y repetido del personaje desde el fotograma 0 (hipo, sobresalto, escalofrío). Sube 0,08 en 2 frames y baja en 5 (más alto, el pelo entra en la caja del gancho).
 // ruta de un efecto dentro de public/audio/sfx: sin subir de carpeta ni rutas absolutas
 export const sfxPath = p => { if (!/^[\w-]+(\/[\w-]+)*\.(wav|mp3|ogg)$/.test(p)) throw Error('sfx no válido: ' + p); return p; };
+// Sonido automático sacado de la escena compuesta: whoosh en cada cambio de beat (alterna dos para no repetir), pop al salir un emote, tic al salir una cifra.
+export function autoSfx(scenes, fps) {
+  const at = t => Math.max(0, Math.round(t * fps));
+  return scenes.flatMap((sc, i) => [
+    ...(i ? [{ src: i % 2 ? 'audio/sfx/whoosh.wav' : 'audio/sfx/cc0/01_whoosh_swing.wav', volume: 0.3, startFrame: at(sc.start) - 2 }] : []),
+    ...sc.entities.filter(e => e.type === 'character' && e.props.emote).map(e => ({ src: 'audio/sfx/pop.wav', volume: 0.35, startFrame: at(sc.start + (e.start ?? 0) + (e.props.emoteAt ?? 0)) })),
+    ...sc.entities.filter(e => e.type === 'figureCallout').map(e => ({ src: 'audio/sfx/click.wav', volume: 0.4, startFrame: at(sc.start + (e.start ?? 0)) })),
+  ]);
+}
+// Escenario ilustrado (2D): beat.place o script.place = nombre de public/images/escenarios/<nombre>.jpg (generado con IA, ver GUIONES.md)
+export const placePath = name => {
+  const p = 'images/escenarios/' + name + '.jpg';
+  if (!/^[\w-]+$/.test(name) || !fs.existsSync(path.join(ROOT, 'public', p))) throw Error('escenario no encontrado: ' + name);
+  return p;
+};
 export function joltKeys(p, period, d, h = 0.08) {
   const per = Math.min(3, Math.max(0.6, period)), k = [{ time: 0, value: p }], up = [p[0], p[1] + h, p[2]];
   for (let t = 0; t + 0.25 <= d; t += per) k.push(...(t > 0 ? [{ time: T(t), value: p, easing: 'linear' }] : []), { time: T(t + 0.07), value: up, easing: 'easeOut' }, { time: T(t + 0.24), value: p, easing: 'easeIn' });
@@ -574,10 +589,10 @@ export function compose(script, words, audioBase) {
     };
     const entities = [presenter];
     if (b.jolt && !moving && presenter.props.position) presenter.tracks.push({ property: 'position', keyframes: joltKeys(presenter.props.position, b.jolt, d) });   // respingo repetido (hipo, sobresalto) visible sin audio
-    // beat.emote (2D): símbolo de cómic sobre la cabeza (! ? sudor enfado…) desde beat.emoteAt s, para leer la emoción sin audio (Emote.tsx)
-    if (flat && b.emote) Object.assign(presenter.props, { emote: b.emote, ...(b.emoteAt ? { emoteAt: b.emoteAt } : {}) });
+    // beat.emote (2D y 3D): símbolo de cómic sobre la cabeza (! ? sudor enfado…) desde beat.emoteAt s, para leer la emoción sin audio (Emote.tsx)
+    if (b.emote) Object.assign(presenter.props, { emote: b.emote, ...((b.emoteAt ?? (i ? 0.35 : 0)) ? { emoteAt: b.emoteAt ?? 0.35 } : {}), ...(!flat && b.figure ? { emoteSide: true } : {}) });   // 3D: la caja de la cifra (encima del lienzo) taparía el emote sobre la cabeza   // tras el barrido de entrada: primero whoosh, luego pop
     // beat.joltText («¡HIC!»): onomatopeya de cómic en cada respingo, en el hueco entre la caja del gancho y el órgano, para que el gancho se lea sin audio
-    if (b.jolt && b.joltText && !moving) joltKeys([0, 0, 0], b.jolt, d).filter(k => k.value[1] > 0).forEach((k, n) => entities.push({ id: 'sfx' + n, type: 'sfxText', start: T(Math.max(0, k.time - 0.07)), end: T(Math.min(d, k.time + 0.4)), props: { text: b.joltText, angle: n % 2 ? 10 : -12, durationInFrames: Math.round(0.47 * FPS) }, layout: { top: Math.round(L.size[1] * 0.305), left: Math.round(L.size[0] * 0.48), width: Math.round(L.size[0] * 0.5) } }));
+    if (b.jolt && b.joltText && !moving) joltKeys([0, 0, 0], b.jolt, d).filter(k => k.value[1] > 0).forEach((k, n) => entities.push({ id: 'sfx' + n, type: 'sfxText', start: T(Math.max(0, k.time - 0.07)), end: T(Math.min(d, k.time + 0.4)), props: { text: b.joltText, angle: n % 2 ? 10 : -12, durationInFrames: Math.round(0.47 * FPS) }, layout: { top: Math.round(L.size[1] * 0.305), left: Math.round(L.size[0] * (flat ? 0.48 : 0.56)), width: Math.round(L.size[0] * (flat ? 0.5 : 0.42)) } }));   // en 3D la cabeza queda más alta: más a la derecha para no tapar la cara
     let ctaBand = 0;
     if (cta) {   // G4: termina señalando a cámara (también en 2D: aquí point no pasa por act2d) con el texto para compartir en la franja alta, bajo la cifra si la hay
       const ctaAt = T(Math.max(0, d - 2.5)), kf = presenter.tracks[0].keyframes.filter(f => f.time < ctaAt);
@@ -796,7 +811,7 @@ export function compose(script, words, audioBase) {
       e.tracks = [{ property: 'position', keyframes: wowPulse(still(p), peak, b) }, { property: 'scale', keyframes: wowPulse(still(s), s * WOW, b) }, ...(e.tracks ?? []).filter(t => t.property === 'opacity')];
     }
     const scene = { id: 'scene-' + (i + 1), start: Math.round(start * 1000) / 1000, end: Math.round(end * 1000) / 1000, presentation: 'clean', look: 'cinematic',
-      accent: ACCENT[i % ACCENT.length], environment: 'studio', camera, ...(script.parallax ? { parallax: true } : {}),   // capas de profundidad (ParallaxLayers)
+      accent: ACCENT[i % ACCENT.length], environment: 'studio', camera, ...(script.parallax ? { parallax: true } : {}), ...((b.backdrop ?? script.backdrop) ? { backdrop: b.backdrop ?? script.backdrop } : {}), ...((b.place ?? script.place) ? { backdropImage: placePath(b.place ?? script.place) } : {}),   // capas de profundidad (ParallaxLayers)
       transition: { type: 'cut', durationInFrames: 1 }, entities };
     if (figHead) figHeads.set(scene, figHead);
     keepGestures(scene, long ? 16 / 9 : 9 / 16);   // la mano que señala o saluda nunca queda cortada: aleja la cámara lo mínimo
@@ -817,6 +832,7 @@ export function compose(script, words, audioBase) {
     const [band, , face] = figHeads.get(sc); if (!flat && figureSpan(sc, band, face).fits) figHeads.set(sc, [band, face]);
     return sc;
   });
+  for (const sc of scenes.slice(1)) sc.transition = { type: 'whip', durationInFrames: 5 };   // barrido rápido al entrar cada beat (TransitionEngine), con su whoosh en autoSfx
   const loop = !long && script.loop !== false && scenes.length > 1;
   if (loop) loopBack(scenes[0], scenes.at(-1));   // G3 (sólo vertical; loop:false lo quita)
   if (ctaHead) ctaClear(scenes.at(-1), ctaHead.band, ctaHead.pts);   // G4: tras el último retoque de cámara (bucle incluido)
@@ -825,7 +841,7 @@ export function compose(script, words, audioBase) {
   const video = {
     schemaVersion: 1, id: 'claude-' + script.slug, title: script.title, fps: FPS, width: long ? 1920 : 1080, height: long ? 1080 : 1920, duration,
     audio: { voice: { src: audioBase + '/voice.mp3', volume: 1, startFrame: 0 }, music: { src: 'audio/music/curiosity.wav', volume: 0.08, startFrame: 0, loop: true },
-      effects: [{ src: 'audio/sfx/whoosh.wav', volume: 0.35, startFrame: Math.round(scenes[1]?.start * FPS || 0) },
+      effects: [...autoSfx(scenes, FPS),
         ...script.beats.filter(b => b.sfx).map(b => { const w = words.find(x => tokens(x.text)[0] === tokens(b.sfx.word)[0]); return w && { src: 'audio/sfx/' + b.sfx.src, volume: 0.5, startFrame: Math.round(w.startMs / 1000 * FPS) }; }).filter(Boolean),
         // beat.joltSfx (p. ej. 'cc0/03_slap_hit.wav'): el sonido suena en el pico de cada respingo (escena = beat, como en el resto de compose)
         ...script.beats.flatMap((b, i) => b.jolt && b.joltSfx && scenes[i] ? joltKeys([0, 0, 0], b.jolt, scenes[i].end - scenes[i].start).filter(k => k.value[1] > 0).map(k => ({ src: 'audio/sfx/' + sfxPath(b.joltSfx), volume: 0.4, startFrame: Math.round((scenes[i].start + k.time - 0.07) * FPS) })) : [])] },

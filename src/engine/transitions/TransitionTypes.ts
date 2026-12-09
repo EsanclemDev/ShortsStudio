@@ -5,7 +5,8 @@ export type TransitionType =
   | "flash"
   | "zoom"
   | "slide"
-  | "wipe";
+  | "wipe"
+  | "whip";
 
 export type TransitionConfig = {
   type: TransitionType;

@@ -1,3 +1,4 @@
+import {EmoteSprite} from './EmoteSprite';
 import {LAYER,partLayer} from './RenderLayers';
 import React from 'react';
 import {useCurrentFrame,useVideoConfig} from 'remotion';
@@ -406,7 +407,7 @@ export const groundShift=(sideX:number,size:number,yaw:number):[number,number]=>
 /** Half width of the realistic procedural bed (base box 1.38 wide). */
 export const BED_HALF_WIDTH=.69;
 // No wall-clock animations: all geometry and acting depend on the exact render frame.
-export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,preroll,drinkContainer='waterBottle',facing=0,expression,expressionFrom,expressionBlend,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,restPhase,locomotion,skeleton,impactWave,painHighlight,workout})=>{
+export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,preroll,drinkContainer='waterBottle',facing=0,expression,expressionFrom,expressionBlend,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,restPhase,locomotion,skeleton,impactWave,painHighlight,workout,emote,emoteAt=0,emoteSide})=>{
  const neckSkin=React.useRef<{rest:BufferGeometry;g:BufferGeometry}>(undefined);React.useEffect(()=>()=>neckSkin.current?.g.dispose(),[]);
  const frame=useCurrentFrame(),{fps,durationInFrames}=useVideoConfig(),appear=useEntityAppearFrame(),sceneFrames=useSceneShotFrames(),beforeFrames=useSceneShotBefore();
  const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset,preroll},sceneFrames??durationInFrames-appear,beforeFrames);
@@ -513,7 +514,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
   <group position={[PIVOT[0]+upper.offset[0],PIVOT[1]+upper.offset[1],PIVOT[2]+upper.offset[2]]} rotation={[upper.lean,upper.twist,0]}><group position={[-PIVOT[0],-PIVOT[1],-PIVOT[2]]}>
    {/* Realistic: the smaller head sits on a visible neck instead of resting on the trunk. */}
    {look.neck>0&&(look.realistic?neck([0,2.10+look.neck,NECK.topZ],headPos,headRot,skin,skinAlpha('torso')):limb([0,2.06,-.02],[0,2.10+look.neck,-.02],.1,skin,skinAlpha('torso')))}
-   <group position={headPos} rotation={headRot} scale={look.head}>
+   <group position={headPos} rotation={headRot} scale={look.head}>{emote&&<EmoteSprite kind={emote} age={(frame-appear)/fps-emoteAt} headRadius={1} side={emoteSide}/>}
     {look.realistic?<mesh geometry={realisticHeadGeometry()} renderOrder={ro(headAlpha)}>{mat(skin,headAlpha)}</mesh>:ballH([0,0,0],[.57,.63,.49],skin)}
     {/* Hair cap recedes up and back with age (entradas); a thin fringe ring keeps the silhouette. */}
     {look.realistic

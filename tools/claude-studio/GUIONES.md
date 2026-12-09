@@ -104,6 +104,9 @@ Cada `beat` lleva:
 - `sfx?`: `{ word, src: whoosh|pop|impact|heartbeat|water|success|warning|click .wav }`. También `cc0/01_whoosh_swing … cc0/11_zap_short.wav` (CC0, ver `public/audio/sfx/cc0/LICENSES.txt`; revisar de oído).
 - `jolt?`: periodo en segundos (0,6–3) de un respingo vertical brusco del personaje desde el fotograma 0 (hipo, sobresalto). En 2D cuenta como acción visible del gancho.
 - `joltText?`: onomatopeya de cómic (≤ 12 caracteres, p. ej. «¡HIC!») que salta en cada respingo, entre la caja del gancho y el órgano. Sólo con `jolt`.
+- Automático (no se escribe en el guion): cada beat a partir del segundo entra con un barrido rápido (`whip`, 5 fotogramas) y un whoosh; cada emote suena con un pop (sale a los 0,35 s del beat si no hay `emoteAt`) y cada cifra con un tic.
+- `place?` (2D; guion o beat, el del beat manda): escenario ilustrado detrás del personaje, `public/images/escenarios/<place>.jpg` (p. ej. `cocina`). El personaje pisa el suelo dibujado. Para crear uno nuevo (gasta cuota de Codex; con autorización): `node tools/claude-studio/escenario.mjs <nombre> "<qué se ve>"`. Con `place` no se dibuja el `backdrop` de shader.
+- `backdrop?` (guion o beat; el del beat manda): fondo de shader animado detrás de la escena: `neuro` (red de neuronas: cerebro, nervios), `blobs` (gotas que se funden: células, sangre, grasa), `mesh` (degradado vivo, fondo general). Colores del acento de la escena.
 - `emote?` (2D): símbolo de cómic sobre la cabeza para leer la emoción sin audio: `exclaim` (!), `question` (?), `sweat` (gotas: nervios, calor), `anger` (marca de enfado), `spark` (destello: dato bueno), `bulb` (idea), `zzz` (sueño), `dots` (pensando), `hearts`, `stars` (mareo). `emoteAt?`: segundos desde el inicio del beat (por defecto 0). Uno por beat; no lo pongas en el beat del gancho si ya lleva `joltText`.
 - `joltSfx?`: sonido de `public/audio/sfx` en el pico de cada respingo (p. ej. `cc0/03_slap_hit.wav`). Sólo con `jolt`.
 

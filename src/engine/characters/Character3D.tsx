@@ -1,3 +1,4 @@
+import { useEntityAppearFrame } from "../director/timeline/EntityClock";
 import type { WorkoutConfig } from "../animations/workout";
 import React, {
   useMemo,
@@ -149,6 +150,7 @@ export const Character3D: React.FC<Character3DProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const appearFrame = useEntityAppearFrame();   // el emote cuenta desde la entrada en ESTA escena, también si el personaje continúa de la anterior
   const { camera, invalidate, advance } = useThree();
 
   const groupRef = useRef<THREE.Group>(null);
@@ -210,7 +212,7 @@ export const Character3D: React.FC<Character3DProps> = ({
             drinkContainer={drinkContainer}
             appearance={appearance}
             emote={emote}
-            emoteAge={time - emoteAt}
+            emoteAge={(frame - appearFrame) / fps - emoteAt}
             {...(expression ? { expression: FACE_2D[expression], expressionFrom: expressionFrom && FACE_2D[expressionFrom], expressionBlend } : {})}
             mouthOpen={mouthOpen ?? (expression && FACE_2D[expression] === "happy" ? 1 : characterProps.mouthOpen)}
           />

@@ -1,3 +1,4 @@
+import {BACKDROPS,backdropColors} from '../../src/engine/environments/ShaderBackdrop';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {Emote,EMOTES,emotePop} from '../../src/engine/characters/Emote';
@@ -43,4 +44,18 @@ assert.throws(()=>entityProps.sfxText.parse({text:'demasiado largo aquí'}));
   assert.equal(entityProps.character.parse({visualStyle:'cartoon2d',emote:'sweat',emoteAt:1}).emote,'sweat');
   assert.throws(()=>entityProps.character.parse({emote:'banana'}));
   console.log('emote-smoke OK');
+}
+// backdrop: el esquema acepta los fondos de shader y rechaza los desconocidos; colores válidos
+{
+  assert.deepEqual([...BACKDROPS],['neuro','blobs','mesh']);
+  assert.equal(SceneSchema.shape.backdrop.parse('neuro'),'neuro');
+  assert.throws(()=>SceneSchema.shape.backdrop.parse('lava'));
+  for(const c of backdropColors('#123456','#ff8800'))assert.ok([c.r,c.g,c.b].every(v=>v>=0&&v<=1));
+  console.log('backdrop-smoke OK');
+}
+// escenario ilustrado: sólo rutas dentro de images/escenarios
+{
+  assert.equal(SceneSchema.shape.backdropImage.parse('images/escenarios/cocina.jpg'),'images/escenarios/cocina.jpg');
+  for(const bad of ['../secreto.jpg','images/escenarios/../../x.jpg','https://x.com/a.jpg','images/escenarios/a.gif'])assert.throws(()=>SceneSchema.shape.backdropImage.parse(bad),bad);
+  console.log('escenario-smoke OK');
 }

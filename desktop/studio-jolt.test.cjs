@@ -17,6 +17,15 @@ test('joltText y joltSfx: una onomatopeya y un sonido por respingo, sólo con jo
   assert.equal(v.audio.effects.filter(e => e.src === 'audio/sfx/' + s.beats[0].joltSfx).length, n);
   const off = compose({ ...s, beats: s.beats.map((b, i) => i ? b : { ...b, jolt: undefined }) }, words, 'x');
   assert.equal(off.scenes[0].entities.filter(e => e.type === 'sfxText').length, 0);
-  assert.equal(off.audio.effects.filter(e => e.src.includes('cc0/')).length, 0);
+  assert.equal(off.audio.effects.filter(e => e.src === 'audio/sfx/' + s.beats[0].joltSfx).length, 0);   // el whoosh cc0 de autoSfx sí puede estar
   assert.throws(() => sfxPath('../secreto.wav'));
+});
+
+test('autoSfx: whoosh en cada cambio de beat, pop al salir el emote, tic con la cifra', async () => {
+  const { autoSfx } = await import('../tools/claude-studio/build.mjs');
+  const fx = autoSfx([
+    { start: 0, entities: [{ type: 'character', props: { emote: 'spark' } }] },
+    { start: 2, entities: [{ type: 'character', props: { emote: 'sweat', emoteAt: 0.35 } }, { type: 'figureCallout', start: 0.5, props: {} }] },
+  ], 30);
+  assert.deepEqual(fx.map(e => [e.src.split('/').pop(), e.startFrame]), [['pop.wav', 0], ['whoosh.wav', 58], ['pop.wav', 71], ['click.wav', 75]]);
 });

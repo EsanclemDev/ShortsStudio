@@ -86,7 +86,8 @@
    "organ": "stomach",
    "action": "drink",
    "expression": "surprised",
-   "emote": "sweat"
+   "emote": "sweat",
+   "place": "cocina"
   },
   {
    "text": "Tu diafragma da un tirón, hasta 60 veces por minuto.",
@@ -103,7 +104,8 @@
     "tone": "neutral",
     "at": "60"
    },
-   "emote": "anger"
+   "emote": "anger",
+   "backdrop": "blobs"
   },
   {
    "text": "35 milisegundos después se cierran tus cuerdas vocales: ¡hic!",
@@ -117,7 +119,8 @@
     "tone": "neutral",
     "at": "35"
    },
-   "emote": "exclaim"
+   "emote": "exclaim",
+   "backdrop": "neuro"
   },
   {
    "text": "Los recién nacidos pasan hasta un 2,5 % del día con hipo.",
@@ -164,5 +167,6 @@
   }
  ],
  "bodyStyle": "stick",
- "parallax": true
+ "parallax": true,
+ "backdrop": "mesh"
 }

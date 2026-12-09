@@ -1,3 +1,6 @@
+import {preloadEmoteSprites} from '../characters/EmoteSprite';
+import type {EmoteKind} from '../characters/Emote';
+import {preloadBackdropImages} from '../environments/BackdropImage';
 import React,{useMemo,useEffect,useState} from 'react';
 import {AbsoluteFill,useCurrentFrame,useDelayRender} from 'remotion';
 import {validateVideo} from './VideoValidator';
@@ -19,7 +22,7 @@ const LoadedVideo:React.FC<{config:ReturnType<typeof validateVideo>}>=({config})
  const [assets,setAssets]=useState<Assets|null>(null);
  const [handle]=useState(()=>delayRender('Loading director multimedia'));
  useEffect(()=>{let active=true;
- Promise.all([config.subtitles?loadJson(config.subtitles.src,CaptionsSchema):undefined,config.lipsync?loadJson(config.lipsync,LipSyncSchema):undefined]).then(([words,lip])=>{if(active)setAssets({words,lip});}).catch(error=>{if(active)cancelRender(error);});
+ Promise.all([config.subtitles?loadJson(config.subtitles.src,CaptionsSchema):undefined,config.lipsync?loadJson(config.lipsync,LipSyncSchema):undefined,preloadBackdropImages(config.scenes.flatMap(s=>s.backdropImage?[s.backdropImage]:[])),preloadEmoteSprites(config.scenes.flatMap(s=>s.entities.flatMap(e=>e.type==='character'&&e.props&&'emote' in e.props&&e.props.emote?[e.props.emote as EmoteKind]:[])))]).then(([words,lip])=>{if(active)setAssets({words,lip});}).catch(error=>{if(active)cancelRender(error);});
  return ()=>{active=false;continueRender(handle);};
  },[config,handle,continueRender,cancelRender]);
  useEffect(()=>{if(assets)continueRender(handle);},[assets,handle,continueRender]);

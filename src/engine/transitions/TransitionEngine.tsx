@@ -94,6 +94,14 @@ export const TransitionEngine: React.FC<
         `inset(0 ${(1 - eased) * 100}% 0 0)`;
       break;
 
+    case "whip": {
+      // barrido de cámara: entra desplazada y desenfocada y frena (ease-out); la escala tapa el borde que deja el desplazamiento
+      const k = Math.pow(1 - progress, 3);
+      style.transform = `translateX(${k * 7}%) scale(${1 + k * 0.15})`;
+      style.filter = `blur(${(k * 10).toFixed(2)}px)`;
+      break;
+    }
+
     case "none":
     default:
       break;
