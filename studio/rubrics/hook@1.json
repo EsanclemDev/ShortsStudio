@@ -1,0 +1,15 @@
+{
+ "id": "hook", "version": 1,
+ "desc": "Hook V4.1: validador editorial independiente de curiosidad visual y retención. Juicio editorial, no predicción de viralidad. Cada criterio se puntúa 0–100; null = no evaluado.",
+ "criteria": [
+  { "key": "visualHook", "weight": 30, "min": 85, "desc": "Gancho visual sin sonido: acción, contraste o anomalía comprensible sin audio ni subtítulos desde el primer fotograma; acción en el primer segundo" },
+  { "key": "protagonist", "weight": 20, "min": 80, "desc": "Protagonista reconocible con objetivo, expectativa, emoción o riesgo, actuando o reaccionando" },
+  { "key": "curiosity", "weight": 25, "min": 80, "desc": "Pregunta concreta antes de 3–5 s y pistas que cambian lo que entiende el espectador" },
+  { "key": "reveal", "weight": 15, "min": 85, "desc": "Revelación clara al final, sin anticiparla ni alargar con relleno; sin contradicciones" },
+  { "key": "aesthetics", "weight": 10, "min": 75, "desc": "Calidad visual: pantalla completa, elementos grandes, contraste, profundidad; nada de estética de diapositiva" }
+ ],
+ "min": 85,
+ "reviews": ["script", "frames", "motion", "human"],
+ "definitive": ["motion", "human"],
+ "independentGates": ["técnica (auditoría FFmpeg, zonas seguras)", "veracidad (cifras con fuente)"]
+}

@@ -41,10 +41,13 @@ export type CharacterClock={t:number,ts:number,sceneT:number,shot?:number,before
  * (sceneFrames, from its appear frame): a character continuous across scenes measures each shot, not its whole span.
  * `before`: the shot (s) of each earlier scene of the continuous span (beforeFrames, in order), measured like `shot`, with its visible gait (implicit walk/run or explicit locomotion).
  */
-export function characterClock(frame:number,fps:number,appear:number,{startFrame=0,animationSpeed=1,animationOffset=0}:{startFrame?:number,animationSpeed?:number,animationOffset?:number},sceneFrames?:number,beforeFrames?:ShotBefore[]):CharacterClock{
+/** preroll: los grupos que arrancan con el plano (start 0) se ven ya activos e hinchados en el primer fotograma; los que empiezan después no cambian. */
+export function prerolledMuscle<T extends {start?:number,end?:number}>(spec:T,t:number,preroll:number):[T,number]{return preroll>0&&!spec.start?[{...spec,...(spec.end!==undefined&&{end:spec.end+preroll})},t+preroll]:[spec,t];}
+/** preroll (s): el reloj de transiciones (ts: postura, toque, mezcla de acción) arranca adelantado, así el primer fotograma ya muestra la acción asentada (gancho visual). t (reposo/bucle) y sceneT no cambian. */
+export function characterClock(frame:number,fps:number,appear:number,{startFrame=0,animationSpeed=1,animationOffset=0,preroll=0}:{startFrame?:number,animationSpeed?:number,animationOffset?:number,preroll?:number},sceneFrames?:number,beforeFrames?:ShotBefore[]):CharacterClock{
  let a=appear-(beforeFrames??[]).reduce((s,b)=>s+b.frames,0);
  const before=beforeFrames?.length?beforeFrames.map(({frames:f,gait,locomotion})=>{const s=Math.max(0,a+f-Math.max(startFrame,a))/fps;a+=f;return {shot:s,...(gait&&{gait}),...(locomotion&&{locomotion})};}):undefined;
- return {...(before&&{before}),...(sceneFrames!==undefined&&{shot:Math.max(0,appear+sceneFrames-Math.max(startFrame,appear))/fps}),t:Math.max(0,(frame-startFrame)/fps*animationSpeed+animationOffset),ts:Math.max(0,(frame-Math.max(startFrame,appear))/fps*animationSpeed),sceneT:Math.max(0,(frame-Math.max(startFrame,appear))/fps)};
+ return {...(before&&{before}),...(sceneFrames!==undefined&&{shot:Math.max(0,appear+sceneFrames-Math.max(startFrame,appear))/fps}),t:Math.max(0,(frame-startFrame)/fps*animationSpeed+animationOffset),ts:Math.max(0,(frame-Math.max(startFrame,appear))/fps*animationSpeed)+preroll,sceneT:Math.max(0,(frame-Math.max(startFrame,appear))/fps)};
 }
 /** Time (s) the rig feeds to locomotionState: scene time plus, for an implicit gait, the phase carried from earlier shots of a
  * continuous span (an explicit locomotion restarts its own clock each shot). Pure; shared with the camera's looking room. */
@@ -403,10 +406,10 @@ export const groundShift=(sideX:number,size:number,yaw:number):[number,number]=>
 /** Half width of the realistic procedural bed (base box 1.38 wide). */
 export const BED_HALF_WIDTH=.69;
 // No wall-clock animations: all geometry and acting depend on the exact render frame.
-export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,drinkContainer='waterBottle',facing=0,expression,expressionFrom,expressionBlend,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,restPhase,locomotion,skeleton,impactWave,painHighlight,workout})=>{
+export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opacity=1,action='idle',actionFrom,actionBlend,appearance,mouthOpen=0,startFrame=0,animationSpeed=1,animationOffset=0,preroll,drinkContainer='waterBottle',facing=0,expression,expressionFrom,expressionBlend,gestureHand='right',handTarget,posture='stand',postureFrom,postureCycle,postureDuration:durationProp,bodyTouch,seat=true,seatColor='#6f7d92',muscles,lieHeight,startleAt,startleIntensity,restPhase,locomotion,skeleton,impactWave,painHighlight,workout})=>{
  const neckSkin=React.useRef<{rest:BufferGeometry;g:BufferGeometry}>(undefined);React.useEffect(()=>()=>neckSkin.current?.g.dispose(),[]);
  const frame=useCurrentFrame(),{fps,durationInFrames}=useVideoConfig(),appear=useEntityAppearFrame(),sceneFrames=useSceneShotFrames(),beforeFrames=useSceneShotBefore();
- const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset},sceneFrames??durationInFrames-appear,beforeFrames);
+ const clock=characterClock(frame,fps,appear,{startFrame,animationSpeed,animationOffset,preroll},sceneFrames??durationInFrames-appear,beforeFrames);
  const {t,sceneT}=clock;
  // While the expression changes, discrete mood cues (head tilt, cartoon face) switch halfway; the realistic face blends continuously.
  const exprMid=expressionFrom&&(expressionBlend??1)<.5?expressionFrom:expression;
@@ -449,7 +452,7 @@ export const CartoonCharacter3D: React.FC<Props> = ({position=[0,0,0],size=4,opa
  const hipCenter:V3=[0,1.11+pose.offset[1],pose.offset[2]];
  // Joint-linked anatomy: muscles anchored to the posed rig, timed on the scene clock (seconds since the character entered the scene).
  const rig:MuscleRig={pose,arms:[arms[0],arms[1]],pelvis:look.realistic?pelvis:undefined};
- const shown=(muscles??[]).flatMap((spec,k)=>{const visibility=muscleVisibility(spec,sceneT);if(visibility<=0)return [];return muscleFrames(rig,spec).map(f=>({f,k,visibility,activation:muscleActivation(spec,sceneT,f.load),swell:muscleSwell(spec,sceneT),color:spec.color??MUSCLE_COLOR,xray:f.reveal==='xray'}));});
+ const shown=(muscles??[]).flatMap((s0,k)=>{const [spec,mt]=prerolledMuscle(s0,sceneT,preroll??0),visibility=muscleVisibility(spec,mt);if(visibility<=0)return [];return muscleFrames(rig,spec).map(f=>({f,k,visibility,activation:muscleActivation(spec,mt,f.load),swell:muscleSwell(spec,mt),color:spec.color??MUSCLE_COLOR,xray:f.reveal==='xray'}));});
  const xrayed=(region:BodyRegion,sign=0)=>shown.some(m=>m.xray&&m.f.region===region&&(sign===0||m.f.sign===sign));
  // Skeleton x-ray: the whole body (not the face) turns translucent so the bones read through it.
  const skeletonOn=skeleton==='xray';

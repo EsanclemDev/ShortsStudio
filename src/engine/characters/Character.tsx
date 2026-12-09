@@ -1,3 +1,4 @@
+import { Emote, type EmoteKind } from "./Emote";
 import React from "react";
 import { Hand } from "./Hand";
 import { WaterBottle } from "../objects/WaterBottle";
@@ -27,6 +28,8 @@ export type CharacterAppearance = {
   hairStyle?: "spiky" | "short";
   /** 2D: sticker (por defecto, halo blanco y textura de cera) o clean (línea de tinta limpia y sombreado en 2 tonos). */
   lineStyle?: "sticker" | "clean";
+  /** 2D: stick = muñeco de palitos (tronco, clavícula y pelvis de tinta, cabeza blanca, sin ropa ni pelo); mismas articulaciones y poses. */
+  bodyStyle?: "stick";
 };
 export type CharacterProps = {
   appearance?: CharacterAppearance;
@@ -48,6 +51,9 @@ export type CharacterProps = {
 rightHand?: HandGesture;
   /** Objetivo de point (coordenadas del SVG); sin él, POINT_TARGET. */
   pointTarget?: readonly [number, number];
+  /** Emote de cómic sobre la cabeza (Emote.tsx) y su edad en segundos (aparece con rebote). */
+  emote?: EmoteKind;
+  emoteAge?: number;
 leftElbow?: number;
 rightElbow?: number;
 leftKnee?: number;
@@ -191,17 +197,20 @@ rightHandFrom,
 heldObjectFrom,
 gestureBlend = CHARACTER_DEFAULTS.gestureBlend,
 pointTarget,
+emote,
+emoteAge = 1,
 }) => {
   const objectWeight = heldObjectWeight(heldObject, heldObjectFrom, gestureBlend);
   const fore = (deg: number) => Math.cos((deg * Math.PI) / 180);
   const muscle = Math.max(0, Math.min(1, appearance.upperBodyMuscularity ?? appearance.muscularity ?? 0));
   const legs = Math.max(0, Math.min(1, appearance.lowerBodyMuscularity ?? appearance.muscularity ?? 0));
   const ink = "#111111";
-  const skin = appearance.skinColor ?? "#ffba80";
+  const stick = appearance.bodyStyle === "stick";
+  const skin = appearance.skinColor ?? (stick ? "#ffffff" : "#ffba80");
   const flush = Math.max(0, Math.min(1, fatigue));
   const red = appearance.shirtColor ?? "#ff241c";
   const blue = appearance.shortsColor ?? "#1464ff";
-  const yellow = appearance.shoeColor ?? "#ffda00";
+  const yellow = appearance.shoeColor ?? (stick ? ink : "#ffda00");
 
   const clean = appearance.lineStyle === "clean";
   const sticker = clean ? {} : {
@@ -264,7 +273,7 @@ pointTarget,
     </g>
   ) : null;
   // Extremidad: tinta exterior y piel interior en clean; palo de tinta con halo blanco en sticker.
-  const limb = (d: string, w: number, m: number) => clean ? (
+  const limb = (d: string, w: number, m: number) => clean && !stick ? (
     <>
       <path d={d} stroke={ink} strokeWidth={w + 22 + m} strokeLinecap="round" fill="none" />
       <path d={d} stroke={skin} strokeWidth={w + 8 + m} strokeLinecap="round" fill="none" />
@@ -390,33 +399,34 @@ pointTarget,
 
 
 
+      {stick && limb(`M 300 372 L 300 650 M 240 650 L 360 650 M ${180 + shoulderShift} ${390 - leftShoulderLift} L ${300 + shoulderShift / 2} 380 L ${420 + shoulderShift} ${390 - rightShoulderLift}`, 16, 0)}
       {/* Pantalón */}
-      {clean ? cel("shorts", (p) => <path d={shorts} {...p} />, blue) : <>
+      {stick ? null : clean ? cel("shorts", (p) => <path d={shorts} {...p} />, blue) : <>
       <path d={shorts} fill={blue} {...sticker} />
       <path d={shorts} fill={blue} {...outline} />
       <path d={shorts} fill="url(#crayon)" /></>}
 
       {/* Camiseta */}
-      {clean ? cel("shirt", (p) => <path d={shirt} {...p} />, red) : <>
+      {stick ? null : clean ? cel("shirt", (p) => <path d={shirt} {...p} />, red) : <>
       <path d={shirt} fill={red} {...sticker} />
       <path d={shirt} fill={red} {...outline} />
       <path d={shirt} fill="url(#crayon)" /></>}
 
-      {muscle > 0 && (
+      {!stick && muscle > 0 && (
         <g fill="none" stroke={ink} strokeLinecap="round" strokeLinejoin="round" opacity={muscle * .85}>
           <path d={`M ${230-chest*.6} 386 Q 260 371 294 391 L 294 426 Q 260 448 ${230-chest*.6} 425 M ${370+chest*.6} 386 Q 340 371 306 391 L 306 426 Q 340 448 ${370+chest*.6} 425`} strokeWidth={5} />
           <path d="M 300 444 L 300 539 M 270 457 Q 283 450 294 457 M 306 457 Q 317 450 330 457 M 270 482 Q 283 489 294 482 M 306 482 Q 317 489 330 482 M 274 510 Q 285 517 294 510 M 306 510 Q 315 517 326 510 M 267 455 Q 260 497 280 539 M 333 455 Q 340 497 320 539" strokeWidth={4} opacity={.85} />
         </g>
       )}
       {/* Cuello */}
-      <ellipse
+      {!stick && <ellipse
         cx="300"
         cy="350"
         rx="35"
         ry="25"
         fill={skin}
         {...outline}
-      />
+      />}
 
       {/* Cabeza */}
       <g transform={`rotate(${headTilt} 300 340)`}>
@@ -452,7 +462,7 @@ pointTarget,
           <path d="M 412 170 Q 389 205 410 211 Q 431 205 412 170 Z" fill="#7dd3fc" stroke="#111" strokeWidth={3} opacity={Math.min(1, (flush - 0.45) * 3)} />
         )}
         {/* Pelo */}
-        {clean ? cel("hair", (p) => <path d={hair} {...p} />, appearance.hairColor ?? "#2a2320", -12, -10) : <>
+        {stick ? null : clean ? cel("hair", (p) => <path d={hair} {...p} />, appearance.hairColor ?? "#2a2320", -12, -10) : <>
         <path d={hair} fill={appearance.hairColor ?? ink} {...sticker} />
         <path d={hair} fill={appearance.hairColor ?? ink} {...outline} />
         <path d={hair} fill="url(#crayon)" /></>}
@@ -536,6 +546,7 @@ pointTarget,
     </g>
   );
 })}
+      {emote && <g transform={`rotate(${headTilt} 300 340)`}><Emote kind={emote} age={emoteAge} /></g>}
     </svg>
   );
 };

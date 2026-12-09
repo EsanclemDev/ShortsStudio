@@ -19,6 +19,7 @@ import {
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
+import type { EmoteKind } from "./Emote";
 import { Character, CHARACTER_DEFAULTS, type CharacterAppearance, type CharacterExpression } from "./Character";
 
 import {
@@ -99,6 +100,9 @@ type Character3DProps = {
   handTarget?: [number, number, number];
   /** Objeto de mano forzado: 'dumbbells' en cualquier acción, 'none' lo quita; sin declarar, el que dé la acción. */
   handProp?: "dumbbells" | "none";
+  /** Emote sobre la cabeza desde emoteAt segundos (reloj de la entidad). */
+  emote?: EmoteKind;
+  emoteAt?: number;
 };
 
 /** handTarget proyectado en el plano del billboard → coordenadas del SVG (viewBox de 1100 de alto = size·scale; centro (300, 500)
@@ -139,7 +143,9 @@ export const Character3D: React.FC<Character3DProps> = ({
   animationOffset = 0,
   minCameraDistance,
   handTarget,
-  handProp
+  handProp,
+  emote,
+  emoteAt = 0
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -203,6 +209,8 @@ export const Character3D: React.FC<Character3DProps> = ({
             pointTarget={handTarget && pointTargetSvg(handTarget, size, scale, offsetY)}
             drinkContainer={drinkContainer}
             appearance={appearance}
+            emote={emote}
+            emoteAge={time - emoteAt}
             {...(expression ? { expression: FACE_2D[expression], expressionFrom: expressionFrom && FACE_2D[expressionFrom], expressionBlend } : {})}
             mouthOpen={mouthOpen ?? (expression && FACE_2D[expression] === "happy" ? 1 : characterProps.mouthOpen)}
           />

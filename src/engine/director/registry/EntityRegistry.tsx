@@ -23,7 +23,7 @@ import {EnergyMeter} from "../../effects/screen/EnergyMeter";
 import {ProgressComparison} from "../../effects/screen/ProgressComparison";
 import {ScreenEffect} from "../../effects/screen/ScreenEffect";
 import {AnimatedMeter} from "../../effects/screen/AnimatedMeter";
-import {FigureCallout,StudyChip,Stamp} from "../../effects/screen/EditorialChips";
+import {FigureCallout,StudyChip,Stamp,SfxText} from "../../effects/screen/EditorialChips";
 type Entry = {layer: "world" | "screen"; render: (props: Record<string, unknown>) => React.ReactNode};
 function entry<P extends object>(layer: Entry["layer"], Component: React.ComponentType<P>, parse: (input: unknown) => P): Entry {
   return {layer, render: props => React.createElement(Component, parse(props))};
@@ -60,4 +60,5 @@ export const ENTITY_REGISTRY: Record<EntityConfig["type"], Entry> = {
   figureCallout: entry("screen", FigureCallout, input => entityProps.figureCallout.parse(input)),
   studyChip: entry("screen", StudyChip, input => entityProps.studyChip.parse(input)),
   stamp: entry("screen", Stamp, input => entityProps.stamp.parse(input)),
+  sfxText: entry("screen", SfxText, input => entityProps.sfxText.parse(input)),
 };

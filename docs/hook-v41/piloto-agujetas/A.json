@@ -1,0 +1,133 @@
+{
+ "slug": "agujetas-no-es-acido-lactico",
+ "variante": "A",
+ "title": "¿Tienes agujetas? No es el ácido láctico",
+ "hook": "¿Tienes agujetas?",
+ "portada": "NO ES LÁCTICO",
+ "narrador": "off",
+ "beats": [
+  {
+   "text": "¿Tienes agujetas? No es el ácido láctico: son microrroturas.",
+   "organ": null,
+   "action": "exhausted",
+   "expression": "worried",
+   "muscles": [
+    "quadriceps"
+   ]
+  },
+  {
+   "text": "Por eso duelen tarde: el pico llega entre 48 y 72 horas.",
+   "organ": null,
+   "action": "walk",
+   "expression": "worried",
+   "muscles": [
+    "quadriceps",
+    "glutes"
+   ],
+   "figure": {
+    "value": "48-72 h",
+    "label": "Pico de las agujetas tras entrenar",
+    "tone": "bad",
+    "at": "48"
+   }
+  },
+  {
+   "text": "La prueba: cuesta abajo, corriendo suave al 57 %, salen agujetas.",
+   "organ": null,
+   "action": "run",
+   "expression": "neutral",
+   "muscles": [
+    "quadriceps"
+   ],
+   "figure": {
+    "value": "57 %",
+    "unit": "del VO2máx",
+    "label": "Cuesta abajo: con agujetas",
+    "tone": "bad",
+    "at": "57"
+   }
+  },
+  {
+   "text": "En llano, más intenso, al 78 %: nada.",
+   "organ": null,
+   "action": "run",
+   "expression": "surprised",
+   "figure": {
+    "value": "78 %",
+    "unit": "del VO2máx",
+    "label": "En llano: sin agujetas",
+    "tone": "good",
+    "at": "llano"
+   }
+  },
+  {
+   "text": "Al bajar, tu cuádriceps frena mientras se estira, y se rompe.",
+   "organ": null,
+   "action": "talk",
+   "posture": "squat",
+   "reps": 2.2,
+   "expression": "thinking",
+   "muscles": [
+    "quadriceps"
+   ],
+   "swell": 0.2
+  },
+  {
+   "text": "Guárdalo: una sesión así protege al menos 6 meses.",
+   "organ": null,
+   "action": "flex",
+   "expression": "happy",
+   "muscles": [
+    "quadriceps",
+    "biceps"
+   ],
+   "figure": {
+    "value": "6 meses",
+    "label": "Guárdalo: protección tras 1 sesión",
+    "tone": "good",
+    "at": "Guárdalo"
+   }
+  },
+  {
+   "text": "Mándaselo a quien deja el gimnasio por las agujetas.",
+   "organ": null,
+   "action": "point",
+   "expression": "happy"
+  },
+  {
+   "text": "Y tú, ¿tienes agujetas? Sí o no.",
+   "organ": null,
+   "action": "shrug",
+   "expression": "thinking"
+  }
+ ],
+ "keywords": [
+  "agujetas",
+  "ácido láctico",
+  "dolor muscular",
+  "DOMS",
+  "cuádriceps",
+  "gimnasio",
+  "correr cuesta abajo",
+  "recuperación muscular"
+ ],
+ "description": "¿Tienes agujetas? No es el ácido láctico: son microlesiones del músculo, sobre todo por contracciones excéntricas (frenar mientras el músculo se alarga). El dolor alcanza su pico entre 48 y 72 h. En el estudio de Schwane (7 personas), correr 45 min cuesta abajo al 57 % del VO2máx dio agujetas y en llano al 78 % no. Y una sola sesión deja una protección que duró al menos 6 meses (Nosaka, estudio en el brazo).\n#agujetas #gimnasio #cuerpohumano",
+ "sources": [
+  {
+   "title": "Hotfiel T et al. Advances in Delayed-Onset Muscle Soreness (DOMS): Part I: Pathogenesis and Diagnostics. Sportverletz Sportschaden 2018;32(4):243-250",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/30537791/",
+   "supports": "Mecanismo principal: daño ultraestructural de la célula muscular por ejercicio excéntrico o no habitual; pico de dolor a las 48-72 h"
+  },
+  {
+   "title": "Schwane JA et al. Delayed-onset muscular soreness and plasma CPK and LDH activities after downhill running. Med Sci Sports Exerc 1983;15(1):51-6",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/6843319/",
+   "supports": "7 sujetos, 45 min: cuesta abajo (10 %) al 57 % del VO2máx → agujetas significativas en glúteo, cuádriceps y pierna; en llano al 78 % → sin agujetas significativas"
+  },
+  {
+   "title": "Nosaka K et al. How long does the protective effect on eccentric exercise-induced muscle damage last? Med Sci Sports Exerc 2001;33(9):1490-5",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/11528337/",
+   "supports": "Efecto de la serie repetida (flexores del codo, n = 35): menos dolor y daño a los 6 meses; dura al menos 6 meses y se pierde entre 9 y 12"
+  }
+ ],
+ "shareTo": "deja el gimnasio por las agujetas"
+}

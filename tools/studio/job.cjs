@@ -7,7 +7,7 @@ const JOBS = process.env.STUDIO_JOBS_DIR || path.join(STUDIO, 'jobs');
 const STATES = ['idea', 'research', 'script', 'script_review', 'voice', 'direction', 'visual_qa', 'render', 'audit', 'seo', 'scheduled', 'published', 'measured'];
 const TERMINAL = ['measured', 'blocked', 'cancelled'];
 // Transiciones permitidas: hacia delante de una en una, retrocesos de corrección y bloqueo/cancelación desde cualquier estado.
-const BACK = { script_review: ['script'], visual_qa: ['direction'], audit: ['direction'], render: ['direction'] };
+const BACK = { script_review: ['script'], visual_qa: ['direction'], audit: ['direction'], render: ['direction'], seo: ['direction'] };   // tras el SEO aún se puede volver a dirección (repite QA, render y auditoría)
 function allowed(from, to) {
   if (to === 'blocked' || to === 'cancelled') return !TERMINAL.includes(from);
   if (from === 'blocked') return STATES.includes(to);   // desbloqueo manual a un estado concreto

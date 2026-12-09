@@ -1,0 +1,157 @@
+{
+ "slug": "hipo-eructo-de-mamifero",
+ "title": "Por qué te da hipo",
+ "hook": "¿Por qué te da hipo?",
+ "portada": "POR QUÉ TE DA HIPO",
+ "estilo": "2d",
+ "narrador": "off",
+ "variante": "A",
+ "keywords": [
+  "hipo",
+  "por qué da hipo",
+  "diafragma",
+  "quitar el hipo",
+  "cuerpo humano"
+ ],
+ "description": "¿Por qué te da hipo? Tu diafragma da un tirón y 35 milisegundos después se cierran tus cuerdas vocales. La hipótesis de por qué existe te va a sorprender.\n#hipo #cuerpohumano #curiosidades",
+ "enviarA": "quien te asusta para quitarte el hipo",
+ "shareTo": "te asusta para quitarte el hipo",
+ "visualHook": {
+  "beat": 0,
+  "anomaly": "el personaje da un respingo brusco con el diafragma iluminado bajo los pulmones",
+  "silent": "a este chico le da un tirón por dentro, en el pecho"
+ },
+ "protagonist": {
+  "who": "el personaje, que estaba comiendo deprisa",
+  "goal": "terminar de comer y que se le pase",
+  "emotion": "sorpresa y fastidio"
+ },
+ "openQuestion": {
+  "text": "¿Por qué te da hipo?",
+  "beat": 0
+ },
+ "clues": [
+  {
+   "beat": 1,
+   "text": "aparece al comer rápido o beber con gas (estómago lleno de aire)"
+  },
+  {
+   "beat": 2,
+   "text": "el diafragma se contrae de golpe, hasta 60 veces por minuto"
+  },
+  {
+   "beat": 3,
+   "text": "35 ms después se cierran las cuerdas vocales: el ruido"
+  },
+  {
+   "beat": 4,
+   "text": "los recién nacidos pasan hasta un 2,5 % del tiempo con hipo"
+  }
+ ],
+ "reveal": {
+  "beat": 5,
+  "text": "hipótesis: es un eructo de mamífero que saca el aire del estómago para que quepa más leche",
+  "keywords": [
+   "eructo",
+   "leche"
+  ]
+ },
+ "sources": [
+  {
+   "title": "Howes D. Hiccups: a new explanation for the mysterious reflex. BioEssays 2012;34(6):451-3",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/22377831/",
+   "supports": "«Once initiated, hiccups usually occur at a rate of 4–60 per minute» · «followed approximately 35 milliseconds later by closure of the glottis» · «[newborns] spend as much as 2.5% of their time hiccupping» · «seen on ultrasound occurring in the fetus in utero» · «can be triggered by gastric distention, rapid eating» · «The hiccup may have evolved to remove swallowed air from the stomach, which may help suckling mammals to consume more milk» (hipótesis)"
+  },
+  {
+   "title": "Moretto EN et al. Interventions for treating persistent and intractable hiccups in adults. Cochrane Database Syst Rev 2013;CD008768",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/23440833/",
+   "supports": "«Persistent and intractable hiccups (typically defined as lasting for more than 48 hours and one month respectively)»"
+  }
+ ],
+ "beats": [
+  {
+   "text": "¿Por qué te da hipo?",
+   "organ": [
+    "lungs",
+    "diaphragm"
+   ],
+   "action": "talk",
+   "expression": "surprised",
+   "jolt": 0.9
+  },
+  {
+   "text": "Comes deprisa, bebes con gas… y ¡hic!",
+   "organ": "stomach",
+   "action": "drink",
+   "expression": "surprised"
+  },
+  {
+   "text": "Tu diafragma da un tirón, hasta 60 veces por minuto.",
+   "organ": [
+    "lungs",
+    "diaphragm"
+   ],
+   "action": "surprised",
+   "expression": "worried",
+   "figure": {
+    "value": "60",
+    "unit": "por minuto",
+    "label": "Tirones del diafragma",
+    "tone": "neutral",
+    "at": "60"
+   }
+  },
+  {
+   "text": "35 milisegundos después se cierran tus cuerdas vocales: ¡hic!",
+   "organ": "lungs",
+   "action": "explain",
+   "expression": "thinking",
+   "figure": {
+    "value": "35",
+    "unit": "ms",
+    "label": "Y se cierran las cuerdas vocales",
+    "tone": "neutral",
+    "at": "35"
+   }
+  },
+  {
+   "text": "Los recién nacidos pasan hasta un 2,5 % del día con hipo.",
+   "organ": [
+    "lungs",
+    "diaphragm"
+   ],
+   "action": "think",
+   "expression": "surprised",
+   "figure": {
+    "value": "2,5 %",
+    "label": "Del tiempo de un recién nacido",
+    "tone": "neutral",
+    "at": "2,5"
+   }
+  },
+  {
+   "text": "Hipótesis: es un eructo de mamífero que saca aire del estómago para que quepa más leche.",
+   "organ": "stomach",
+   "action": "point",
+   "expression": "happy"
+  },
+  {
+   "text": "Guárdalo: si dura más de 48 horas, al médico.",
+   "organ": null,
+   "action": "explain",
+   "expression": "neutral",
+   "figure": {
+    "value": "48 h",
+    "label": "Más de esto: al médico",
+    "tone": "bad",
+    "at": "48"
+   }
+  },
+  {
+   "text": "Mándaselo a quien te asusta para quitártelo. ¿Y a ti, por qué te da?",
+   "organ": null,
+   "action": "point",
+   "expression": "happy"
+  }
+ ]
+}

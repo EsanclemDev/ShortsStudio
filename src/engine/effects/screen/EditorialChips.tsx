@@ -50,6 +50,14 @@ export const Stamp:React.FC<{text:string;color?:string;angle?:number}>=({text,co
  </div>;
 };
 
+/** Onomatopeya de cómic («¡HIC!», «¡ZAS!»): salta de 1,35× a 1× en ~4 frames con tinta gruesa y se desvanece en los últimos 4 frames de la entidad. */
+export const SfxText:React.FC<{text:string;color?:string;angle?:number;durationInFrames?:number}>=({text,color='#facc15',angle=-12,durationInFrames=14})=>{
+ const frame=useCurrentFrame();const {fps}=useVideoConfig();
+ const scale=interpolate(spring({frame,fps,config:{damping:12,stiffness:320,mass:.6}}),[0,1],[1.35,1]);
+ const opacity=interpolate(frame,[durationInFrames-4,durationInFrames],[1,0],{extrapolateLeft:'clamp',extrapolateRight:'clamp'});
+ return <div style={{textAlign:'center',transform:`rotate(${angle}deg) scale(${scale})`,opacity,fontFamily:FONT,fontWeight:900,fontSize:150,lineHeight:1,color,WebkitTextStroke:'14px #111',paintOrder:'stroke fill',letterSpacing:4,whiteSpace:'nowrap'}}>{text}</div>;
+};
+
 export type SeriesHeaderConfig={name:string;episode?:number;topic?:string;color?:string};
 /** Thin editorial header pinned to the top (y 60–140 px), always visible, no motion besides a 6-frame fade-in. */
 export const SeriesHeader:React.FC<{config:SeriesHeaderConfig;accent?:string}>=({config,accent})=>{

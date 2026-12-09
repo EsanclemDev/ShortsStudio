@@ -5,6 +5,7 @@
 //   node tools/studio/run.mjs advance <jobId> [--dry-run] [--by director]
 //   node tools/studio/run.mjs score <jobId> script --value 88 [--evaluator claude|gemini] [--note "…"]
 //   node tools/studio/run.mjs score <jobId> visual --judged '{"actionVisible":14,"organClear":14,"narrationMatch":14,"dynamismAesthetics":13}' [--evaluator …]
+//   node tools/studio/run.mjs score <jobId> hook --review script|frames|motion|human --criteria '{"visualHook":90,"protagonist":85,"curiosity":85,"reveal":90,"aesthetics":80}'   (Hook V4.1; null = no evaluado)
 //   node tools/studio/run.mjs publish <jobId> (--at <ISO con zona> | --now) (--dry-run | --confirm)
 //   node tools/studio/run.mjs reconcile (<jobId> | --all) [--dry]   (sólo lee ledgers; no publica ni reintenta; --dry no escribe)
 //   node tools/studio/run.mjs mark-published <jobId> --platform youtube|instagram|tiktok --url <https://…> [--id <id>]   (publicación hecha a mano; sólo añade a manual-publications.json)
@@ -16,6 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
+const hook = require('./hook.cjs');
 const studio = require('./studio.cjs'), J = require('./job.cjs'), { objective } = require('./qa.cjs');
 const { seoCheck, suggestTitle } = require('./seo.cjs'), { estimateHook, estimateDuration } = require('./hook-estimate.cjs');
 const { VOICE_MATEO } = require('../../desktop/channels.cjs'), { depsFingerprint } = require('./code-deps.cjs');
@@ -82,6 +84,7 @@ export async function advance(job, { dry, by, run = sh }) {
     }
     if (st === 'voice') {
       const v = voiceCached(job);
+      if (!v.cached) { const hg = hookVoiceGate(job, readJson(P.script), fileHash(P.script)); if (hg) return stop(job, hg); }
       if (!v.cached) { const h = estimateHook(narrationOf(readJson(P.script))); if (!h.ok) return stop(job, 'Hook demasiado largo, no se genera voz: ' + h.detail); const sc = readJson(P.script), du = estimateDuration(narrationOf(sc), sc.variante); if (!du.ok) return stop(job, 'Guion demasiado largo, no se genera voz: ' + du.detail); }   // antes de gastar ElevenLabs
       if (!v.cached) studio.assertVoiceBudget(job.channel, v.chars);   // la única etapa de pago: tope por canal y día
       run(process.execPath, ['tools/claude-studio/build.mjs', job.script], { dry });
@@ -149,6 +152,7 @@ let DRY = false;   // en dry-run no se persiste ninguna transición
 function stop(job, msg) { if (!DRY) J.save(job); console.log(`[${job.jobId}] ${job.state}: ${msg}`); return job; }
 
 function score(job, kind, o) {
+  if (kind === 'hook') return scoreHook(job, o);
   const ch = studio.channel(job.channel), gate = ch.gates[kind], evaluator = o.evaluator ?? 'claude', P = paths(job);
   let value, detail;
   if (kind === 'script') {
@@ -177,6 +181,28 @@ function score(job, kind, o) {
     J.transition(job, value >= gate.min ? 'render' : 'direction', { by: evaluator, note: `visual ${value}` });
   } else throw Error('score script|visual');
   return stop(job, `${kind} ${value}/100 (mínimo ${gate.min}, objetivo ${gate.target})`);
+}
+
+// Hook V4.1: puerta editorial independiente de la de guion/visual. --criteria '{"visualHook":90,…}' (0–100 o null = no evaluado), --review script|frames|motion|human.
+function scoreHook(job, o) {
+  const P = paths(job), evaluator = o.evaluator ?? 'claude', r = studio.rubric('hook', 1);
+  const res = hook.evaluate(r, JSON.parse(o.criteria ?? '{}'), o.review ?? 'script');
+  const issues = res.review === 'script' && P.script && fs.existsSync(P.script) ? hook.checkScript(readJson(P.script)) : [];
+  const rec = { rubric: 'hook@1', evaluator, ...res, structure: issues, ok: res.ok && !issues.length, note: o.note, at: new Date().toISOString(), scriptFingerprint: fileHash(P.script) };
+  fs.mkdirSync(path.join(P.out, 'qa'), { recursive: true });
+  fs.writeFileSync(path.join(P.out, 'qa', `hook-${res.review}-${evaluator}.json`), JSON.stringify(rec, null, 1));
+  // sin evaluar ≠ suspenso: una revisión de guion no puede juzgar la estética; sólo los mínimos y la estructura suspenden
+  const failed = res.failures.length || issues.length;
+  J.stage(job, 'hook_' + res.review, { status: failed ? 'failed' : res.notEvaluated.length ? 'incomplete' : res.pass ? 'done' : 'provisional', score: { value: res.value, rubric: 'hook@1', evaluator }, failures: [...res.failures, ...issues.map(i => i.code + ': ' + i.detail)], notEvaluated: res.notEvaluated, fingerprint: rec.scriptFingerprint });
+  return stop(job, `hook (${res.review}) ${res.value ?? 'sin nota'}/100 · ${!failed && res.notEvaluated.length ? 'incompleto, sin evaluar: ' + res.notEvaluated.join(', ') : rec.ok ? (res.pass ? 'aprobado' : 'provisional: falta revisión en movimiento') : 'NO pasa: ' + [...res.failures, ...issues.map(i => i.code), ...res.notEvaluated.map(k => k + ' sin evaluar')].join('; ')}`);
+}
+// Guiones con campos Hook V4.1: sin revisión de guion aprobada (al menos provisional) y vigente no se paga voz (QA_PENDING).
+export function hookVoiceGate(job, script, fp) {
+  if (!hook.hasHookFields(script)) return null;   // guiones anteriores: sin cambios
+  const st = job.stages.hook_script;
+  if (!st || st.fingerprint !== fp) return 'QA_PENDING: puntúa el gancho antes de la voz: score <id> hook --review script --criteria \'{…}\'';
+  if (st.status === 'failed') return 'QA_PENDING: el gancho no pasa (' + st.failures.join('; ') + ')';
+  return null;
 }
 
 export function publish(job, o, run = sh) {

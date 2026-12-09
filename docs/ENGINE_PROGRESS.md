@@ -199,3 +199,9 @@ Producción real mechanism3d `out/desktop-4ef3d9bb…-ec44710a…`: editorial 85
 - **Suites:** check-desktop 417/417, `tools/check.mjs` 45/45, tsc OK.
 - **Pendiente de estas puertas:** comparar píxel a píxel un proyecto antiguo con su render previo (sólo se ha validado el esquema). Rollback de la optimización con el benchmark.
 - **Siguiente:** fuentes técnicas de ingeniería para el canal de objetos (`desktop/research.cjs`).
+
+## 2026-12-09 · Hook V4.1 (curiosidad visual y retención)
+
+- Reglas en `tools/claude-studio/GUIONES.md`. Rúbrica `studio/rubrics/hook@1.json`. Validador `tools/studio/hook.cjs` y `score <id> hook` en el runner. Puerta QA_PENDING antes de la voz para los guiones con campos V4.1. Tests en `desktop/studio-hook-v41.test.cjs`; check-desktop 643/643.
+- Piloto mudo con «agujetas», A frente a B: 52,0 y 58,5 (revisión de fotogramas). Fallan por revelación prematura en el texto y porque el primer fotograma es estático. Informe en `docs/hook-v41/INFORME.md`. Consumo de API: 0.
+- Añadido `preroll` al personaje 3D: en el beat 0, el toque, la hinchazón y los músculos ya están activos en el primer fotograma. Smoke `preroll-smoke`; tsc OK, check-desktop 643/643 y tools/check.mjs 75/75.

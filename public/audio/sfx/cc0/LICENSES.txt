@@ -1,0 +1,27 @@
+SFX para "Los Obsoletos". Todos los archivos son WAV 48 kHz mono 16-bit, de 1,2 s como máximo.
+Están recortados, con fundidos de 2 ms de entrada y 30 ms de salida, y normalizados a un pico de -3 dBFS.
+Descargados el 2026-11-29. Todas las fuentes son CC0 (dominio público): uso comercial libre y sin atribución obligatoria.
+
+Archivo               Fuente original (archivo · paquete · autor)                                   URL de la página                                        Licencia
+01_whoosh_swing.wav   swish-9.wav · "Swishes Sound Pack" · artisticdude                             https://opengameart.org/content/swishes-sound-pack      CC0 1.0
+02_whoosh_long.wav    whoosh2_0.wav (primeros 1,2 s de 5,25 s) · "Air Whoosh" · pyranostudios      https://opengameart.org/content/air-whoosh              CC0 1.0
+03_slap_hit.wav       impactPunch_medium_002.ogg · "Impact Sounds" 1.0 · Kenney                     https://kenney.nl/assets/impact-sounds                  CC0 1.0
+04_cup_clink.wav      impactPlate_light_000.ogg · "Impact Sounds" 1.0 · Kenney                      https://kenney.nl/assets/impact-sounds                  CC0 1.0
+05_splash.wav         splash_08.ogg · "40 CC0 water / splash / slime SFX" · rubberduck              https://opengameart.org/content/40-cc0-water-splash-slime-sfx  CC0 1.0
+06_drip_a.wav         "water drops.mp3", 19,30-19,90 s · "Water drops" · CeoxBlackj                 https://opengameart.org/content/water-drops             CC0 1.0
+07_drip_b.wav         "water drops.mp3", 34,61-35,21 s · "Water drops" · CeoxBlackj                 https://opengameart.org/content/water-drops             CC0 1.0
+08_drip_c.wav         "water drops.mp3", 86,70-87,30 s · "Water drops" · CeoxBlackj                 https://opengameart.org/content/water-drops             CC0 1.0
+09_tv_static.wav      computerNoise_002.ogg, 0,5-1,7 s · "Sci-fi Sounds" · Kenney                   https://kenney.nl/assets/sci-fi-sounds                  CC0 1.0
+10_zap_buzz.wav       forceField_002.ogg, 0-0,6 s · "Sci-fi Sounds" · Kenney                        https://kenney.nl/assets/sci-fi-sounds                  CC0 1.0
+11_zap_short.wav      laserSmall_000.ogg · "Sci-fi Sounds" · Kenney                                 https://kenney.nl/assets/sci-fi-sounds                  CC0 1.0
+
+Texto CC0: https://creativecommons.org/publicdomain/zero/1.0/
+Las licencias de Kenney dicen "License: (Creative Commons Zero, CC0)" (copias en E:\Los Obsoletos\sfx\_dl\kenney_*\License.txt).
+En OpenGameArt, cada página indica "License(s): CC0" (comprobado el 2026-11-29).
+BigSoundBank no se ha usado: su certificado HTTPS no era de confianza en este PC, así que no se descargó nada de allí.
+Freesound no se ha usado: la descarga exige iniciar sesión.
+
+Aviso: la selección se hizo midiendo los archivos (duración, ataque, centroide espectral), no escuchándolos. Conviene revisarlos de oído.
+- "slap" viene de un golpe tipo puñetazo, no de una palmada sobre plástico.
+- "tv_static" es ruido de ordenador de ciencia ficción: no es nieve analógica pura.
+- Las gotas (06-08) llevan algo de ambiente de fondo, unos -43 dBFS por debajo del pico original.

@@ -286,6 +286,16 @@ const handPoints = e => [...new Set([e.props.action, ...e.tracks.flatMap(t => t.
 const handsTop = e => Math.max(...handPoints(e).map(p => p[1]));
 // Borde bajo (pre-LIFT, de pie) de los grupos de MuscleRig del tronco: el plano medio sin órgano puede dejarlos tras los subtítulos.
 // shortcut: alturas copiadas de MuscleRig.ts (abdominals 1,30 menos el vientre; lumbar 1,18; pectorals 1,86 − ancho); si cambia el rig, recalcular. Las piernas no caben en un plano medio: van a plano entero (legsLit).
+// Hook V4.1: en la escena 1 el toque, la hinchazón y los músculos ya están activos en el primer fotograma (CartoonCharacter3D.preroll), sin esperar la transición.
+export const PREROLL = 1.5;
+// beat.jolt (periodo 0,6–3 s): saltito vertical brusco y repetido del personaje desde el fotograma 0 (hipo, sobresalto, escalofrío). Sube 0,08 en 2 frames y baja en 5 (más alto, el pelo entra en la caja del gancho).
+// ruta de un efecto dentro de public/audio/sfx: sin subir de carpeta ni rutas absolutas
+export const sfxPath = p => { if (!/^[\w-]+(\/[\w-]+)*\.(wav|mp3|ogg)$/.test(p)) throw Error('sfx no válido: ' + p); return p; };
+export function joltKeys(p, period, d, h = 0.08) {
+  const per = Math.min(3, Math.max(0.6, period)), k = [{ time: 0, value: p }], up = [p[0], p[1] + h, p[2]];
+  for (let t = 0; t + 0.25 <= d; t += per) k.push(...(t > 0 ? [{ time: T(t), value: p, easing: 'linear' }] : []), { time: T(t + 0.07), value: up, easing: 'easeOut' }, { time: T(t + 0.24), value: p, easing: 'easeIn' });
+  return k;
+}
 export const TORSO_MUSCLE_LOW = { abdominals: 1.22, lumbar: 1.12, pectorals: 1.6 };
 // Plano estático (shot) con músculos del tronco iluminados: retrocede s (≤ 2,5) y sube/baja k lo mínimo para que lo más bajo de esos músculos (lows)
 // quede sobre `low` (subtítulos) y lo alto (tops: coronilla) bajo `band`, en todas las poses. Si ya cabía, o no cabe ni a 2,5, devuelve la cámara igual.
@@ -552,17 +562,22 @@ export function compose(script, words, audioBase) {
     const rotY = ([x, y, z]) => [x * Math.cos(facing) + z * Math.sin(facing), y, -x * Math.sin(facing) + z * Math.cos(facing)];   // = spatial.actorAt: giro alrededor de la raíz del personaje
     const presenter = flat ? {
       id: 'presenter', type: 'character', start: 0,
-      props: { visualStyle: 'cartoon2d', action: act2d(action), ...(EXPRESSION[b.expression] ? { expression: EXPRESSION[b.expression] } : {}), size: SIZE, position: [0, 0, 0], appearance: { lineStyle: 'clean' } },   // 2D profesional: línea limpia, sombra en 2 tonos y squash & stretch
+      props: { visualStyle: 'cartoon2d', action: act2d(action), ...(EXPRESSION[b.expression] ? { expression: EXPRESSION[b.expression] } : {}), size: SIZE, position: [0, 0, 0], appearance: { lineStyle: 'clean', ...(script.bodyStyle === 'stick' ? { bodyStyle: 'stick' } : {}) } },   // 2D profesional: línea limpia, sombra en 2 tonos y squash & stretch
       tracks: [{ property: 'action', keyframes: [{ time: 0, value: act2d(action) }, ...(d > 3 && !moving ? [{ time: d / 2, value: act2d(action) === 'idle' ? 'thumbsUp' : 'idle', easing: 'step' }] : [])] }],
     } : {
       id: 'presenter', type: 'character', start: 0,
-      props: { visualStyle: 'cartoon3d', action, ...(b.posture ? { posture: b.posture } : {}), ...(b.touch ? { bodyTouch: b.touch } : {}), ...(b.reps ? { postureCycle: { from: 'stand', to: b.posture ?? 'squat', period: b.reps } } : {}), ...beatMuscles(b, d), expression: EXPRESSION[b.expression] ?? 'neutral', facing, size: SIZE, position: [0, 0, 0],
+      props: { visualStyle: 'cartoon3d', action, ...(b.posture ? { posture: b.posture } : {}), ...(b.touch ? { bodyTouch: b.touch } : {}), ...(first && !b.reps && (b.touch || b.swell > 0 || b.muscles?.length) ? { preroll: PREROLL } : {}), ...(b.reps ? { postureCycle: { from: 'stand', to: b.posture ?? 'squat', period: b.reps } } : {}), ...beatMuscles(b, d), expression: EXPRESSION[b.expression] ?? 'neutral', facing, size: SIZE, position: [0, 0, 0],
         // pantalón corto en todo el vídeo si algún beat ilumina músculos de pierna: con pantalón largo el gemelo o el cuádriceps no se ven
         appearance: { realism: 'realistic', age: 'adult', build: 'average', hairStyle: 'short', facialHair: 'none', legwear: script.beats.some(legsLit) ? 'shorts' : 'pants', shirtColor: '#DC2626', outfitColor: '#DC2626' } },
       // alterna el gesto pedido con «talk» para que el personaje nunca quede estático (las acciones de desplazamiento ya se mueven: se mantienen)
       tracks: [{ property: 'action', keyframes: [{ time: 0, value: action }, ...(d > 3 && !sustained ? [{ time: d / 2, value: off ? (action === 'idle' ? 'point' : 'idle') : action === 'talk' ? 'explain' : 'talk', easing: 'step' }] : [])] }],
     };
     const entities = [presenter];
+    if (b.jolt && !moving && presenter.props.position) presenter.tracks.push({ property: 'position', keyframes: joltKeys(presenter.props.position, b.jolt, d) });   // respingo repetido (hipo, sobresalto) visible sin audio
+    // beat.emote (2D): símbolo de cómic sobre la cabeza (! ? sudor enfado…) desde beat.emoteAt s, para leer la emoción sin audio (Emote.tsx)
+    if (flat && b.emote) Object.assign(presenter.props, { emote: b.emote, ...(b.emoteAt ? { emoteAt: b.emoteAt } : {}) });
+    // beat.joltText («¡HIC!»): onomatopeya de cómic en cada respingo, en el hueco entre la caja del gancho y el órgano, para que el gancho se lea sin audio
+    if (b.jolt && b.joltText && !moving) joltKeys([0, 0, 0], b.jolt, d).filter(k => k.value[1] > 0).forEach((k, n) => entities.push({ id: 'sfx' + n, type: 'sfxText', start: T(Math.max(0, k.time - 0.07)), end: T(Math.min(d, k.time + 0.4)), props: { text: b.joltText, angle: n % 2 ? 10 : -12, durationInFrames: Math.round(0.47 * FPS) }, layout: { top: Math.round(L.size[1] * 0.305), left: Math.round(L.size[0] * 0.48), width: Math.round(L.size[0] * 0.5) } }));
     let ctaBand = 0;
     if (cta) {   // G4: termina señalando a cámara (también en 2D: aquí point no pasa por act2d) con el texto para compartir en la franja alta, bajo la cifra si la hay
       const ctaAt = T(Math.max(0, d - 2.5)), kf = presenter.tracks[0].keyframes.filter(f => f.time < ctaAt);
@@ -781,7 +796,7 @@ export function compose(script, words, audioBase) {
       e.tracks = [{ property: 'position', keyframes: wowPulse(still(p), peak, b) }, { property: 'scale', keyframes: wowPulse(still(s), s * WOW, b) }, ...(e.tracks ?? []).filter(t => t.property === 'opacity')];
     }
     const scene = { id: 'scene-' + (i + 1), start: Math.round(start * 1000) / 1000, end: Math.round(end * 1000) / 1000, presentation: 'clean', look: 'cinematic',
-      accent: ACCENT[i % ACCENT.length], environment: 'studio', camera,
+      accent: ACCENT[i % ACCENT.length], environment: 'studio', camera, ...(script.parallax ? { parallax: true } : {}),   // capas de profundidad (ParallaxLayers)
       transition: { type: 'cut', durationInFrames: 1 }, entities };
     if (figHead) figHeads.set(scene, figHead);
     keepGestures(scene, long ? 16 / 9 : 9 / 16);   // la mano que señala o saluda nunca queda cortada: aleja la cámara lo mínimo
@@ -811,7 +826,9 @@ export function compose(script, words, audioBase) {
     schemaVersion: 1, id: 'claude-' + script.slug, title: script.title, fps: FPS, width: long ? 1920 : 1080, height: long ? 1080 : 1920, duration,
     audio: { voice: { src: audioBase + '/voice.mp3', volume: 1, startFrame: 0 }, music: { src: 'audio/music/curiosity.wav', volume: 0.08, startFrame: 0, loop: true },
       effects: [{ src: 'audio/sfx/whoosh.wav', volume: 0.35, startFrame: Math.round(scenes[1]?.start * FPS || 0) },
-        ...script.beats.filter(b => b.sfx).map(b => { const w = words.find(x => tokens(x.text)[0] === tokens(b.sfx.word)[0]); return w && { src: 'audio/sfx/' + b.sfx.src, volume: 0.5, startFrame: Math.round(w.startMs / 1000 * FPS) }; }).filter(Boolean)] },
+        ...script.beats.filter(b => b.sfx).map(b => { const w = words.find(x => tokens(x.text)[0] === tokens(b.sfx.word)[0]); return w && { src: 'audio/sfx/' + b.sfx.src, volume: 0.5, startFrame: Math.round(w.startMs / 1000 * FPS) }; }).filter(Boolean),
+        // beat.joltSfx (p. ej. 'cc0/03_slap_hit.wav'): el sonido suena en el pico de cada respingo (escena = beat, como en el resto de compose)
+        ...script.beats.flatMap((b, i) => b.jolt && b.joltSfx && scenes[i] ? joltKeys([0, 0, 0], b.jolt, scenes[i].end - scenes[i].start).filter(k => k.value[1] > 0).map(k => ({ src: 'audio/sfx/' + sfxPath(b.joltSfx), volume: 0.4, startFrame: Math.round((scenes[i].start + k.time - 0.07) * FPS) })) : [])] },
     subtitles: { src: audioBase + '/captions.json', wordsPerGroup: 3, fontSize: long ? 56 : 64, bottom: L.subtitles.bottom, color: '#FFFFFF', activeColor: '#FBBF24', position: 'bottom', emphasis: 'box', keywords: script.keywords ?? [] },
     ...(script.narrador === 'off' ? {} : { lipsync: audioBase + '/lipsync.json' }),
     // G3: con bucle, el hookText vuelve en los mismos 0,3 s en que sale el CTA y el último frame acaba como el frame 0
