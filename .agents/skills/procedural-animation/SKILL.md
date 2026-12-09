@@ -38,3 +38,4 @@ Relacionadas: articulaciones → `inverse-kinematics`; acciones humanas → `bio
 | Necesidad | Archivo |
 |---|---|
 | Dirección de movimiento: tokens de tiempo en frames, jerarquía, asentamiento, cámara vs sujeto | `references/motion-direction-supplement.md` |
+| Actuación de personajes (cambios de emoción con anticipación/toma, *boil*, deriva de cámara, *timing* por lecturas) | `references/acting-and-timing.md` |
