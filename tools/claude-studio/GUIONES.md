@@ -26,6 +26,15 @@ Fuente: `docs/motor-v2/G5-temas-instagram.md`. Los 4 Reels con más likes (76, 5
 - **Primera frase:** pregunta en segunda persona que describe la sensación, no el mecanismo ni la sustancia.
 - **Control:** compara los likes de Instagram a 24 h con la mediana del canal (~24). YouTube Shorts aún no discrimina.
 
+## Escrito para enviarse (datos de Instagram, 2026-12-08)
+
+12 Reels seguidos se paran entre 1.200 y 1.750 plays en Instagram (la prueba inicial con no seguidores). Tienen 0–6 compartidos y 0–13 guardados. Ni la QA de 90 ni un CTA al final cambian eso. Lo que hace que Instagram los enseñe a más gente es que se envíen y se guarden.
+
+- **Elige el tema pensando en a quién se lo mandarías.** Antes de escribir, apunta en el guion a la persona concreta que el espectador reconoce, en el campo `enviarA` (no se locuta). Por ejemplo, «el que se pesa cada mañana» o «tu compañero que estira antes de correr». Si no sale nadie concreto, cambia de ángulo.
+- **El motivo para compartir va en el cuerpo del vídeo, no sólo al final.** A mitad de vídeo, un beat desmiente o da la razón a esa persona con una cifra con fuente. El CTA final la vuelve a nombrar por lo que hace.
+- **Un dato que merezca guardarse:** un número aplicable (minutos, gramos, series) en pantalla con `figure`.
+- **Control a 24 h en Instagram:** compartidos/alcance y guardados/alcance frente a la mediana del canal (~0,15 % y ~0,3 %), y si el Reel pasa claramente de 1.400 plays y sigue creciendo.
+
 ## Formato JSON (claude-studio)
 
 Cada `beat` lleva:
